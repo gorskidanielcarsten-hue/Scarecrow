@@ -218,7 +218,14 @@ function updateBoss(){
   K.inv=Math.max(0,K.inv-dt);K.tm+=dt;
   const pc=p.x+p.w/2,kc=K.x+K.w/2;
   if(K.st==='wait'){K.face=pc<kc?-1:1;if(p.y<12*T&&p.ground){K.st='walk';K.tm=0;say('Der Rabenkönig! Spring ihm dreimal auf den Kopf.');caw();shake=.5}return}
-  if(K.st==='dead'){K.vy=Math.min(K.vy+900*dt,500);K.y+=K.vy*dt;if(K.crown){K.crown.x+=K.crown.vx*dt;K.crown.y+=K.crown.vy*dt;K.crown.vy+=900*dt;K.crown.r+=6*dt}if(K.tm>2.6&&st==='play')win();return}
+  if(K.st==='dead'){K.vy=Math.min(K.vy+900*dt,500);K.y+=K.vy*dt;const c=K.crown;if(c&&!c.got){
+    if(!c.rest){c.x+=c.vx*dt;c.y+=c.vy*dt;c.vy+=900*dt;c.r+=6*c.vx/120*dt;
+      if(c.x<1.6*T){c.x=1.6*T;c.vx=Math.abs(c.vx)}if(c.x>18.4*T){c.x=18.4*T;c.vx=-Math.abs(c.vx)}
+      if(c.vy>0&&c.y>=11*T-1){c.y=11*T-1;if(c.vy>140){c.vy*=-.42;c.vx*=.6;sfx(900,.08,'triangle',700,.04)}else{c.vy=0;c.vx=0;c.rest=true;c.r=0;say('Hol dir die Krone!')}}}
+    else c.r=0;
+    if(!p.dead&&fade<.5&&Math.abs(p.x+p.w/2-c.x)<22&&Math.abs(p.y+p.h/2-(c.y-8))<30&&(c.rest||K.tm>.6)){c.got=true;c.gt=0;burst(c.x,c.y,40,'#ffd24a',220,1);sfx(660,.15,'triangle',990,.06);setTimeout(()=>sfx(990,.3,'triangle',1320,.06),140);say('Die Krone gehört dir!')}}
+  if(c&&c.got){c.gt+=dt;if(c.gt>1.6&&st==='play')win()}
+  return}
   const sp=70+(3-K.hp)*32;
   if(K.st==='walk'){K.face=pc<kc?-1:1;K.vx=K.face*sp;if(K.ground&&Math.random()<dt*1.2)K.vy=-260;if(K.tm>2.6-(3-K.hp)*.45){K.st='rise';K.tm=0;caw()}}
   else if(K.st==='rise'){K.vx=0;K.vy=0;K.y+=(4*T-K.y)*Math.min(1,4*dt);K.x+=Math.sign(pc-kc)*Math.min(Math.abs(pc-kc),190*dt);K.face=pc<kc?-1:1;if(K.tm>1.1){K.st='dive';K.tm=0;K.vy=80}}
@@ -254,7 +261,8 @@ function millFg(t){
       if(K.st==='rise'&&K.tm>.5){cx.fillStyle='rgba(0,0,0,.35)';cx.beginPath();cx.ellipse(kc,11*T,26*(K.tm-.4),5,0,0,7);cx.fill()}}
     else ravenKing(kc,kb,t,K.st==='land'||K.st==='wait'&&Math.sin(t*.8)>.9||K.st==='walk'&&K.tm<.4,K.face,1.6);
   }
-  if(K.crown){cx.save();cx.translate(K.crown.x,K.crown.y);cx.rotate(K.crown.r);drawCrown(0,0,1.6);cx.restore()}
+  if(K.crown){const c=K.crown;let cy=c.y,sc=1.6;if(c.got){cy=p.y-4-Math.min(1,c.gt*2)*10;c.x=p.x+p.w/2;sc=1.6+Math.min(1,c.gt*2)*.4}else if(c.rest){cy=c.y-3+Math.sin(t*3)*2;glow(c.x,c.y-8,34+6*Math.sin(t*4),'#ffd24a55')}
+    cx.save();cx.translate(c.x,cy);cx.rotate(c.r);drawCrown(0,0,sc);cx.restore()}
 }
 const B={st:'sleep',x:17.5*T,tm:0,hits:0,eye:0,thrown:false};let shake=0;
 function setX(on){const c=on?'X':'.';for(let x=15;x<=19;x++)for(let y=10;y<=11;y++)room.g[y][x]=c;for(let x=16;x<=18;x++)room.g[9][x]=c}
@@ -609,7 +617,7 @@ function win(){
   let rec='';
   if(!best||time<best){best=time;rec='Neue Bestzeit!';try{localStorage.setItem('scarecrow-best',time)}catch(e){}}
   ovT.textContent='Der Rabenkönig ist besiegt';
-  ovP.innerHTML=`Ganz oben in der verbrannten Mühle hast du den Rabenkönig gestürzt. Seine Krone ist gefallen, und seine Raben müssen nie wieder für ihn Schätze und Futter rauben.<br>Glühwürmchen: <b>${seeds} / ${seedsTotal}</b> · Äpfel: <b>${applesGot} / ${applesTotal}</b> · Zeit: <b>${time.toFixed(1)} s</b> · Neustarts an Laternen: <b>${deaths}</b><br>${rec||'Bestzeit: '+best.toFixed(1)+' s'}`;
+  ovP.innerHTML=`Ganz oben in der verbrannten Mühle hast du den Rabenkönig gestürzt. Du hast seine Krone an dich genommen, und seine Raben müssen nie wieder für ihn Schätze und Futter rauben.<br>Glühwürmchen: <b>${seeds} / ${seedsTotal}</b> · Äpfel: <b>${applesGot} / ${applesTotal}</b> · Zeit: <b>${time.toFixed(1)} s</b> · Neustarts an Laternen: <b>${deaths}</b><br>${rec||'Bestzeit: '+best.toFixed(1)+' s'}`;
   go.textContent='Nochmal spielen';ov.classList.remove('hide');
 }
 
@@ -977,7 +985,7 @@ function loop(now){
   last=now;draw(now);requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__dbg={kill:()=>{p.hp=1;p.inv=0;hurt(K.x)},K:()=>({x:K.x/T,y:K.y/T,g:K.ground,inv:K.inv,py:p.y/T,pvy:p.vy}),hp:()=>p.hp,boss:()=>({st:K.st,hp:K.hp}),stomp:()=>{K.inv=0;K.st='walk';p.x=K.x+K.w/2-9;p.y=K.y-p.h-4;p.vy=200;p.vx=0},get:()=>({x:p.x/T,y:p.y/T,deaths,seeds,dbl:p.dbl,st,mode,applesGot,applesTotal}),warp:(x,y)=>{p.x=x*T+6;p.y=(y+1)*T-p.h;p.vx=p.vy=0;cam.x=Math.max(0,p.x-VW/2);p.dbl=x>210||p.dbl}};
+window.__dbg={crown:()=>K.crown&&{x:K.crown.x,y:K.crown.y,rest:K.crown.rest},warpPx:(x,y)=>{p.x=x-p.w/2;p.y=y-p.h;p.vx=p.vy=0},kill:()=>{p.hp=1;p.inv=0;hurt(K.x)},K:()=>({x:K.x/T,y:K.y/T,g:K.ground,inv:K.inv,py:p.y/T,pvy:p.vy}),hp:()=>p.hp,boss:()=>({st:K.st,hp:K.hp}),stomp:()=>{K.inv=0;K.st='walk';p.x=K.x+K.w/2-9;p.y=K.y-p.h-4;p.vy=200;p.vx=0},get:()=>({x:p.x/T,y:p.y/T,deaths,seeds,dbl:p.dbl,st,mode,applesGot,applesTotal}),warp:(x,y)=>{p.x=x*T+6;p.y=(y+1)*T-p.h;p.vx=p.vy=0;cam.x=Math.max(0,p.x-VW/2);p.dbl=x>210||p.dbl}};
 }
 </script>
 </body>
