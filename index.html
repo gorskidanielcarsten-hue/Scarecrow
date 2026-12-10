@@ -157,7 +157,8 @@ function build(){
   apples=[];
   for(const tr of trees){const sc=Math.round(colP[Math.min(W-1,Math.floor(tr.cx/T))].s);if(sc>2)continue;const cw=(tr.x1-tr.x0)/2+22;
     for(const [dx,dy] of[[-.55,-42],[.6,-48],[.05,-70]])apples.push({x:tr.cx+dx*cw,y:tr.top+dy,hang:true,got:false,ph:Math.random()*6});}
-  apples.push({x:ATREE.x+38,y:11*T-5,hang:false,got:false,ph:0});
+  apples.push({x:ATREE.x+60,y:11*T-5,hang:false,got:false,ph:0});
+  for(const [ax,ay] of[[10,11],[13.5,11],[16.5,10],[20,11]])apples.push({x:ax*T,y:ay*T-5,hang:false,got:false,ph:Math.random()*6});
   for(const ax of[93,104,118,159,178])apples.push({x:ax*T+10,y:11*T-5,hang:false,got:false,ph:Math.random()*6});
   room=buildRoom();mill=buildMill();applesGot=0;applesTotal=apples.length+room.apples.length+mill.apples.length;
   seedsTotal=g.flat().filter(c=>c==='o').length+mill.g.flat().filter(c=>c==='o').length;
@@ -199,6 +200,7 @@ function buildMill(){
   const fill=(x0,x1,y0,y1,c='#')=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)mg[y][x]=c};
   fill(0,MW-1,0,1,'X');fill(0,MW-1,54,55);fill(0,0,AF+1,55);fill(MW-1,MW-1,AF+1,55);fill(0,0,0,AF,'X');fill(MW-1,MW-1,0,AF,'X');
   let l=1;for(let r=51;r>=19;r-=3){l?fill(1,16,r,r,'-'):fill(19,34,r,r,'-');l^=1}
+  fill(19,34,AF+2,AF+2,'-');      // letzte Stufe zur Plattform
   fill(1,34,AF,AF,'-');           // Arena
   fill(1,5,AF-4,AF-4,'-');fill(30,34,AF-4,AF-4,'-'); // Seitenbalken zum Raufspringen
   fill(9,10,52,53,'B');
@@ -383,7 +385,7 @@ function drawPile(t){
   // Geröll vor dem Fuß des Berges
   for(const [x,r] of[[L-30,13],[L-58,10],[L-80,7],[R+30,14],[R+56,10],[R+76,6]]){cx.fillStyle='#2a2825';cx.beginPath();cx.ellipse(x+2,b-r*.45+2,r*1.2,r*.75,0,0,7);cx.fill();cx.fillStyle='#57524c';cx.beginPath();cx.moveTo(x-r*1.2,b);cx.lineTo(x-r*.9,b-r*.9);cx.lineTo(x-r*.1,b-r*1.2);cx.lineTo(x+r*.9,b-r*.8);cx.lineTo(x+r*1.2,b);cx.fill();cx.fillStyle='rgba(255,240,220,.09)';cx.beginPath();cx.moveTo(x-r*.9,b-r*.9);cx.lineTo(x-r*.1,b-r*1.2);cx.lineTo(x+r*.3,b-r*.7);cx.lineTo(x-r*.5,b-r*.55);cx.fill()}
 }
-const CROSS={x:3*T+16},ATREE={x:8*T},BARN={x:30*T+8},PAD={x0:43*T,x1:56*T};
+const CROSS={x:3*T+16},ATREE={x:3*T+52},BARN={x:30*T+8},PAD={x0:43*T,x1:56*T};
 function drawCross(b){
   cx.fillStyle='#6b4a2f';rr(CROSS.x-3,b-82,6,82,3,3,0,0);rr(CROSS.x-26,b-62,52,5,2.5,2.5,2.5,2.5);
   cx.strokeStyle='#c9a25a';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(CROSS.x-5,b-64);cx.lineTo(CROSS.x+5,b-55);cx.moveTo(CROSS.x+5,b-64);cx.lineTo(CROSS.x-5,b-55);cx.stroke();
@@ -612,19 +614,64 @@ function drawMillScene(t){
   if(mode==='main'&&mx>cam.x-400&&mx<cam.x+VWz+400){
     cx.save();cx.translate(mx,mb);cx.scale(2,2);cx.translate(-mx,-mb);
     glow(mx,mb-100,180,'#ff6a2a26');
-    const orb=[];for(let i=0;i<7;i++){const ang=t*(.45+i*.04)*(i%2?1:-1)+i*.9,ox_=mx+Math.cos(ang)*(110+i*9),oy_=mb-262+Math.sin(ang)*(34+i*4)-i*6;orb.push([ox_,oy_,Math.sin(ang),-Math.sin(ang)*(i%2?1:-1),i])}
+    const orb=[];for(let i=0;i<7;i++){const ang=t*(.45+i*.04)*(i%2?1:-1)+i*.9,ox_=mx+Math.cos(ang)*(110+i*9),oy_=mb-235+Math.sin(ang)*(34+i*4)-i*6;orb.push([ox_,oy_,Math.sin(ang),-Math.sin(ang)*(i%2?1:-1),i])}
     for(const [ox_,oy_,z,vd,i] of orb)if(z<0){cx.save();cx.translate(ox_,oy_);cx.scale((vd>0?1:-1)*.45,.45);cx.globalAlpha=.75;ravenShape(flapOf(t,i*1.7,8),t,null,0);cx.restore();cx.globalAlpha=1}
     drawMillExt(mx,mb,t);
-    const cawNow=Math.sin(t*.7)>.93;ravenKing(mx-2,mb-204,t,cawNow);
+    const cawNow=Math.sin(t*.7)>.93;ravenKing(mx-2,mb-173,t,cawNow);
     if(cawNow&&!kingCaw&&Math.abs(p.x-mx)<14*T){sfx(560,.16,'sawtooth',380,.05);setTimeout(()=>sfx(520,.2,'sawtooth',340,.05),200)}kingCaw=cawNow;
     for(const [ox_,oy_,z,vd,i] of orb)if(z>=0){cx.save();cx.translate(ox_,oy_);cx.scale((vd>0?1:-1)*.55,.55);ravenShape(flapOf(t,i*1.7,8),t,i%3===0?'coin':null,0);cx.restore()}
     cx.restore();
   }
 }
+// ---------- Obstplantage am Anfang ----------
+// Reihen kleiner Obstbäume (Apfel, Birne, Kirsche, Pflaume), Blumenwiese, Leiter und Obstkisten
+const ORCH=(()=>{let sd=31;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,back=[],front=[],fl=[];
+  const kinds=['apfel','birne','kirsche','pflaume','apfel'];
+  for(let x=-20;x<23*T;x+=58+r()*30)back.push({x,k:kinds[Math.floor(r()*kinds.length)],s:.55+r()*.12,ph:r()*6});
+  for(let x=40;x<22*T;x+=120+r()*50){if(x>CROSS.x-70&&x<ATREE.x+120)continue;front.push({x,k:kinds[Math.floor(r()*kinds.length)],s:.78+r()*.14,ph:r()*6})}
+  for(let x=4;x<23*T;x+=5+r()*9)fl.push({x,h:7+r()*15,c:Math.floor(r()*5),ph:r()*6,big:r()<.25});
+  return{back,front,fl}})();
+const FRUIT={apfel:['#c8382c','#e85a44'],birne:['#c9c04a','#e8df7a'],kirsche:['#9a1a2a','#c8384a'],pflaume:['#5a2a6a','#8a4a9a']};
+function fruitTree(x,b,s,k,t,ph,back){
+  const sw=Math.sin(t*.8+ph)*1.5;cx.save();cx.translate(x,b);cx.scale(s,s);
+  cx.fillStyle=back?'#6a5040':'#5a3c26';cx.beginPath();cx.moveTo(-7,0);cx.quadraticCurveTo(-4,-30,-5,-52);cx.lineTo(5,-52);cx.quadraticCurveTo(4,-30,7,0);cx.fill();
+  cx.strokeStyle=cx.fillStyle;cx.lineWidth=4;cx.lineCap='round';cx.beginPath();cx.moveTo(-2,-44);cx.lineTo(-22,-62);cx.moveTo(2,-46);cx.lineTo(22,-64);cx.stroke();
+  const g1=back?'#7aa05a':'#4f8a40',g2=back?'#93b86a':'#69a852';
+  cx.fillStyle=g1;for(const [dx,dy,r] of[[-24,-70,22],[24,-72,22],[0,-88,28],[0,-62,22]])circ(dx+sw,dy,r);
+  cx.fillStyle=g2;for(const [dx,dy,r] of[[-12,-94,13],[16,-84,12],[-28,-76,9]])circ(dx+sw,dy,r);
+  if(k==='kirsche'){cx.fillStyle='#f3d6dc';for(const [dx,dy] of[[-30,-80],[20,-96],[30,-70],[-8,-104]])circ(dx+sw,dy,3)}  // Blüten
+  const [c1,c2]=FRUIT[k];
+  for(const [dx,dy] of[[-26,-60],[18,-58],[-8,-78],[28,-80],[-34,-82],[6,-100],[-16,-62],[10,-70]]){
+    cx.fillStyle=c1;if(k==='birne'){cx.beginPath();cx.ellipse(dx+sw,dy+1,3.6,4.6,0,0,7);cx.fill();circ(dx+sw,dy-3,2.6)}else circ(dx+sw,dy,k==='kirsche'?2.6:4);
+    cx.fillStyle=c2;circ(dx+sw-1.2,dy-1.2,k==='kirsche'?1:1.6)}
+  cx.restore();
+}
+function flowerMeadow(b,t){
+  const cols=['#e0402e','#4a78d0','#f4f1e6','#f0c030','#d870b0'];
+  for(const f of ORCH.fl){if(f.x<cam.x-20||f.x>cam.x+VWz+20)continue;const c=Math.floor(f.x/T),y=(surfRow(c)>0?surfRow(c):11)*T,sw=Math.sin(t*1.4+f.ph)*2;
+    cx.strokeStyle='#4a8a3a';cx.lineWidth=1.2;cx.beginPath();cx.moveTo(f.x,y+2);cx.quadraticCurveTo(f.x,y-f.h*.6,f.x+sw,y-f.h);cx.stroke();
+    cx.fillStyle=cols[f.c];const r=f.big?3.6:2.4;
+    if(f.c===2||f.c===3){for(let i=0;i<5;i++){const a=i/5*6.283;circ(f.x+sw+Math.cos(a)*r*.9,y-f.h+Math.sin(a)*r*.9,r*.6)}cx.fillStyle=f.c===2?'#f0c030':'#c89020';circ(f.x+sw,y-f.h,r*.5)}
+    else{circ(f.x+sw,y-f.h,r);cx.fillStyle='rgba(0,0,0,.35)';circ(f.x+sw,y-f.h,r*.35)}}
+}
+function crate(x,b){cx.fillStyle='#a8784a';cx.fillRect(x-14,b-14,28,14);cx.strokeStyle='#7a5432';cx.lineWidth=1;cx.strokeRect(x-14,b-14,28,14);cx.beginPath();cx.moveTo(x-14,b-7);cx.lineTo(x+14,b-7);cx.stroke();
+  for(const [dx,c] of[[-9,'#c8382c'],[-2,'#e85a44'],[5,'#c8382c'],[11,'#c9c04a'],[-6,'#c9c04a'],[2,'#c8382c']])cx.fillStyle=c,circ(x+dx,b-15-(dx%2?2:0),3.4)}
+function drawOrchard(b,t){
+  if(cam.x>24*T)return;
+  const base=x=>{const c=Math.floor(x/T),y=surfRow(c);return (y>0?y:11)*T};
+  for(const q of ORCH.back)if(q.x>cam.x-80&&q.x<cam.x+VWz+80)fruitTree(q.x,b-18,q.s,q.k,t,q.ph,true);
+  cx.fillStyle='rgba(90,140,60,.35)';cx.fillRect(Math.max(-40,cam.x-40),b-20,Math.min(23*T,cam.x+VWz+40)-Math.max(-40,cam.x-40),22); // Wiesenstreifen zwischen den Reihen
+  for(const q of ORCH.front)if(q.x>cam.x-80&&q.x<cam.x+VWz+80)fruitTree(q.x,base(q.x),q.s,q.k,t,q.ph,false);
+  // Leiter am Baum und Obstkisten
+  const lx=ORCH.front.length?ORCH.front[ORCH.front.length-1].x:16*T,lb=base(lx);cx.strokeStyle='#8a6440';cx.lineWidth=2.4;cx.beginPath();cx.moveTo(lx+18,lb);cx.lineTo(lx-2,lb-66);cx.moveTo(lx+30,lb);cx.lineTo(lx+10,lb-66);for(let k=8;k<64;k+=10){const u=k/66;cx.moveTo(lx+18-20*u,lb-k);cx.lineTo(lx+30-20*u,lb-k)}cx.stroke();
+  crate(lx+52,lb);crate(ATREE.x+96,b);crate(ATREE.x+124,b);
+  flowerMeadow(b,t);
+}
 function drawDeco(t){
   const b=11*T;
+  drawOrchard(b,t);
+  if(cam.x<ATREE.x+260){cx.save();cx.translate(ATREE.x,b);cx.scale(1.4,1.4);cx.translate(-ATREE.x,-b);drawAppleTree(b,t);cx.restore()}
   if(cam.x<14*T)drawCross(b);
-  if(cam.x<ATREE.x+120)drawAppleTree(b,t);
   drawFarm(b,t);
   if(PAD.x1>cam.x-20&&PAD.x0<cam.x+VW+20)drawPaddock(b,t);
 }
@@ -1022,7 +1069,6 @@ function drawMillExt(mx,mb,t){
   const D=[.15,.55,.95,.35];for(let i=0;i<4;i++){cx.rotate(Math.PI/2);sail([104,96,100,98][i],D[i],i)}
   cx.restore();cx.fillStyle='#2e2725';circ(mx,hy,6);cx.fillStyle='#3e3532';circ(mx,hy,3);
   // Hort auf dem Dach
-  cx.save();cx.translate(mx,yt-20);cx.scale(1.4,1.4);hoard(0,0,t);cx.restore();
 }
 // Innenansicht: Achtkant mit Ständern, Böden, Königswelle, Kammrad, Mühlsteinen und Sackaufzug (Welt-Koordinaten)
 // Oberste Ebene der Mühle: offene Plattform unter freiem Himmel
