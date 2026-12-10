@@ -2,7 +2,15 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Scarecrow">
+<meta name="theme-color" content="#071417">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<script>if(navigator.standalone||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches||/[?&]app=1/.test(location.search))document.documentElement.classList.add('app')</script>
 <title>Scarecrow</title>
 <meta name="claude:search" content="Scarecrow: ein Jump'n'Run-Prototyp im Browser: Eine kleine Vogelscheuche steigt auf einer Apfelwiese von ihrem Kreuz und läuft über einen Bauernhof mit Scheune, Heuballen und Pferdekoppel über Weizenfeld, Wiese und einen immer dichteren Wald durch einen brennenden und verbrannten Wald bis zu einer alten verbrannten Windmühle, in der ein Rabenkönig mit Krone haust und seine Raben Schätze sammeln lässt. Seitwärts scrollender Plattformer mit drei Parallax-Ebenen, Vordergrund-Partikeln, Rabenschwärmen und Touch-Steuerung mit virtuellem Stick. Eine Steinhöhle mit schlafendem Bären, kleine Raben am Boden als Gegner, drei Äpfel als Lebensleiste und ein Endkampf gegen den Rabenkönig ganz oben in der Mühle. Unterwegs fängt man schwirrende Glühwürmchen und pflückt Äpfel von den Bäumen.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -42,9 +50,21 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 kbd{font:700 13px Nunito;background:#ffffff14;border:1px solid #ffffff26;border-radius:5px;padding:1px 6px;color:var(--ink)}
 .note{color:var(--mute);font-size:13px;margin-top:12px}
 @media (prefers-reduced-motion:reduce){.ov{transition:none}}
+/* App-Modus (vom Home-Bildschirm gestartet): nur die Bühne, randlos */
+.rot{display:none}
+html.app{
+  html,body{height:100%;overflow:hidden;background:#000;overscroll-behavior:none}
+  .wrap{max-width:none;padding:0;height:100%}
+  header,.help,.note{display:none}
+  .stage{width:100vw;height:100dvh;aspect-ratio:auto;border-radius:0;box-shadow:none}
+  .jbtn{right:calc(28px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom))}
+  .fs{display:none}
+}
+@media (orientation:portrait){html.app .rot{display:grid;position:fixed;inset:0;z-index:9;place-items:center;background:#071417;color:var(--amber);font:600 22px Fraunces,Georgia,serif;text-align:center;padding:24px}}
 </style>
 </head>
 <body>
+<div class="rot">Bitte das iPhone quer halten ↻</div>
 <div class="wrap">
 <header><h1>Scarecrow</h1><p>Prototyp · Eine kleine Vogelscheuche auf dem Weg zur verbrannten Windmühle.</p><button class="fs" id="fs" type="button">Vollbild</button></header>
 <div class="stage" id="stage">
@@ -73,6 +93,7 @@ const ov=document.getElementById('ov'),ovT=document.getElementById('ovT'),ovP=do
 let scale=1,ox=0,oy=0;
 const resize=()=>{const r=cv.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2);cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);scale=Math.min(cv.width/VW,cv.height/VH);ox=(cv.width-VW*scale)/2;oy=(cv.height-VH*scale)/2};
 const ro=new ResizeObserver(resize);ro.observe(cv);
+if('serviceWorker' in navigator&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 // ---------- Szenen ----------
 const SC=[
