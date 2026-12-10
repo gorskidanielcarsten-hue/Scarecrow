@@ -648,7 +648,7 @@ function fruitTree(x,b,s,k,t,ph,back){
 }
 function flowerMeadow(b,t){
   const cols=['#e0402e','#4a78d0','#f4f1e6','#f0c030','#d870b0'];
-  for(const f of ORCH.fl){if(f.x<cam.x-20||f.x>cam.x+VWz+20)continue;const c=Math.floor(f.x/T),y=(surfRow(c)>0?surfRow(c):11)*T,sw=Math.sin(t*1.4+f.ph)*2;
+  for(const f of ORCH.fl){if(f.x<cam.x-20||f.x>cam.x+VWz+20)continue;const c=Math.floor(f.x/T),fx_=f.x-c*T;if((fx_<5&&surfRow(c-1)!==surfRow(c))||(fx_>T-5&&surfRow(c+1)!==surfRow(c)))continue;const y=(surfRow(c)>0?surfRow(c):11)*T,sw=Math.sin(t*1.4+f.ph)*2;
     cx.strokeStyle='#4a8a3a';cx.lineWidth=1.2;cx.beginPath();cx.moveTo(f.x,y+2);cx.quadraticCurveTo(f.x,y-f.h*.6,f.x+sw,y-f.h);cx.stroke();
     cx.fillStyle=cols[f.c];const r=f.big?3.6:2.4;
     if(f.c===2||f.c===3){for(let i=0;i<5;i++){const a=i/5*6.283;circ(f.x+sw+Math.cos(a)*r*.9,y-f.h+Math.sin(a)*r*.9,r*.6)}cx.fillStyle=f.c===2?'#f0c030':'#c89020';circ(f.x+sw,y-f.h,r*.5)}
@@ -657,14 +657,20 @@ function flowerMeadow(b,t){
 function crate(x,b){cx.fillStyle='#a8784a';cx.fillRect(x-14,b-14,28,14);cx.strokeStyle='#7a5432';cx.lineWidth=1;cx.strokeRect(x-14,b-14,28,14);cx.beginPath();cx.moveTo(x-14,b-7);cx.lineTo(x+14,b-7);cx.stroke();
   for(const [dx,c] of[[-9,'#c8382c'],[-2,'#e85a44'],[5,'#c8382c'],[11,'#c9c04a'],[-6,'#c9c04a'],[2,'#c8382c']])cx.fillStyle=c,circ(x+dx,b-15-(dx%2?2:0),3.4)}
 function drawOrchard(b,t){
-  if(cam.x>24*T)return;
-  const base=x=>{const c=Math.floor(x/T),y=surfRow(c);return (y>0?y:11)*T};
-  for(const q of ORCH.back)if(q.x>cam.x-80&&q.x<cam.x+VWz+80)fruitTree(q.x,b-18,q.s,q.k,t,q.ph,true);
-  cx.fillStyle='rgba(90,140,60,.35)';cx.fillRect(Math.max(-40,cam.x-40),b-20,Math.min(23*T,cam.x+VWz+40)-Math.max(-40,cam.x-40),22); // Wiesenstreifen zwischen den Reihen
-  for(const q of ORCH.front)if(q.x>cam.x-80&&q.x<cam.x+VWz+80)fruitTree(q.x,base(q.x),q.s,q.k,t,q.ph,false);
-  // Leiter am Baum und Obstkisten
-  const lx=ORCH.front.length?ORCH.front[ORCH.front.length-1].x:16*T,lb=base(lx);cx.strokeStyle='#8a6440';cx.lineWidth=2.4;cx.beginPath();cx.moveTo(lx+18,lb);cx.lineTo(lx-2,lb-66);cx.moveTo(lx+30,lb);cx.lineTo(lx+10,lb-66);for(let k=8;k<64;k+=10){const u=k/66;cx.moveTo(lx+18-20*u,lb-k);cx.lineTo(lx+30-20*u,lb-k)}cx.stroke();
-  crate(lx+52,lb);crate(ATREE.x+96,b);crate(ATREE.x+124,b);
+  if(cam.x>25*T)return;
+  const sr=c=>{const y=surfRow(c);return y>0?y:11},flat=x=>{const c=Math.floor(x/T);return sr(c-1)===sr(c)&&sr(c)===sr(c+1)},base=x=>sr(Math.floor(x/T))*T;
+  // hintere Wiese: durchgehender Boden, auf dem die hintere Baumreihe steht (läuft in den Hofplatz aus)
+  const yb=b-16,xe=24*T;cx.fillStyle='#86b257';cx.beginPath();cx.moveTo(-60,b+4);cx.lineTo(-60,yb);
+  for(let x=-60;x<=xe;x+=12)cx.lineTo(x,yb+2*Math.sin(x*.03));cx.quadraticCurveTo(xe+40,yb+2,xe+70,b+4);cx.fill();
+  cx.fillStyle='#78a64c';cx.fillRect(-60,yb+6,xe+60,b-yb);
+  for(const q of ORCH.back)if(q.x>cam.x-80&&q.x<cam.x+VWz+80&&q.x<xe-20){fruitTree(q.x,yb+2,q.s,q.k,t,q.ph,true);cx.fillStyle='rgba(60,90,40,.35)';cx.beginPath();cx.ellipse(q.x,yb+3,16*q.s*1.4,3,0,0,7);cx.fill()}
+  // vordere Reihe nur auf ebenem Boden (nicht an Hügelkanten)
+  const fr=ORCH.front.filter(q=>flat(q.x-20)&&flat(q.x+20));
+  for(const q of fr)if(q.x>cam.x-80&&q.x<cam.x+VWz+80){const bb=base(q.x);cx.fillStyle='rgba(40,60,25,.35)';cx.beginPath();cx.ellipse(q.x,bb,22*q.s,4,0,0,7);cx.fill();fruitTree(q.x,bb,q.s,q.k,t,q.ph,false)}
+  // Leiter am letzten ebenen Baum, Kiste daneben nur auf ebenem Boden
+  const lt=fr[fr.length-1];if(lt){const lx=lt.x,lb=base(lx);cx.strokeStyle='#8a6440';cx.lineWidth=2.4;cx.beginPath();cx.moveTo(lx+18,lb);cx.lineTo(lx-2,lb-66);cx.moveTo(lx+30,lb);cx.lineTo(lx+10,lb-66);for(let k=8;k<64;k+=10){const u=k/66;cx.moveTo(lx+18-20*u,lb-k);cx.lineTo(lx+30-20*u,lb-k)}cx.stroke();
+    for(const dx of[52,-44])if(flat(lx+dx)&&base(lx+dx)===lb){crate(lx+dx,lb);break}}
+  crate(ATREE.x+96,b);crate(ATREE.x+124,b);
   flowerMeadow(b,t);
 }
 function drawDeco(t){
