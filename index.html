@@ -97,7 +97,7 @@ if('serviceWorker' in navigator&&location.hostname.endsWith('github.io'))navigat
 
 // ---------- Szenen ----------
 const SC=[
- {name:'Der Hof',x:0,skyT:'#86bde0',skyB:'#f6dfa8',far:'#a7c09a',mid:'#7e9c72',near:'#5d7a52',fg:'#1d2a18',g1:'#6b4a2f',g2:'#64452c',top:'#5aa04a',topL:'#9ad872',blk:'#d9b356',haz:'#6e4a5a',dk:0,glow:0,sun:1,jag:0},
+ {name:'Der Hof',x:0,skyT:'#8ab8d6',skyB:'#ffd79c',far:'#b9c48e',mid:'#8fa666',near:'#6c8a4a',fg:'#1d2a18',g1:'#6b4a2f',g2:'#64452c',top:'#62a444',topL:'#a8d86a',blk:'#d9b356',haz:'#6e4a5a',dk:0,glow:0,sun:1,jag:0},
  {name:'Das Weizenfeld',x:110,skyT:'#6e8fc0',skyB:'#f5b77a',far:'#b39f6e',mid:'#c79a4a',near:'#a87c34',fg:'#33240f',g1:'#5e4127',g2:'#583c24',top:'#c99a35',topL:'#f2d27a',blk:'#d9b356',haz:'#6e4a5a',dk:.03,glow:0,sun:.8,jag:0},
  {name:'Die Wiese',x:170,skyT:'#3f5f92',skyB:'#dc8c78',far:'#5f7d70',mid:'#47715a',near:'#355a44',fg:'#122018',g1:'#3e3425',g2:'#393020',top:'#4f9a55',topL:'#8fd47c',blk:'#7d8a86',haz:'#6e3a5a',dk:.1,glow:0,sun:.5,jag:.15},
  {name:'Der Wald',x:230,skyT:'#0b2f3a',skyB:'#123039',far:'#0f2c32',mid:'#0b2328',near:'#081b1f',fg:'#030a0b',g1:'#152a2c',g2:'#132628',top:'#2f8f73',topL:'#5fd3a4',blk:'#3c5552',haz:'#7b3a5e',dk:.25,glow:0,sun:.15,jag:1},
@@ -460,11 +460,126 @@ function drawPaddock(b,t){
   cx.strokeStyle='#8a6440';cx.lineWidth=4;cx.beginPath();cx.moveTo(x0,b-26);cx.lineTo(x1,b-26);cx.moveTo(x0,b-10);cx.lineTo(x1,b-10);cx.stroke();
   cx.fillStyle='#6b4a2f';for(let x=x0;x<=x1+1;x+=52)rr(x-4,b-42,8,44,3,3,0,0);
 }
+// ---------- Bauernhof: Fachwerkhaus, Fachwerk-Silo, Zaun, Weg, Bauer ----------
+const FARM={silo:25.2*T,house:28*T,hw:196,yard:16};
+const TIM='#5a3a24',TIMD='#43291a',PLA='#f3e2bf',PLA2='#ead3a6',ROOF='#b4503a',ROOFD='#8e3a2a',SHUT='#4f7a52';
+function beam(x1,y1,x2,y2,w=5){cx.strokeStyle=TIM;cx.lineWidth=w;cx.lineCap='butt';cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2,y2);cx.stroke()}
+function flowerBox(x,y,w){cx.fillStyle='#7a4a2a';cx.fillRect(x-2,y,w+4,5);for(let i=0;i<w;i+=4){cx.fillStyle='#4a7a3a';circ(x+i+2,y-1,2.6);cx.fillStyle=i%8?'#e04a3a':'#f08a3a';circ(x+i+2,y-3,1.7)}}
+function fwin(x,y,w,h,lit){cx.fillStyle=TIMD;cx.fillRect(x-2,y-2,w+4,h+4);cx.fillStyle=lit?'#ffd98a':'#bfe0e8';cx.fillRect(x,y,w,h);
+  if(lit){glow(x+w/2,y+h/2,w*1.4,'#ffc56033')}cx.fillStyle=TIMD;cx.fillRect(x+w/2-1,y,2,h);cx.fillRect(x,y+h/2-1,w,2);
+  cx.fillStyle=SHUT;cx.fillRect(x-w*.5-3,y-1,w*.5,h+2);cx.fillRect(x+w+3,y-1,w*.5,h+2);cx.fillStyle='rgba(0,0,0,.18)';cx.fillRect(x-w*.5-3+w*.22,y+2,1.4,h-4);cx.fillRect(x+w+3+w*.22,y+2,1.4,h-4)}
+// Bauer im Hintergrund, der das Feld bestellt (eigene Parallaxe: wandert langsamer mit)
+function farField(b,t){
+  const k=.55,ox=cam.x*k,x0=13*T+ox,x1=37*T+ox,yg=b-6;
+  if(x1<cam.x-50||x0>cam.x+VWz+50)return;
+  const Y=u=>yg-14-52*Math.pow(Math.sin(Math.PI*Math.max(0,Math.min(1,u))),.7);
+  cx.fillStyle='#9c6e3c';cx.beginPath();cx.moveTo(x0,yg);for(let u=0;u<=1.001;u+=.02)cx.lineTo(x0+(x1-x0)*u,Y(u));cx.lineTo(x1,yg);cx.fill();
+  cx.fillStyle='#7fa050';cx.beginPath();for(let u=0;u<=1.001;u+=.02)cx.lineTo(x0+(x1-x0)*u,Y(u)-2);for(let u=1;u>=-.001;u-=.02)cx.lineTo(x0+(x1-x0)*u,Y(u)+2);cx.fill();
+  cx.strokeStyle='#7e5428';cx.lineWidth=1.3;cx.beginPath();for(let r=1;r<7;r++){for(let u=.04;u<=.96;u+=.02){const xx=x0+(x1-x0)*u,yy=Y(u)+r*6.5;if(yy>yg-2)continue;u<.05?cx.moveTo(xx,yy):cx.lineTo(xx,yy)}}cx.stroke();
+  // Bauer läuft auf der Kuppe hin und her und sät
+  const ph=(t*.05)%2,uu=ph<1?ph:2-ph,dir=ph<1?1:-1,u=.18+uu*.64,fx=x0+(x1-x0)*u,fy=Y(u)+1,st=t*5.5;
+  cx.save();cx.translate(fx,fy);cx.scale(dir*.5,.5);
+  const sw=Math.sin(st);cx.strokeStyle='#4a3a2a';cx.lineWidth=5;cx.lineCap='round';cx.beginPath();cx.moveTo(-3,-14);cx.lineTo(-3-sw*5,0);cx.moveTo(4,-14);cx.lineTo(4+sw*5,0);cx.stroke(); // Beine
+  cx.fillStyle='#3a2a1e';cx.beginPath();cx.ellipse(-3-sw*5,0,4,2,0,0,7);cx.ellipse(4+sw*5,0,4,2,0,0,7);cx.fill();
+  cx.fillStyle='#e7d7b2';cx.beginPath();cx.ellipse(0,-27,14,15,0,0,7);cx.fill();                          // dicker Bauch (Hemd)
+  cx.fillStyle='#4a6a8a';cx.beginPath();cx.moveTo(-13,-22);cx.quadraticCurveTo(0,-8,13,-22);cx.lineTo(12,-12);cx.quadraticCurveTo(0,-4,-12,-12);cx.fill(); // Latzhose
+  cx.fillRect(-9,-38,3,16);cx.fillRect(6,-38,3,16);
+  cx.fillStyle='#c9a26a';cx.fillRect(10,-30,8,9);cx.strokeStyle='#8a6a3a';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(7,-38);cx.lineTo(16,-30);cx.stroke(); // Saatsack
+  const th=Math.sin(st*.5);cx.strokeStyle='#e7c9a0';cx.lineWidth=4;cx.beginPath();cx.moveTo(10,-34);cx.lineTo(18+th*6,-30-Math.max(0,th)*10);cx.stroke(); // Wurfarm
+  cx.fillStyle='#e7c9a0';circ(0,-46,7);cx.fillStyle='#c97a5a';circ(5,-45,2);                              // Kopf, rote Nase
+  cx.fillStyle='#d9b356';cx.beginPath();cx.ellipse(0,-51,13,3,0,0,7);cx.fill();cx.beginPath();cx.ellipse(0,-54,7,5,0,Math.PI,0);cx.fill(); // Strohhut
+  cx.restore();
+  if(Math.sin(st*.5)>.6){for(let i=0;i<5;i++){const a=(t*3+i*.7)%1;cx.fillStyle=`rgba(240,220,160,${1-a})`;circ(fx+dir*(12+a*22+i*2),fy-20+a*16+i,1)}}
+  // ein paar Krähen picken im Feld
+  for(let i=0;i<3;i++){const bu=.3+i*.18+Math.sin(t*.3+i)*.02,bx=x0+(x1-x0)*bu,by=Y(bu)+8+i*3;cx.fillStyle='#1a1a1e';cx.beginPath();cx.ellipse(bx,by,3.5,2.2,0,0,7);cx.fill();circ(bx+3,by-2+Math.max(0,Math.sin(t*4+i*2))*2,1.5)}
+}
+function drawSilo(b,t){
+  const x=FARM.silo,yb=b-FARM.yard,w=64,h=120,top=yb-h;
+  cx.fillStyle=PLA;cx.fillRect(x-w/2,top,w,h);
+  const sh=cx.createLinearGradient(x-w/2,0,x+w/2,0);sh.addColorStop(0,'rgba(120,70,30,.28)');sh.addColorStop(.35,'rgba(255,240,200,0)');sh.addColorStop(1,'rgba(120,70,30,.32)');cx.fillStyle=sh;cx.fillRect(x-w/2,top,w,h);
+  // Fachwerk: Ringriegel, Ständer, Andreaskreuze
+  for(let y=yb;y>top;y-=30){beam(x-w/2,y,x+w/2,y,5)}beam(x-w/2+2,top,x-w/2+2,yb,5);beam(x+w/2-2,top,x+w/2-2,yb,5);beam(x,top,x,yb,4);
+  for(let y=yb;y>top+10;y-=30){cx.globalAlpha=.9;beam(x-w/2+3,y-2,x-2,y-28,3.5);beam(x-2,y-2,x-w/2+3,y-28,3.5);beam(x+2,y-2,x+w/2-3,y-28,3.5);beam(x+w/2-3,y-2,x+2,y-28,3.5);cx.globalAlpha=1}
+  cx.fillStyle='#e9d2a6';cx.fillRect(x-w/2-4,yb-6,w+8,6);                                                // Steinsockel
+  // Kegeldach mit Biberschwanz-Ziegeln, Gaube, Wetterhahn
+  cx.fillStyle=ROOF;cx.beginPath();cx.moveTo(x-w/2-8,top+2);cx.quadraticCurveTo(x-6,top-30,x,top-58);cx.quadraticCurveTo(x+6,top-30,x+w/2+8,top+2);cx.fill();
+  cx.strokeStyle=ROOFD;cx.lineWidth=1;cx.beginPath();for(let k=1;k<6;k++){const yy=top+2-k*10,hw2=(w/2+8)*(1-k/6.2);cx.moveTo(x-hw2,yy);cx.quadraticCurveTo(x,yy+3,x+hw2,yy)}cx.stroke();
+  cx.fillStyle=PLA2;cx.fillRect(x-6,top-22,12,12);cx.fillStyle=TIMD;cx.fillRect(x-4,top-20,8,9);cx.fillStyle=ROOFD;cx.beginPath();cx.moveTo(x-9,top-21);cx.lineTo(x,top-29);cx.lineTo(x+9,top-21);cx.fill();
+  cx.strokeStyle='#3a2a1a';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(x,top-58);cx.lineTo(x,top-70);cx.stroke();
+  cx.save();cx.translate(x,top-72);cx.rotate(Math.sin(t*.6)*.25);cx.fillStyle='#3a2a1a';cx.beginPath();cx.moveTo(-7,0);cx.quadraticCurveTo(-2,-7,3,-4);cx.lineTo(6,-8);cx.lineTo(7,-2);cx.lineTo(3,1);cx.closePath();cx.fill();cx.restore();
+  // Ladeluke mit Flaschenzug, Heu schaut heraus
+  cx.fillStyle=TIMD;cx.fillRect(x-9,top+24,18,20);cx.fillStyle='#e2c46a';cx.beginPath();cx.moveTo(x-9,top+44);cx.quadraticCurveTo(x,top+36,x+9,top+44);cx.fill();
+  cx.strokeStyle='#5a4a3a';cx.lineWidth=1;cx.beginPath();cx.moveTo(x+14,top+18);cx.lineTo(x+14,top+60);cx.stroke();
+}
+function drawFarmhouse(b,t){
+  const x=FARM.house,w=FARM.hw,yb=b-FARM.yard,h1=62,h2=54,ov=5,y1=yb-h1,y2=y1-h2,gh=92,mx=x+w/2;
+  // Kamin mit Rauch
+  cx.fillStyle='#9a4a36';cx.fillRect(x+w*.7,y2-gh*.75,14,40);cx.fillStyle='#7a3a2a';cx.fillRect(x+w*.7-2,y2-gh*.75,18,5);
+  for(let i=0;i<6;i++){const k=(t*.15+i/6)%1;cx.fillStyle=`rgba(240,235,225,${.45*(1-k)})`;circ(x+w*.7+7+k*26+Math.sin(t*.8+i)*4,y2-gh*.75-6-k*70,5+k*12)}
+  // Erdgeschoss
+  cx.fillStyle=PLA;cx.fillRect(x,y1,w,h1);
+  beam(x+2,y1,x+2,yb,6);beam(x+w-2,y1,x+w-2,yb,6);beam(x,yb-3,x+w,yb-3,6);beam(x,y1+3,x+w,y1+3,6);
+  for(const px of[x+38,x+78,x+118,x+158])beam(px,y1,px,yb,5);beam(x+w/2-20,y1+h1*.45,x+w/2+20,y1+h1*.45,4);
+  beam(x+4,yb-4,x+36,y1+5,4);beam(x+w-4,yb-4,x+w-36,y1+5,4);
+  // Obergeschoss (vorkragend)
+  cx.fillStyle=PLA2;cx.fillRect(x-ov,y2,w+ov*2,h2);
+  beam(x-ov,y1-2,x+w+ov,y1-2,7);beam(x-ov,y2+2,x+w+ov,y2+2,6);
+  for(let i=0;i<=8;i++)beam(x-ov+2+i*(w+ov*2-4)/8,y2,x-ov+2+i*(w+ov*2-4)/8,y1,5);
+  beam(x-ov+2,y1-4,x+30,y2+4,4);beam(x+w/2-12,y1-4,x+w/2+10,y2+4,3.5);beam(x+w/2+12,y1-4,x+w/2-10,y2+4,3.5);beam(x+w+ov-2,y1-4,x+w-30,y2+4,4); // Mannfiguren
+  cx.fillStyle='#7a4a2a';for(let i=0;i<=8;i++)cx.fillRect(x-ov-1+i*(w+ov*2)/8,y1-6,6,5);                                                         // Balkenköpfe
+  // Giebel mit Fachwerk
+  cx.fillStyle=PLA;cx.beginPath();cx.moveTo(x-ov,y2);cx.lineTo(mx,y2-gh);cx.lineTo(x+w+ov,y2);cx.fill();
+  beam(x-ov,y2,x+w+ov,y2,6);beam(x+w*.25,y2,x+w*.25,y2-gh*.5+2,4);beam(x+w*.75,y2,x+w*.75,y2-gh*.5+2,4);beam(mx,y2,mx,y2-gh,4);beam(x+w*.22,y2-gh*.46,x+w*.78,y2-gh*.46,4);
+  beam(mx-4,y2-4,x+w*.3,y2-gh*.44,3.5);beam(mx+4,y2-4,x+w*.7,y2-gh*.44,3.5);
+  // Dach: Ortgang mit roten Ziegeln
+  cx.fillStyle=ROOF;cx.beginPath();cx.moveTo(x-ov-18,y2+8);cx.lineTo(mx,y2-gh-14);cx.lineTo(x+w+ov+18,y2+8);cx.lineTo(x+w+ov+6,y2+10);cx.lineTo(mx,y2-gh+2);cx.lineTo(x-ov-6,y2+10);cx.fill();
+  cx.fillStyle=ROOFD;for(let k=0;k<12;k++){const a=k/12,lx=x-ov-18+(mx-(x-ov-18))*a,ly=y2+8+(y2-gh-14-(y2+8))*a;cx.fillRect(lx-1,ly+2,3,3);cx.fillRect(2*mx-lx-2,ly+2,3,3)}
+  // Fenster mit Läden und Blumenkästen
+  for(const fx of[x+48,x+128])fwin(fx,y1+16,20,22,false);for(const fx of[x+48,x+128])flowerBox(fx-2,y1+40,24);
+  for(const fx of[x+22,x+88,x+154])fwin(fx,y2+14,18,20,fx===x+88);for(const fx of[x+22,x+88,x+154])flowerBox(fx-2,y2+36,22);
+  fwin(mx-7,y2-gh*.36,14,16,false);
+  // Haustür mit Oberlicht, Laterne, Bank
+  const dx=x+86,dw=26;cx.fillStyle=TIMD;rr(dx-3,yb-46,dw+6,46,13,13,0,0);cx.fillStyle='#7a3e22';rr(dx,yb-43,dw,43,11,11,0,0);
+  cx.strokeStyle='#5a2a16';cx.lineWidth=1.2;cx.beginPath();cx.moveTo(dx+dw/2,yb-40);cx.lineTo(dx+dw/2,yb);cx.stroke();cx.fillStyle='#e2c46a';circ(dx+dw-5,yb-20,1.6);
+  cx.fillStyle='#ffd98a';cx.beginPath();cx.ellipse(dx+dw/2,yb-36,7,4,0,Math.PI,0);cx.fill();
+  cx.fillStyle='#3a2a1a';cx.fillRect(dx+dw+7,yb-40,2,6);cx.fillStyle='#ffd98a';rr(dx+dw+5,yb-34,6,8,2,2,2,2);glow(dx+dw+8,yb-30,26,'#ffc56055');
+  cx.fillStyle='#7a4a2a';cx.fillRect(x+132,yb-12,34,4);cx.fillRect(x+134,yb-8,3,8);cx.fillRect(x+161,yb-8,3,8);
+  cx.fillStyle='#e9d2a6';cx.fillRect(x-4,yb-5,w+8,5);                                                     // Sockel
+  // Hausbaum-Inschrift
+  cx.fillStyle='#e2c46a';cx.font='700 6px Georgia,serif';cx.textAlign='center';cx.fillText('ANNO 1786',mx,y1-8.5);
+  return dx+dw/2;
+}
+function picketFence(x0,x1,b,gate){
+  cx.fillStyle='#e8d2a8';cx.strokeStyle='#a88a5a';cx.lineWidth=1;
+  for(let x=x0;x<x1;x+=9){if(gate&&x>gate[0]&&x<gate[1])continue;cx.beginPath();cx.moveTo(x,b);cx.lineTo(x,b-20);cx.lineTo(x+2.5,b-24);cx.lineTo(x+5,b-20);cx.lineTo(x+5,b);cx.closePath();cx.fill();cx.stroke()}
+  cx.fillStyle='#c9a878';for(const y of[b-17,b-7]){if(gate){cx.fillRect(x0-2,y,gate[0]-x0+4,3);cx.fillRect(gate[1]-2,y,x1-gate[1],3)}else cx.fillRect(x0-2,y,x1-x0,3)}
+}
+function roundBale(x,b,r){cx.fillStyle='#c99a3a';cx.beginPath();cx.ellipse(x,b-r,r*.62,r,0,0,7);cx.fill();cx.fillStyle='#e8c060';cx.beginPath();cx.ellipse(x+r*.25,b-r,r*.55,r*.92,0,0,7);cx.fill();
+  cx.strokeStyle='rgba(150,100,30,.6)';cx.lineWidth=1;cx.beginPath();for(let k=.3;k<1;k+=.25){cx.ellipse(x+r*.25,b-r,r*.55*k,r*.92*k,0,0,7)}cx.stroke()}
+function drawFarm(b,t){
+  if(FARM.silo-120>cam.x+VWz||FARM.house+FARM.hw+260<cam.x)return;
+  const yb=b-FARM.yard;
+  // warmes Hoflicht
+  glow(FARM.house+FARM.hw/2,yb-80,260,'#ffcf8022');
+  // Hofplatz (festgetretene Erde) hinter dem Gras
+  cx.fillStyle='#c9a46a';cx.beginPath();cx.moveTo(FARM.silo-60,b+2);cx.quadraticCurveTo(FARM.silo-40,yb-4,FARM.silo,yb);cx.lineTo(FARM.house+FARM.hw+30,yb);cx.quadraticCurveTo(FARM.house+FARM.hw+70,yb+2,FARM.house+FARM.hw+90,b+2);cx.fill();
+  drawSilo(b,t);
+  const door=drawFarmhouse(b,t);
+  // Weg von der Haustür zum Gartentor, mit Trittsteinen
+  cx.fillStyle='#dcc08a';cx.beginPath();cx.moveTo(door-14,yb);cx.lineTo(door+14,yb);cx.lineTo(door+26,b+2);cx.lineTo(door-26,b+2);cx.fill();
+  cx.fillStyle='#b8a07a';for(const [sx,sy,r] of[[-4,yb+3,4],[5,yb+8,4.5],[-6,yb+13,5]])cx.beginPath(),cx.ellipse(door+sx,sy,r*1.4,r*.55,0,0,7),cx.fill();
+  // Rundballen und Bauerngarten
+  roundBale(FARM.silo-52,b,15);roundBale(FARM.silo-30,b,12);roundBale(FARM.house+FARM.hw+48,b,16);
+  for(let i=0;i<9;i++){const fx=FARM.house+16+i*8;if(Math.abs(fx-door)<24)continue;cx.fillStyle='#4a7a3a';circ(fx,b-5,4);cx.fillStyle=['#e04a3a','#f0c040','#e07ab0'][i%3];circ(fx,b-8,2)}
+  // Staketenzaun mit offenem Gartentor
+  picketFence(FARM.silo+40,FARM.house+FARM.hw+30,b,[door-20,door+20]);
+  cx.save();cx.translate(door+20,b);cx.scale(-.55,1);cx.fillStyle='#e8d2a8';for(let i=0;i<4;i++)cx.fillRect(i*9,-21,5,21);cx.fillStyle='#c9a878';cx.fillRect(0,-17,36,3);cx.fillRect(0,-7,36,3);cx.restore();
+}
 function drawDeco(t){
   const b=11*T;
   if(cam.x<14*T)drawCross(b);
   if(cam.x<ATREE.x+120)drawAppleTree(b,t);
-  if(BARN.x>cam.x-260&&BARN.x<cam.x+VW+60)drawBarn(b);
+  farField(b,t);drawFarm(b,t);
   if(PAD.x1>cam.x-20&&PAD.x0<cam.x+VW+20)drawPaddock(b,t);
 }
 
