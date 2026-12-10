@@ -469,9 +469,9 @@ function fwin(x,y,w,h,lit){cx.fillStyle=TIMD;cx.fillRect(x-2,y-2,w+4,h+4);cx.fil
   if(lit){glow(x+w/2,y+h/2,w*1.4,'#ffc56033')}cx.fillStyle=TIMD;cx.fillRect(x+w/2-1,y,2,h);cx.fillRect(x,y+h/2-1,w,2);
   cx.fillStyle=SHUT;cx.fillRect(x-w*.5-3,y-1,w*.5,h+2);cx.fillRect(x+w+3,y-1,w*.5,h+2);cx.fillStyle='rgba(0,0,0,.18)';cx.fillRect(x-w*.5-3+w*.22,y+2,1.4,h-4);cx.fillRect(x+w+3+w*.22,y+2,1.4,h-4)}
 // Bauer im Hintergrund, der das Feld bestellt (eigene Parallaxe: wandert langsamer mit)
-function farField(b,t){
-  const k=.55,ox=cam.x*k,x0=13*T+ox,x1=37*T+ox,yg=b-6;
-  if(x1<cam.x-50||x0>cam.x+VWz+50)return;
+function farField(yg,off,t){
+  const x0=560-off,x1=x0+24*T;
+  if(x1<-50||x0>VW+50)return;
   const Y=u=>yg-14-52*Math.pow(Math.sin(Math.PI*Math.max(0,Math.min(1,u))),.7);
   cx.fillStyle='#9c6e3c';cx.beginPath();cx.moveTo(x0,yg);for(let u=0;u<=1.001;u+=.02)cx.lineTo(x0+(x1-x0)*u,Y(u));cx.lineTo(x1,yg);cx.fill();
   cx.fillStyle='#7fa050';cx.beginPath();for(let u=0;u<=1.001;u+=.02)cx.lineTo(x0+(x1-x0)*u,Y(u)-2);for(let u=1;u>=-.001;u-=.02)cx.lineTo(x0+(x1-x0)*u,Y(u)+2);cx.fill();
@@ -575,11 +575,57 @@ function drawFarm(b,t){
   picketFence(FARM.silo+40,FARM.house+FARM.hw+30,b,[door-20,door+20]);
   cx.save();cx.translate(door+20,b);cx.scale(-.55,1);cx.fillStyle='#e8d2a8';for(let i=0;i<4;i++)cx.fillRect(i*9,-21,5,21);cx.fillStyle='#c9a878';cx.fillRect(0,-17,36,3);cx.fillRect(0,-7,36,3);cx.restore();
 }
+// ---------- Ebene 1: Wolken ----------
+const CLOUDS=(()=>{let sd=77;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,a=[];for(let i=0;i<10;i++)a.push({lx:i*210+r()*120,y:26+r()*120,s:.55+r()*.8,v:3+r()*5,n:3+Math.floor(r()*3)});return a})();
+function drawClouds(P,t){
+  const k=Math.min(1,P.dk*2.2+P.glow*.8),c=[255+(58-255)*k,250+(50-250)*k,240+(48-240)*k].map(Math.round),al=(.85-.25*k);
+  for(const q of CLOUDS){const x=((q.lx-cam.x*.06-t*q.v)%2100+2100)%2100-300,y=q.y+(88-cam.y)*.05;if(x<-200||x>VW+200)continue;
+    cx.fillStyle=`rgba(${c},${al*.55})`;for(let i=0;i<q.n;i++)circ(x+i*22*q.s,y+3*q.s,16*q.s);
+    cx.fillStyle=`rgba(${c},${al})`;for(let i=0;i<q.n;i++)circ(x+i*22*q.s+4,y-((i%2)*8+4)*q.s,(14+(i%2)*6)*q.s);
+    cx.fillRect(x-10*q.s,y-2*q.s,(q.n-1)*22*q.s+26*q.s,10*q.s)}
+}
+// ---------- Ebene 3: Szenen-Requisiten außerhalb des Hofs (stehen auf dem Boden) ----------
+let PROPS=null,PROPS_G=null;
+function surfRow(c){for(let y=0;y<H;y++){const v=g[y][c];if(SOL.has(v)||v==='-'||v==='^')return SOL.has(v)?y:-1}return -1}
+function buildProps(){const out=[];
+  const ok=c=>{const y=surfRow(c);return y>0&&surfRow(c-1)===y&&surfRow(c+1)===y?y:-1};
+  for(const [k,c,r] of[['bale',116,14],['bale',124,11],['crow',140,0],['bale',152,15],['bale',161,12],['bush',176,0],['log',190,0],['bush',206,0],['bush',222,0]]){const y=ok(c);if(y>0)out.push({k,x:c*T+16,b:y*T,r})}
+  return out}
+function oldScarecrow(x,b,t){
+  cx.fillStyle='#6b4a2f';cx.fillRect(x-2,b-62,4,62);cx.fillRect(x-22,b-46,44,4);
+  cx.fillStyle='#7a6a52';cx.beginPath();cx.moveTo(x-10,b-44);cx.lineTo(x+10,b-44);cx.lineTo(x+12,b-24);cx.lineTo(x-12,b-24);cx.fill();
+  cx.fillStyle='#d9c08a';circ(x,b-52,7);cx.fillStyle='#8a6a34';cx.beginPath();cx.ellipse(x,b-58,12,2.6,0,0,7);cx.fill();cx.fillRect(x-6,b-66,12,8);
+  cx.strokeStyle='#e2c46a';cx.lineWidth=1.4;cx.beginPath();for(const s of[-1,1]){cx.moveTo(x+s*22,b-44);cx.lineTo(x+s*26,b-41+Math.sin(t*3+s)*1.5)}cx.stroke();
+  cx.fillStyle='#16171c';cx.beginPath();cx.ellipse(x+14,b-48,4,2.6,0,0,7);cx.fill();circ(x+17,b-50,1.8);
+}
+function drawProps(t){
+  if(PROPS_G!==g){PROPS=buildProps();PROPS_G=g}
+  for(const q of PROPS){if(q.x<cam.x-80||q.x>cam.x+VWz+80)continue;const P=pal(sAt(q.x));
+    if(q.k==='bale')roundBale(q.x,q.b,q.r);
+    else if(q.k==='crow')oldScarecrow(q.x,q.b,t);
+    else if(q.k==='bush'){cx.fillStyle=P.near;circ(q.x-12,q.b-8,12);circ(q.x+4,q.b-12,16);circ(q.x+20,q.b-6,10);cx.fillStyle='rgba(255,255,255,.08)';circ(q.x,q.b-18,7)}
+    else if(q.k==='log'){cx.fillStyle='#5a3c26';rr(q.x-30,q.b-14,60,14,7,7,7,7);cx.fillStyle='#c9a06a';cx.beginPath();cx.ellipse(q.x+30,q.b-7,5,7,0,0,7);cx.fill();cx.strokeStyle='#8a6440';cx.lineWidth=1;cx.beginPath();cx.ellipse(q.x+30,q.b-7,2.5,3.5,0,0,7);cx.stroke();cx.fillStyle='#4f9a55';cx.beginPath();cx.ellipse(q.x-8,q.b-14,10,3,0,0,7);cx.fill()}
+  }
+}
+function drawMillScene(t){
+  const mx=goal.x*T+16,mb=(goal.y+1)*T;
+  if(mode==='main'&&mx>cam.x-400&&mx<cam.x+VWz+400){
+    cx.save();cx.translate(mx,mb);cx.scale(2,2);cx.translate(-mx,-mb);
+    glow(mx,mb-100,180,'#ff6a2a26');
+    const orb=[];for(let i=0;i<7;i++){const ang=t*(.45+i*.04)*(i%2?1:-1)+i*.9,ox_=mx+Math.cos(ang)*(110+i*9),oy_=mb-262+Math.sin(ang)*(34+i*4)-i*6;orb.push([ox_,oy_,Math.sin(ang),-Math.sin(ang)*(i%2?1:-1),i])}
+    for(const [ox_,oy_,z,vd,i] of orb)if(z<0){cx.save();cx.translate(ox_,oy_);cx.scale((vd>0?1:-1)*.45,.45);cx.globalAlpha=.75;ravenShape(flapOf(t,i*1.7,8),t,null,0);cx.restore();cx.globalAlpha=1}
+    drawMillExt(mx,mb,t);
+    const cawNow=Math.sin(t*.7)>.93;ravenKing(mx-2,mb-204,t,cawNow);
+    if(cawNow&&!kingCaw&&Math.abs(p.x-mx)<14*T){sfx(560,.16,'sawtooth',380,.05);setTimeout(()=>sfx(520,.2,'sawtooth',340,.05),200)}kingCaw=cawNow;
+    for(const [ox_,oy_,z,vd,i] of orb)if(z>=0){cx.save();cx.translate(ox_,oy_);cx.scale((vd>0?1:-1)*.55,.55);ravenShape(flapOf(t,i*1.7,8),t,i%3===0?'coin':null,0);cx.restore()}
+    cx.restore();
+  }
+}
 function drawDeco(t){
   const b=11*T;
   if(cam.x<14*T)drawCross(b);
   if(cam.x<ATREE.x+120)drawAppleTree(b,t);
-  farField(b,t);drawFarm(b,t);
+  drawFarm(b,t);
   if(PAD.x1>cam.x-20&&PAD.x0<cam.x+VW+20)drawPaddock(b,t);
 }
 
@@ -747,8 +793,8 @@ function win(){
 // ---------- Hintergrund-Ebenen ----------
 const rnd=s=>()=>(s=(s*16807)%2147483647)/2147483647;
 const KINDS=[
- {mid:['barn','silo','tree','tree'],near:['fence','bale','tree','fence'],fg:['tuft','tuft'],sp:[170,95]},
- {mid:['wheat','wheat','tree'],near:['wheat','wheat','wheat','scarecrow'],fg:['stalk'],sp:[55,40]},
+ {mid:['tree','tree','bush','tree'],near:['tree','bush','tree','bush'],fg:['tuft','tuft'],sp:[170,95]},
+ {mid:['wheat','wheat','tree'],near:['wheat','wheat','wheat','tree'],fg:['stalk'],sp:[55,40]},
  {mid:['tree','bush'],near:['bush','flowers','tree','flowers'],fg:['tuft','flower'],sp:[110,70]},
  {mid:['pine'],near:['pine','pine','trunk'],fg:['fern'],sp:[50,60]},
  {mid:['burn'],near:['burn','trunk'],fg:['branch'],sp:[48,60]},
@@ -1060,25 +1106,32 @@ function draw(now){
   cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#000';cx.fillRect(0,0,cv.width,cv.height);
   cx.setTransform(scale,0,0,scale,ox,oy);cx.save();cx.beginPath();cx.rect(0,0,VW,VH);cx.clip();
   if(mode==='cave')roomBg(t);else if(mode==='mill')millBg(t);else{
-  // Himmel
+  // ===== Ebene 1: Himmel (Verlauf, Sonne, Wolken) =====
   const gr=cx.createLinearGradient(0,0,0,VH);gr.addColorStop(0,P.skyT);gr.addColorStop(.75,P.skyB);cx.fillStyle=gr;cx.fillRect(0,0,VW,VH);
   if(P.sun>0){const sy=60+(1-P.sun)*190;cx.globalAlpha=P.sun;glow(480,sy,150,'#fff2c066');cx.fillStyle='#fff6d8';circ(480,sy,18);cx.globalAlpha=1}
   if(P.glow>0){const fl=.85+.15*Math.sin(t*7)*Math.sin(t*3.1);const g2=cx.createLinearGradient(0,VH,0,VH*.2);g2.addColorStop(0,`rgba(255,110,30,${.55*P.glow*fl})`);g2.addColorStop(1,'rgba(255,110,30,0)');cx.fillStyle=g2;cx.fillRect(0,0,VW,VH)}
-  // Ferne Hügel / Baumlinie
+  drawClouds(P,t);
+  // ===== Ebene 2: Landschaft (Hügel und Wälder, Parallaxe) =====
   const fb=256+(88-cam.y)*.15;cx.fillStyle=P.far;cx.beginPath();cx.moveTo(0,VH);
   for(let sx=0;sx<=VW;sx+=4){const lx=sx+cam.x*.15;let y=fb-40-24*Math.sin(lx*.006)-14*Math.sin(lx*.017+1);if(P.jag>0)y-=P.jag*(Math.sin(lx*.055)**2*22+Math.sin(lx*.019+2)**2*14);cx.lineTo(sx,y)}
   cx.lineTo(VW,VH);cx.fill();
-  for(const L of LAY){const b=L.base+(88-cam.y)*L.f,off=cam.x*L.f;for(const e of L.els){const x=e.lx-off;if(x>-140&&x<VW+60)el(e,x,b,L.z,t)}}
+  for(const L of LAY){const b=L.base+(88-cam.y)*L.f,off=cam.x*L.f,und=lx=>5*Math.sin(lx*.009+L.f*7)+3.5*Math.sin(lx*.023+L.f*3);
+    for(const e of L.els){const x=e.lx-off;if(x>-140&&x<VW+60)el(e,x,b+und(e.lx),L.z,t)}
+    // durchgehender Hügelboden, auf dem Bäume und Felder stehen
+    cx.fillStyle=P[L.key];cx.beginPath();cx.moveTo(0,VH);for(let sx=0;sx<=VW+6;sx+=6)cx.lineTo(sx,b+4+und(sx+off));cx.lineTo(VW,VH);cx.fill();
+    if(L.key==='near')farField(b+4,off,t)}
   if(P.dk>0){cx.fillStyle=`rgba(0,0,0,${P.dk})`;cx.fillRect(0,0,VW,VH)}
   }
-  // Spielebene
   cx.save();cx.scale(zoom,zoom);cx.translate(-Math.round(cam.x*zoom)/zoom,-Math.round(cam.y*zoom)/zoom);
   if(shake>0)cx.translate((Math.random()-.5)*shake*10,(Math.random()-.5)*shake*8);
   const x0=Math.max(0,Math.floor(cam.x/T)-1),x1=Math.min(W-1,Math.ceil(x0+VWz/T+2)),y0=Math.max(0,Math.floor(cam.y/T)),y1=Math.min(H-1,Math.ceil(Math.floor(cam.y/T)+VHz/T+1));
-  if(mode==='main')drawDeco(t);
+  // ===== Ebene 3: Szenen-Ebene (Bäume, Ballen, Häuser, Höhle, Mühle) – bewegt sich mit der Welt =====
+  if(mode==='main'){drawDeco(t);drawProps(t)}
   if(mode==='mill')millInterior(t);
   for(const tr of trees)if(tr.cx>cam.x-140&&tr.cx<cam.x+VWz+140)platTree(tr,t);
   if(mode==='main'&&PILE.x1+80>cam.x&&PILE.x0-80<cam.x+VWz)drawPile(t);
+  if(mode==='main')drawMillScene(t);
+  // ===== Ebene 4: Spielebene (Boden, Plattformen, Sammelobjekte, Gegner, Figur) =====
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
     const c=g[y][x],px=x*T,py=y*T,C=mode==='cave'?RP:mode==='mill'?MP:colP[x],sc=Math.round(C.s);
     if(c==='#'){
@@ -1128,19 +1181,6 @@ function draw(now){
       const on=check.x===x&&check.y===y;cx.fillStyle='#3b4a4c';rr(px+10,py+14,12,18,3,3,0,0);rr(px+5,py+9,22,6,3,3,3,3);cx.beginPath();cx.ellipse(px+16,py+9,7,6,0,Math.PI,0);cx.fill();
       if(on){glow(px+16,py+20,50,'#ffc56077');cx.fillStyle='#ffd98a'}else cx.fillStyle='#1c2628';cx.fillRect(px+13,py+17,6,8);
     }
-  }
-  // Windmühle
-  const mx=goal.x*T+16,mb=(goal.y+1)*T;
-  if(mode==='main'&&mx>cam.x-400&&mx<cam.x+VWz+400){
-    cx.save();cx.translate(mx,mb);cx.scale(2,2);cx.translate(-mx,-mb);
-    glow(mx,mb-100,180,'#ff6a2a26');
-    const orb=[];for(let i=0;i<7;i++){const ang=t*(.45+i*.04)*(i%2?1:-1)+i*.9,ox_=mx+Math.cos(ang)*(110+i*9),oy_=mb-262+Math.sin(ang)*(34+i*4)-i*6;orb.push([ox_,oy_,Math.sin(ang),-Math.sin(ang)*(i%2?1:-1),i])}
-    for(const [ox_,oy_,z,vd,i] of orb)if(z<0){cx.save();cx.translate(ox_,oy_);cx.scale((vd>0?1:-1)*.45,.45);cx.globalAlpha=.75;ravenShape(flapOf(t,i*1.7,8),t,null,0);cx.restore();cx.globalAlpha=1}
-    drawMillExt(mx,mb,t);
-    const cawNow=Math.sin(t*.7)>.93;ravenKing(mx-2,mb-204,t,cawNow);
-    if(cawNow&&!kingCaw&&Math.abs(p.x-mx)<14*T){sfx(560,.16,'sawtooth',380,.05);setTimeout(()=>sfx(520,.2,'sawtooth',340,.05),200)}kingCaw=cawNow;
-    for(const [ox_,oy_,z,vd,i] of orb)if(z>=0){cx.save();cx.translate(ox_,oy_);cx.scale((vd>0?1:-1)*.55,.55);ravenShape(flapOf(t,i*1.7,8),t,i%3===0?'coin':null,0);cx.restore()}
-    cx.restore();
   }
   if(mode==='cave')roomFg(t);
   if(mode==='mill')millFg(t);
