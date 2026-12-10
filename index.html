@@ -197,7 +197,7 @@ const AF=16; // Arena-Boden (Zeile) in der Mühle
 function buildMill(){
   const MW=36,MH=56,mg=[...Array(MH)].map(()=>Array(MW).fill('.'));
   const fill=(x0,x1,y0,y1,c='#')=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)mg[y][x]=c};
-  fill(0,MW-1,0,1);fill(0,MW-1,54,55);fill(0,0,0,55);fill(MW-1,MW-1,0,55);
+  fill(0,MW-1,0,1,'X');fill(0,MW-1,54,55);fill(0,0,AF+1,55);fill(MW-1,MW-1,AF+1,55);fill(0,0,0,AF,'X');fill(MW-1,MW-1,0,AF,'X');
   let l=1;for(let r=51;r>=19;r-=3){l?fill(1,16,r,r,'-'):fill(19,34,r,r,'-');l^=1}
   fill(1,34,AF,AF,'-');           // Arena
   fill(1,5,AF-4,AF-4,'-');fill(30,34,AF-4,AF-4,'-'); // Seitenbalken zum Raufspringen
@@ -1025,7 +1025,45 @@ function drawMillExt(mx,mb,t){
   cx.save();cx.translate(mx,yt-20);cx.scale(1.4,1.4);hoard(0,0,t);cx.restore();
 }
 // Innenansicht: Achtkant mit Ständern, Böden, Königswelle, Kammrad, Mühlsteinen und Sackaufzug (Welt-Koordinaten)
+// Oberste Ebene der Mühle: offene Plattform unter freiem Himmel
+const STARS=(()=>{let sd=5;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,a=[];for(let i=0;i<70;i++)a.push([r()*36*T,r()*(AF-1)*T-200,r()*1.3+.3,r()*6]);return a})();
 function millInterior(t){
+  const dy=AF*T+12;
+  cx.save();cx.beginPath();cx.rect(cam.x-40,dy,VW+80,VH+400);cx.clip();millInside(t);cx.restore();
+  if(cam.y<dy){cx.save();cx.beginPath();cx.rect(cam.x-40,cam.y-40,VW+80,dy+16-(cam.y-40));cx.clip();millTop(t);cx.restore()}
+}
+function millTop(t){
+  const Wd=W*T,x0=cam.x-40,x1=cam.x+VW+40,y0=cam.y-40,dk=AF*T,mid=Wd/2;
+  // Himmel
+  const gr=cx.createLinearGradient(0,y0,0,dk+12);gr.addColorStop(0,'#0b0912');gr.addColorStop(.6,'#24121a');gr.addColorStop(1,'#5a2412');cx.fillStyle=gr;cx.fillRect(x0,y0,x1-x0,dk+12-y0);
+  for(const [sx,sy,r,ph] of STARS){if(sy<y0||sy>dk)continue;cx.globalAlpha=.4+.4*Math.sin(t*1.5+ph);cx.fillStyle='#fff3d8';cx.fillRect(sx,sy,r,r)}cx.globalAlpha=1;
+  const mx=mid+cam.x*.2-120,my=4*T;glow(mx,my,60,'#ffd9a022');cx.fillStyle='#e9d6b0';circ(mx,my,20);cx.fillStyle='#24121a';circ(mx+8,my-5,17);
+  // weit unten: verbranntes Land mit Bränden und Rauchsäulen
+  const hz=dk-30;cx.fillStyle='#1a0e0c';cx.beginPath();cx.moveTo(x0,dk+12);for(let x=x0;x<=x1;x+=8){const lx=x+cam.x*.0;cx.lineTo(x,hz+10*Math.sin(lx*.008)+6*Math.sin(lx*.021))}cx.lineTo(x1,dk+12);cx.fill();
+  for(let i=0;i<5;i++){const fx=i*8*T+3*T,fl=.6+.4*Math.sin(t*5+i*2);glow(fx,hz+12,30*fl,'#ff6a2a55');
+    for(let k=0;k<5;k++){const q=(t*.08+k/5+i*.13)%1;cx.fillStyle=`rgba(30,22,22,${.5*(1-q)})`;circ(fx+q*60+Math.sin(t+k)*5,hz-q*220,6+q*26)}}
+  // riesiges verbranntes Flügelkreuz hinter der Plattform
+  cx.save();cx.translate(mid,dk+60);cx.rotate(t*.07+.3);cx.scale(3.4,3.4);
+  const D=[.15,.55,.95,.35];for(let i=0;i<4;i++){cx.rotate(Math.PI/2);sail([104,96,100,98][i],D[i],i)}cx.restore();
+  cx.fillStyle='#2e2725';circ(mid,dk+60,20);cx.fillStyle='#3e3532';circ(mid,dk+60,10);
+  // Hort auf dem Deck
+  for(const [hx,s] of[[6.5*T,1.9],[29.5*T,1.7]]){cx.save();cx.translate(hx,dk);cx.scale(s,s);hoard(0,0,t);cx.restore()}
+  // Pfosten unter den Seitenbalken
+  cx.fillStyle='#3a281a';for(const px of[1.3*T,5.6*T,30.4*T,34.7*T])cx.fillRect(px-4,(AF-4)*T+6,8,4*T-6);
+  // Geländer am hinteren Rand, stellenweise eingebrochen
+  cx.strokeStyle='#4a3322';cx.lineWidth=5;cx.lineCap='round';cx.beginPath();
+  for(let x=T;x<Wd-T/2;x+=2*T){if(x>13*T&&x<16*T)continue;cx.moveTo(x,dk);cx.lineTo(x,dk-26)}
+  cx.moveTo(.6*T,dk-24);cx.lineTo(13*T,dk-24);cx.moveTo(16*T,dk-24);cx.lineTo(Wd-.6*T,dk-24);cx.moveTo(13*T,dk-24);cx.lineTo(13.6*T,dk-12);cx.stroke();
+  // Deck aus dicken Planken, darunter die Kappe
+  cx.fillStyle='#2a1c12';cx.fillRect(0,dk+8,Wd,20);
+  cx.fillStyle='#5e432b';rr(.2*T,dk,Wd-.4*T,12,4,4,2,2);cx.strokeStyle='#3a281a';cx.lineWidth=1.2;cx.beginPath();
+  for(let x=.2*T+40;x<Wd-.2*T;x+=44){cx.moveTo(x,dk+1);cx.lineTo(x,dk+11)}cx.moveTo(.2*T,dk+5);cx.lineTo(Wd-.2*T,dk+5);cx.stroke();
+  cx.fillStyle='#7a5a3a';cx.fillRect(.2*T,dk,Wd-.4*T,2);
+  cx.fillStyle='#ff6a2a';for(const bx of[9*T,21*T,27*T]){cx.globalAlpha=.35+.3*Math.sin(t*4+bx);cx.fillRect(bx,dk+3,14,2)}cx.globalAlpha=1;
+  // Glut steigt auf
+  for(let i=0;i<20;i++){const k=(t*.07+i*.05)%1,x=cam.x+(i*113)%VW,y=dk-k*300;cx.globalAlpha=Math.sin(k*Math.PI)*.7;cx.fillStyle='#ff9a4a';cx.fillRect(x,y,2,2)}cx.globalAlpha=1;
+}
+function millInside(t){
   const Wd=W*T,Hd=H*T,cxm=Wd/2,fl=.5+.3*Math.sin(t*3)+.15*Math.sin(t*7.3);
   const x0=cam.x-20,x1=cam.x+VW+20,y0=cam.y-20,y1=cam.y+VH+20;
   // Wand: senkrechte Bretter, nach oben leicht zusammenlaufende Eckständer
@@ -1134,6 +1172,7 @@ function draw(now){
   // ===== Ebene 4: Spielebene (Boden, Plattformen, Sammelobjekte, Gegner, Figur) =====
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
     const c=g[y][x],px=x*T,py=y*T,C=mode==='cave'?RP:mode==='mill'?MP:colP[x],sc=Math.round(C.s);
+    if(mode==='mill'&&y===AF&&c==='-')continue;
     if(c==='#'){
       const up=solid(x,y-1),dn=y+1>=H||solid(x,y+1),lf=solid(x-1,y),rt=solid(x+1,y),R=14;
       const tl=!up&&!lf?R:0,tr=!up&&!rt?R:0,br=!dn&&!rt?R:0,bl=!dn&&!lf?R:0;
