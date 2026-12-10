@@ -233,9 +233,9 @@ function updateBoss(){
   if(K.st==='dead'){K.vy=Math.min(K.vy+900*dt,500);K.y+=K.vy*dt;const c=K.crown;if(c&&!c.got){
     if(!c.rest){c.x+=c.vx*dt;c.y+=c.vy*dt;c.vy+=900*dt;c.r+=6*c.vx/120*dt;
       if(c.x<1.6*T){c.x=1.6*T;c.vx=Math.abs(c.vx)}if(c.x>34.4*T){c.x=34.4*T;c.vx=-Math.abs(c.vx)}
-      if(c.vy>0&&c.y>=AF*T-1){c.y=AF*T-1;if(c.vy>140){c.vy*=-.42;c.vx*=.6;sfx(900,.08,'triangle',700,.04)}else{c.vy=0;c.vx=0;c.rest=true;c.r=0;say('Hol dir die Krone!')}}}
+      if(c.vy>0&&c.y>=AF*T-1){c.y=AF*T-1;if(c.vy>140){c.vy*=-.42;c.vx*=.6;if(AU.master)clink(Math.min(1,c.vy/-200));else sfx(900,.08,'triangle',700,.04)}else{c.vy=0;c.vx=0;c.rest=true;c.r=0;say('Hol dir die Krone!')}}}
     else c.r=0;
-    if(!p.dead&&fade<.5&&Math.abs(p.x+p.w/2-c.x)<30&&Math.abs(p.y+p.h/2-(c.y-16))<36&&(c.rest||K.tm>.6)){c.got=true;c.gt=0;burst(c.x,c.y,40,'#ffd24a',220,1);sfx(660,.15,'triangle',990,.06);setTimeout(()=>sfx(990,.3,'triangle',1320,.06),140);say('Die Krone gehört dir!')}}
+    if(!p.dead&&fade<.5&&Math.abs(p.x+p.w/2-c.x)<30&&Math.abs(p.y+p.h/2-(c.y-16))<36&&(c.rest||K.tm>.6)){c.got=true;c.gt=0;burst(c.x,c.y,40,'#ffd24a',220,1);if(AU.master)tada();else{sfx(660,.15,'triangle',990,.06);setTimeout(()=>sfx(990,.3,'triangle',1320,.06),140)}say('Die Krone gehört dir!')}}
   if(c&&c.got){c.gt+=dt;if(c.gt>1.6&&st==='play')win()}
   return}
   const sp=70+(3-K.hp)*32;
@@ -249,8 +249,8 @@ function updateBoss(){
   }
   if(!p.dead&&fade<.5&&p.x<K.x+K.w&&p.x+p.w>K.x&&p.y<K.y+K.h&&p.y+p.h>K.y){
     if(p.vy>0&&p.y+p.h-K.y<30&&K.inv<=0&&K.st!=='rise'){
-      K.hp--;K.inv=1.5;p.vy=-600;p.cut=true;p.used=false;p.vx=(pc<kc?-1:1)*240;p.lock=.35;shake=.6;sfx(300,.25,'sawtooth',120,.08);burst(kc,K.y+6,22,'#15161b',180,.7);
-      if(K.hp<=0){K.st='dead';K.tm=0;K.vy=-300;K.crown={x:kc,y:K.y-10,vx:160*-K.face,vy:-380,r:0};say('Der Rabenkönig ist besiegt!');sfx(200,1.2,'sawtooth',60,.1)}
+      K.hp--;K.inv=1.5;p.vy=-600;p.cut=true;p.used=false;p.vx=(pc<kc?-1:1)*240;p.lock=.35;shake=.6;if(AU.master)deathSquawk(.5,1.3,.09);else sfx(300,.25,'sawtooth',120,.08);burst(kc,K.y+6,22,'#15161b',180,.7);
+      if(K.hp<=0){K.st='dead';K.tm=0;K.vy=-300;K.crown={x:kc,y:K.y-10,vx:160*-K.face,vy:-380,r:0};say('Der Rabenkönig ist besiegt!');if(AU.master){deathSquawk(.42,2.6,.11);setTimeout(crownFall,500)}else sfx(200,1.2,'sawtooth',60,.1)}
       else{say(K.hp===2?'Treffer! Noch zweimal.':'Treffer! Noch einmal.');K.st='walk';K.tm=0}
     }else if(K.inv<=0)hurt(kc);
   }
@@ -266,7 +266,7 @@ function millFg(t){
     const kc=K.x+K.w/2,kb=K.y+K.h;
     if(K.st==='rise'||K.st==='dive'||K.st==='dead'){cx.save();cx.translate(kc,K.y+K.h/2);cx.scale(K.face*3.8,3.8);if(K.st==='dead')cx.rotate(K.tm*3);else if(K.st==='dive')cx.rotate(.9);ravenShape(K.st==='dive'?.15:flapOf(t,0,11),t,null,0);if(!K.crown)drawCrown(13,-8,.7);cx.restore();
       if(K.st==='rise'&&K.tm>.5){cx.fillStyle='rgba(0,0,0,.35)';cx.beginPath();cx.ellipse(kc,AF*T,52*(K.tm-.4),8,0,0,7);cx.fill()}}
-    else rimOn(.55,6),ravenKing(kc,kb,t,K.st==='land'||K.st==='wait'&&Math.sin(t*.8)>.9||K.st==='walk'&&K.tm<.4,K.face,3.2),rimOff();
+    else ravenKing(kc,kb,t,K.st==='land'||K.st==='wait'&&Math.sin(t*.8)>.9||K.st==='walk'&&K.tm<.4,K.face,3.2);
   }
   if(K.crown){const c=K.crown;let cy=c.y,sc=1.6;sc=3.2;if(c.got){const k=Math.min(1,c.gt*2);cy=p.y-4-k*10;c.x=p.x+p.w/2;sc=3.2-k*1.4}else if(c.rest){cy=c.y-3+Math.sin(t*3)*2;glow(c.x,c.y-16,56+8*Math.sin(t*4),'#ffd24a55')}
     cx.save();cx.translate(c.x,cy);cx.rotate(c.r);drawCrown(0,0,sc);cx.restore()}
@@ -629,11 +629,11 @@ function drawMillScene(t){
     cx.save();cx.translate(mx,mb);cx.scale(2,2);cx.translate(-mx,-mb);
     glow(mx,mb-100,180,'#ff6a2a26');
     const orb=[];for(let i=0;i<7;i++){const ang=t*(.45+i*.04)*(i%2?1:-1)+i*.9,ox_=mx+Math.cos(ang)*(110+i*9),oy_=mb-235+Math.sin(ang)*(34+i*4)-i*6;orb.push([ox_,oy_,Math.sin(ang),-Math.sin(ang)*(i%2?1:-1),i])}
-    for(const [ox_,oy_,z,vd,i] of orb)if(z<0){cx.save();rimOn(.4,3);cx.translate(ox_,oy_);cx.scale((vd>0?1:-1)*.45,.45);cx.globalAlpha=.75;ravenShape(flapOf(t,i*1.7,8),t,null,0);cx.restore();cx.globalAlpha=1}
+    for(const [ox_,oy_,z,vd,i] of orb)if(z<0){cx.save();cx.translate(ox_,oy_);cx.scale((vd>0?1:-1)*.45,.45);cx.globalAlpha=.75;ravenShape(flapOf(t,i*1.7,8),t,null,0);cx.restore();cx.globalAlpha=1}
     drawMillExt(mx,mb,t);
-    const cawNow=Math.sin(t*.7)>.93;rimOn(.45,5);ravenKing(mx-2,mb-173,t,cawNow);rimOff();
+    const cawNow=Math.sin(t*.7)>.93;ravenKing(mx-2,mb-173,t,cawNow);
     if(cawNow&&!kingCaw&&Math.abs(p.x-mx)<14*T&&ac&&AU.master)ravenCaw(ac.currentTime,.16,0,3,.5);kingCaw=cawNow;
-    for(const [ox_,oy_,z,vd,i] of orb)if(z>=0){cx.save();rimOn(.4,3);cx.translate(ox_,oy_);cx.scale((vd>0?1:-1)*.55,.55);ravenShape(flapOf(t,i*1.7,8),t,i%3===0?'coin':null,0);cx.restore()}
+    for(const [ox_,oy_,z,vd,i] of orb)if(z>=0){cx.save();cx.translate(ox_,oy_);cx.scale((vd>0?1:-1)*.55,.55);ravenShape(flapOf(t,i*1.7,8),t,i%3===0?'coin':null,0);cx.restore()}
     cx.restore();
   }
 }
@@ -716,7 +716,7 @@ const MOODS={
 function auInit(){
   if(AU.master||!ac)return;
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){} // iOS: auch bei Stummschalter hörbar
-  AU.master=ac.createGain();AU.master.gain.value=AU.on?1.7:0;AU.master.connect(ac.destination);
+  AU.master=ac.createGain();AU.master.gain.value=AU.on?1.7:0;AU.lim=ac.createDynamicsCompressor();AU.lim.threshold.value=-8;AU.lim.knee.value=6;AU.lim.ratio.value=12;AU.lim.attack.value=.003;AU.lim.release.value=.2;AU.master.connect(AU.lim).connect(ac.destination);
   AU.mus=ac.createGain();AU.mus.gain.value=.55;AU.mus.connect(AU.master);
   AU.amb=ac.createGain();AU.amb.gain.value=.7;AU.amb.connect(AU.master);
   // Hall: Echo mit gedämpfter Rückkopplung
@@ -796,11 +796,23 @@ function ravenCaw(t,v=.09,pan=0,n=2,ps=1){const D=ps<1?.55:.3,fm=.5+.5*ps;if(!AU
     o.start(tt);am.start(tt);o.stop(tt+D+.05);am.stop(tt+D+.05);
     if(ps<1){const s2=ac.createOscillator(),sg=ac.createGain();s2.type='triangle';s2.frequency.setValueAtTime(f*.5,tt);s2.frequency.exponentialRampToValueAtTime(f*.36,tt+D);sg.gain.setValueAtTime(0,tt);sg.gain.linearRampToValueAtTime(v*1.2,tt+.04);sg.gain.exponentialRampToValueAtTime(.001,tt+D);s2.connect(sg).connect(out);s2.start(tt);s2.stop(tt+D+.05)}}}
 // kleiner Rabe stirbt: schriller Schrei und Flattern
-function deathSquawk(){if(!AU.master)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain(),bp=ac.createBiquadFilter(),am=ac.createOscillator(),amg=ac.createGain();
-  o.type='sawtooth';o.frequency.setValueAtTime(700,t);o.frequency.linearRampToValueAtTime(1250,t+.07);o.frequency.exponentialRampToValueAtTime(420,t+.38);
-  bp.type='bandpass';bp.frequency.value=1500;bp.Q.value=1.6;am.frequency.value=55;amg.gain.value=.45;am.connect(amg).connect(g.gain);
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.42);o.connect(bp).connect(g).connect(AU.master);o.start(t);am.start(t);o.stop(t+.45);am.stop(t+.45);
-  for(let k=0;k<6;k++)noiseHit(t+.05+k*.045,.06,2200,'bandpass',.03,AU.master)}
+function deathSquawk(ps=1,ln=1,v=.12){if(!AU.master)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain(),bp=ac.createBiquadFilter(),am=ac.createOscillator(),amg=ac.createGain();
+  o.type='sawtooth';o.frequency.setValueAtTime(700*ps,t);o.frequency.linearRampToValueAtTime(1250*ps,t+.07*ln);o.frequency.exponentialRampToValueAtTime(420*ps,t+.38*ln);
+  bp.type='bandpass';bp.frequency.value=1500*(.45+.55*ps);bp.Q.value=1.6;am.frequency.value=55*(.6+.4*ps);amg.gain.value=.45;am.connect(amg).connect(g.gain);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.42*ln);o.connect(bp).connect(g).connect(AU.master);o.start(t);am.start(t);o.stop(t+.45*ln);am.stop(t+.45*ln);
+  if(ps<1){const s2=ac.createOscillator(),sg=ac.createGain();s2.type='triangle';s2.frequency.setValueAtTime(260*ps,t);s2.frequency.exponentialRampToValueAtTime(120*ps,t+.4*ln);env(sg,t,.02,v*.7,.4*ln);s2.connect(sg).connect(AU.master);s2.start(t);s2.stop(t+.5*ln)}
+  for(let k=0;k<(ps<1?10:6);k++)noiseHit(t+.05+k*(ps<1?.07:.045),.06*v/.12*(ps<1?.5:1),ps<1?1300:2200,'bandpass',.03,AU.master)}
+// Krone: metallisches Klingen, Glitzern beim Fallen, Tada beim Aufsammeln
+function ding(f,t,v,d=1.4){for(const [m,a] of[[1,1],[2.76,.4],[5.4,.18],[8.9,.08]]){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f*m;env(g,t,.002,v*a,d/(1+m*.3));o.connect(g);g.connect(AU.master);g.connect(AU.wet);o.start(t);o.stop(t+d+.1)}}
+function clink(k=1){if(!AU.master)return;const t=ac.currentTime;ding(1760+Math.random()*120,t,.07*(.4+.6*k),.9);ding(2350,t+.012,.035*(.4+.6*k),.6);noiseHit(t,.05*k,6000,'highpass',.03,AU.master)}
+function crownFall(){if(!AU.master)return;const t=ac.currentTime;[1568,1976,2349,3136,2637].forEach((f,i)=>ding(f,t+i*.07,.035,1.2))}
+function tada(){if(!AU.master)return;const t=ac.currentTime;
+  const brass=(f,t0,d,v)=>{for(const dt of[-4,4]){const o=ac.createOscillator(),lp=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';o.frequency.value=f;o.detune.value=dt;lp.type='lowpass';lp.frequency.setValueAtTime(900,t0);lp.frequency.linearRampToValueAtTime(2600,t0+.08);lp.frequency.exponentialRampToValueAtTime(1200,t0+d);
+    g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.03);g.gain.setValueAtTime(v,t0+d*.6);g.gain.exponentialRampToValueAtTime(.001,t0+d);o.connect(lp).connect(g);g.connect(AU.master);g.connect(AU.wet);o.start(t0);o.stop(t0+d+.05)}};
+  // "ta-" kurz, "-daaa" als Dur-Akkord
+  for(const f of[392,494,587])brass(f,t,.16,.03);
+  for(const f of[523,659,784,1047])brass(f,t+.18,1.3,.03);
+  kick(t+.18,.25);ding(2093,t+.18,.05,1.6);ding(3136,t+.26,.03,1.4)}
 function auTick(){
   if(!ac||!AU.master||!p)return;
   const now=ac.currentTime,playing=st==='play'||st==='won';
@@ -982,7 +994,7 @@ function step(){
   cam.x=Math.max(0,Math.min(W*T-VWz,cam.x));cam.y=nearMill?Math.max(-460,Math.min(H*T-VHz*.85,cam.y)):Math.max(0,Math.min(H*T-VHz,cam.y));
 }
 function win(){
-  st='won';sfx(330,.8,'sine',220,.08);setTimeout(()=>sfx(262,1.2,'sine',196,.07),300);
+  st='won';if(!AU.master){sfx(330,.8,'sine',220,.08);setTimeout(()=>sfx(262,1.2,'sine',196,.07),300)}
   let rec='';
   if(!best||time<best){best=time;rec='Neue Bestzeit!';try{localStorage.setItem('scarecrow-best',time)}catch(e){}}
   ovT.textContent='Der Rabenkönig ist besiegt';
@@ -1437,7 +1449,7 @@ function draw(now){
   for(const e of enemies){
     if(!e.alive){if(e.sq<.5){cx.globalAlpha=1-e.sq/.5;cx.fillStyle='#16171c';for(let i=0;i<5;i++){cx.beginPath();cx.ellipse(e.x+4+i*4,e.y+12-e.sq*30*(i%3),3,1.2,i,0,7);cx.fill()}cx.globalAlpha=1}continue}
     if(e.x<cam.x-40||e.x>cam.x+VWz+40)continue;
-    glow(e.x+e.w/2,e.y+e.h-10,26,'rgba(255,214,150,.2)');rimOn(.9,5);groundRaven(e,t);rimOff();
+    rimOn(.28,2.5);groundRaven(e,t);rimOff();
   }
   // Spielfigur: kleine Vogelscheuche (Platzhalter)
   if(!p.dead&&!(p.inv>0&&Math.floor(t*20)%2)){
@@ -1491,7 +1503,7 @@ function draw(now){
     for(const r of ravens){r.x+=r.vx*fdt-camDx*1.3;r.y+=r.vy*fdt}
     ravens=ravens.filter(r=>r.x>-120&&r.x<VW+120);
   }
-  rimOn(.5,4);for(const r of ravens)drawRaven(r,t);rimOff();
+  for(const r of ravens)drawRaven(r,t);
   }
   // Vignette
   const v=cx.createRadialGradient(VW/2,VH/2,VH*.35,VW/2,VH/2,VH);v.addColorStop(0,'#0000');v.addColorStop(1,`rgba(0,0,0,${.35+P.dk*.8})`);cx.fillStyle=v;cx.fillRect(0,0,VW,VH);
@@ -1523,7 +1535,7 @@ function loop(now){
   last=now;draw(now);requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__dbg={map:()=>g.map(r=>r.join?r.join(""):r),lvl:()=>{if(!AU.an){AU.an=ac.createAnalyser();AU.an.fftSize=2048;AU.master.connect(AU.an);AU.pk=0;AU.sum=0;AU.n=0;setInterval(()=>{const d=new Float32Array(2048);AU.an.getFloatTimeDomainData(d);for(const v of d){AU.pk=Math.max(AU.pk,Math.abs(v));AU.sum+=v*v;AU.n++}},40)}const r={peak:+AU.pk.toFixed(3),rms:+Math.sqrt(AU.sum/Math.max(1,AU.n)).toFixed(4)};AU.pk=0;AU.sum=0;AU.n=0;return r},au:()=>({mood:AU.mood,step:AU.step,on:AU.on,st:ac&&ac.state}),boss2:()=>({st:K.st,tm:K.tm}),crown:()=>K.crown&&{x:K.crown.x,y:K.crown.y,rest:K.crown.rest},warpPx:(x,y)=>{p.x=x-p.w/2;p.y=y-p.h;p.vx=p.vy=0},kill:()=>{p.hp=1;p.inv=0;hurt(K.x)},K:()=>({x:K.x/T,y:K.y/T,g:K.ground,inv:K.inv,py:p.y/T,pvy:p.vy}),hp:()=>p.hp,boss:()=>({st:K.st,hp:K.hp}),stomp:()=>{K.inv=0;K.st='walk';p.x=K.x+K.w/2-9;p.y=K.y-p.h-4;p.vy=200;p.vx=0},get:()=>({x:p.x/T,y:p.y/T,deaths,seeds,dbl:p.dbl,st,mode,applesGot,applesTotal}),warp:(x,y)=>{p.x=x*T+6;p.y=(y+1)*T-p.h;p.vx=p.vy=0;cam.x=Math.max(0,p.x-VW/2);p.dbl=x>210||p.dbl}};
+window.__dbg={map:()=>g.map(r=>r.join?r.join(""):r),lvl:()=>{if(!AU.an){AU.an=ac.createAnalyser();AU.an.fftSize=2048;AU.lim.connect(AU.an);AU.pk=0;AU.sum=0;AU.n=0;setInterval(()=>{const d=new Float32Array(2048);AU.an.getFloatTimeDomainData(d);for(const v of d){AU.pk=Math.max(AU.pk,Math.abs(v));AU.sum+=v*v;AU.n++}},40)}const r={peak:+AU.pk.toFixed(3),rms:+Math.sqrt(AU.sum/Math.max(1,AU.n)).toFixed(4)};AU.pk=0;AU.sum=0;AU.n=0;return r},au:()=>({mood:AU.mood,step:AU.step,on:AU.on,st:ac&&ac.state}),boss2:()=>({st:K.st,tm:K.tm}),crown:()=>K.crown&&{x:K.crown.x,y:K.crown.y,rest:K.crown.rest},warpPx:(x,y)=>{p.x=x-p.w/2;p.y=y-p.h;p.vx=p.vy=0},kill:()=>{p.hp=1;p.inv=0;hurt(K.x)},K:()=>({x:K.x/T,y:K.y/T,g:K.ground,inv:K.inv,py:p.y/T,pvy:p.vy}),hp:()=>p.hp,boss:()=>({st:K.st,hp:K.hp}),stomp:()=>{K.inv=0;K.st='walk';p.x=K.x+K.w/2-9;p.y=K.y-p.h-4;p.vy=200;p.vx=0},get:()=>({x:p.x/T,y:p.y/T,deaths,seeds,dbl:p.dbl,st,mode,applesGot,applesTotal}),warp:(x,y)=>{p.x=x*T+6;p.y=(y+1)*T-p.h;p.vx=p.vy=0;cam.x=Math.max(0,p.x-VW/2);p.dbl=x>210||p.dbl}};
 }
 </script>
 </body>
