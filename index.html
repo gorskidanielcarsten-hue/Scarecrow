@@ -320,13 +320,25 @@ function updateBear(){
   B.eye=Math.max(0,B.eye-dt);
   if(B.st==='wake'){B.tm+=dt;if(B.tm>1.3){B.st='chase';B.tm=0;sfx(110,.5,'sawtooth',70,.07)}}
   else if(B.st==='chase'){B.tm+=dt;B.x-=130*dt;if(B.x<13.8*T||B.tm>4){B.st='back';B.tm=0}}
-  else if(B.st==='back'){B.x+=80*dt;if(B.x>=17.5*T){bearReset();bearCalm=true;say('Der Bär schläft wieder ein.')}}
+  else if(B.st==='back'){B.x+=80*dt;if(B.x>=17.5*T){B.x=17.5*T;B.st='settle';B.tm=0;say('Der Bär gähnt …')}}
+  else if(B.st==='settle'){B.tm+=dt;if(B.tm>1.4){bearReset();bearCalm=true;say('Der Bär schläft wieder ein.')}}
   if(B.st==='chase'&&!p.dead&&trans===0){
     const px_=p.x+p.w/2,py_=p.y+p.h;
     if(px_>B.x-135&&px_<B.x+85&&py_>12*T-100){B.thrown=true;bearOut++;trans=1;transTo='main';shake=.6;sfx(150,.5,'sawtooth',60,.1);say('Der Bär hat dich hinausgeworfen!')}
   }
 }
+// Bär aus den Vorlagen (Atlas: 1,6 px je Spielpixel, Blick nach rechts)
+const BR=new Image(),BRM={"bsleep":[[0,0,382,176,193.6,173.0,193.6,51.9],[384,0,378,155,191.1,152.0,191.1,45.6],[764,0,378,156,191.8,153.0,191.8,45.9],[1144,0,375,156,189.1,153.0,189.1,45.9]],"bwake":[[1521,0,317,149,165.2,147.0,165.2,44.1],[0,178,319,190,164.7,188.0,164.7,56.4],[321,178,324,214,157.7,212.0,157.7,63.6],[647,178,365,217,171.0,214.0,171.0,64.2]],"brun":[[1014,178,292,187,132.4,183.0,132.4,54.9],[1308,178,280,185,130.1,181.0,130.1,54.3],[1590,178,314,181,166.0,177.0,166.0,53.1],[0,397,330,178,172.9,174.0,172.9,52.2],[332,397,321,189,164.1,185.0,164.1,55.5],[655,397,281,184,127.4,180.0,127.4,54.0],[938,397,274,186,125.8,182.0,125.8,54.6],[1214,397,284,187,132.2,183.0,132.2,54.9]],"btired":[[1500,397,352,217,166.4,213.0,166.4,63.9],[0,616,347,212,163.2,208.0,163.2,62.4],[349,616,361,204,178.2,200.0,178.2,60.0],[712,616,327,206,152.4,202.0,152.4,60.6],[1041,616,349,220,156.7,216.0,156.7,64.8],[1392,616,413,171,212.6,167.0,212.6,50.1]]};let brOK=false;BR.onload=()=>{brOK=true};BR.src='sprites/bear.webp';const BD=1.6;
+function bSpr(n,i,x,y,face){const f=BRM[n][i];cx.save();cx.translate(x,y);cx.scale(face/BD,1/BD);cx.drawImage(BR,f[0],f[1],f[2],f[3],-f[4],-f[5],f[2],f[3]);cx.restore()}
 function awakeBear(t){
+  if(brOK){const by=12*T+2;let n,i,fc=-1;
+    if(B.st==='wake'){n='bwake';i=B.tm<.25?0:B.tm<.5?1:B.tm<.8?2:3}
+    else if(B.st==='chase'){n='brun';i=Math.floor(t*12)%8}
+    else if(B.st==='back'){n='btired';i=Math.floor(t*5)%4;fc=1}
+    else {n='btired';i=B.tm<.8?4:5;fc=B.tm<.8?1:-1}
+    bSpr(n,i,B.x,by,fc);
+    if(B.st==='wake'&&B.tm>.8&&B.tm<1.25){cx.strokeStyle='rgba(255,240,210,.5)';cx.lineWidth=2;for(let k=1;k<4;k++){const r=((B.tm*3+k/3)%1)*60+20;cx.beginPath();cx.arc(B.x-112,by-92,r,Math.PI*.7,Math.PI*1.3);cx.stroke()}}
+    return}
   const by=12*T,walk=B.st!=='wake',ph=t*9,f=B.st==='back'?-1:1,rise=B.st==='wake'?Math.min(1,B.tm/.45):1,roar=B.st==='wake'&&B.tm>.35&&B.tm<1.2;
   cx.save();cx.translate(B.x,by);cx.scale(f,1);
   const lift=.55+.45*rise;
@@ -374,6 +386,7 @@ function roomFg(t){
   // Bär
   if(B.st!=='sleep'){awakeBear(t);return}
   const bx=17.5*T,by=12*T,br=1+.035*Math.sin(t*1.3);bearTw=Math.max(0,bearTw-1/60);
+  if(brOK){bSpr('bsleep',B.eye>0?3:bearTw>0?2:(Math.sin(t*1.3)>0?0:1),bx-12,by+2,-1)}else{
   cx.save();cx.translate(bx,by);
   cx.fillStyle='#4a2f1f';cx.save();cx.scale(1,br);cx.beginPath();cx.ellipse(0,-50,96,52,0,Math.PI,0);cx.lineTo(96,0);cx.lineTo(-96,0);cx.fill();cx.restore();
   cx.fillStyle='#5d3c27';cx.beginPath();cx.ellipse(-6,-58*br,70,26,-.05,Math.PI*1.05,Math.PI*1.95);cx.fill();
@@ -385,7 +398,7 @@ function roomFg(t){
   cx.fillStyle='#8a5e40';cx.beginPath();cx.ellipse(hx-20,hy+8,16,11,.1,0,7);cx.fill();cx.fillStyle='#1a0f0a';cx.beginPath();cx.ellipse(hx-32,hy+3,5,3.5,0,0,7);cx.fill();
   cx.strokeStyle='#1a0f0a';cx.lineWidth=2;cx.lineCap='round';cx.beginPath();if(B.eye>0){cx.stroke();cx.fillStyle='#fff3e0';circ(hx-4,hy-5,4.5);cx.fillStyle='#1a0f0a';circ(hx-6,hy-5,2.3);cx.beginPath()}else cx.arc(hx-4,hy-6,5,.2,Math.PI-.2);cx.moveTo(hx-22,hy+16);cx.quadraticCurveTo(hx-16,hy+19,hx-10,hy+15);cx.stroke();
   cx.fillStyle='#3d2618';cx.beginPath();cx.ellipse(hx-6,hy+26,22,9,0,0,7);cx.fill();
-  cx.restore();
+  cx.restore();}
   cx.font='600 16px Fraunces,Georgia,serif';cx.fillStyle='#e9dcc0';
   for(let i=0;i<3;i++){const k=(t*.35+i/3)%1;cx.globalAlpha=Math.sin(k*Math.PI)*.8;cx.font=`600 ${11+k*12}px Fraunces,Georgia,serif`;cx.fillText('z',bx-150-k*20+Math.sin(k*6)*6,by-70-k*70)}
   cx.globalAlpha=1;
