@@ -311,21 +311,24 @@ function setX(on){const c=on?'X':'.';for(let x=20;x<=24;x++)for(let y=10;y<=11;y
 function bearReset(){Object.assign(B,{st:'sleep',x:BHX*T,tm:0,hits:0,eye:0});if(room)setX(true)}
 function bearLand(){
   B.hits++;bearTw=.5;
-  if(B.hits===1)sfx(85,.35,'sine',65,.09);
-  else if(B.hits===2){sfx(70,.6,'sawtooth',50,.07);B.eye=1.4;say('Vorsicht! Der Bär wird unruhig …')}
-  else{B.st='wake';B.tm=0;setX(false);shake=1;sfx(130,.9,'sawtooth',55,.12);sfx(95,1.1,'square',45,.06);say('Der Bär ist aufgewacht!');bearWoke=true;
+  if(B.hits===1)growl(.7,58,.16,{lp0:260,rr:16,rd:.35,nz:.3});
+  else if(B.hits===2){growl(1.1,55,.2,{lp0:320,lp1:520,rr:20,f2:48});B.eye=1.4;say('Vorsicht! Der Bär wird unruhig …')}
+  else{B.st='wake';B.tm=0;B.snd=0;setX(false);shake=1;growl(.7,50,.2,{lp0:300,lp1:450,rr:18});growl(1.3,72,.3,{at:.7,lp0:450,lp1:1500,f2:52,up:1.25,rr:30,rd:.7,nz:.8,nf:700,a:.08});say('Der Bär ist aufgewacht!');bearWoke=true;
     p.vy=-520;p.vx=-300;p.lock=.45;p.ground=false;
     for(const a of room.apples)if(!a.got&&a.x>20*T&&a.x<25*T&&a.y<11*T)a.y=12*T-5}
 }
 function updateBear(){
   B.eye=Math.max(0,B.eye-dt);
-  if(B.st==='wake'){B.tm+=dt;if(B.tm>1.3){B.st='chase';B.tm=0;sfx(110,.5,'sawtooth',70,.07)}}
-  else if(B.st==='chase'){B.tm+=dt;const bmn=brOK?12*T+BRE:13.8*T;B.x=Math.max(bmn,B.x-130*dt);B.stop=B.x<=bmn;if((!brOK&&B.x<=bmn)||B.tm>(brOK?3.4:4)){B.st='back';B.tm=0}}
-  else if(B.st==='back'){B.x+=80*dt;if(B.x>=BHX*T){B.x=BHX*T;B.st='settle';B.tm=0;say('Der Bär gähnt …')}}
+  if(B.st==='sleep'){const ph=Math.floor((performance.now()/1000*1.3+Math.PI/2)/(2*Math.PI));if(ph!==B.snore){if(B.snore!==undefined){const v=bearVol();if(v>0)growl(1.6,44,.13*v,{lp0:200,lp1:300,f2:40,up:1.08,rr:11,rd:.6,nz:.6,nf:260,a:.5})}B.snore=ph}}
+  if(B.st==='wake'){B.tm+=dt;if(B.tm>1.3){B.st='chase';B.tm=0;B.snd=0}}
+  else if(B.st==='chase'){B.tm+=dt;const bmn=brOK?12*T+BRE:13.8*T;B.x=Math.max(bmn,B.x-130*dt);const wasStop=B.stop;B.stop=B.x<=bmn;const bv=bearVol();
+    if(!B.stop){const k=Math.floor(B.tm/.36);if(k!==B.snd){B.snd=k;growl(.22,46,.16*bv+.04,{lp0:260,rr:12,rd:.3,nz:.9,nf:300,a:.02})}}
+    else{const k=Math.floor((B.tm+.5)/.8);if(!wasStop||k!==B.snd){B.snd=k;growl(.75,66,.26*bv+.05,{lp0:420,lp1:1300,f2:50,up:1.2,rr:28,rd:.65,nz:.7,nf:650})}}if((!brOK&&B.x<=bmn)||B.tm>(brOK?3.4:4)){B.st='back';B.tm=0}}
+  else if(B.st==='back'){B.x+=80*dt;B.tm+=dt;{const k=Math.floor(B.tm/1.1);if(k!==B.snd){B.snd=k;growl(.6,52,.09*bearVol()+.02,{lp0:250,rr:15,rd:.35,nz:.35})}}if(B.x>=BHX*T){B.x=BHX*T;B.st='settle';B.tm=0;growl(1.5,62,.2*bearVol()+.04,{lp0:700,lp1:900,f2:40,up:1.05,rr:14,rd:.3,nz:.5,nf:500,a:.15});growl(.9,48,.12*bearVol()+.03,{at:1.2,lp0:240,rr:10,rd:.25,nz:.2});say('Der Bär gähnt …')}}
   else if(B.st==='settle'){B.tm+=dt;if(B.tm>1.4){bearReset();bearCalm=true;say('Der Bär schläft wieder ein.')}}
   if(B.st==='chase'&&!p.dead&&trans===0){
     const px_=p.x+p.w/2,py_=p.y+p.h;
-    if(px_>Math.max(B.x-(brOK?BRE:135),12*T)&&px_<B.x+85&&py_>12*T-100){B.thrown=true;bearOut++;trans=1;transTo='main';shake=.6;sfx(150,.5,'sawtooth',60,.1);say('Der Bär hat dich hinausgeworfen!')}
+    if(px_>Math.max(B.x-(brOK?BRE:135),12*T)&&px_<B.x+85&&py_>12*T-100){B.thrown=true;bearOut++;trans=1;transTo='main';shake=.6;growl(.9,80,.3,{lp0:500,lp1:1600,f2:55,up:1.2,rr:30,rd:.7,nz:.8,nf:700});say('Der Bär hat dich hinausgeworfen!')}
   }
 }
 // Bär aus den Vorlagen (Atlas: 1,6 px je Spielpixel, Blick nach rechts)
@@ -795,6 +798,16 @@ function drawDeco(t){
 
 // ---------- Audio ----------
 let ac=null;
+// Bärenstimme: tiefes Brummen aus zwei verstimmten Sägezähnen + Rauschen, mit Kehlkopf-Rattern und Maulfilter
+function growl(d,f,v,o={}){if(!ac||!AU.master)return;const t=ac.currentTime+(o.at||0),f2=o.f2||f*.8,lp0=o.lp0||350,lp1=o.lp1||lp0,rr=o.rr||24,rd=o.rd??.55,a=o.a||.06;
+  const out=ac.createGain();out.connect(AU.master);out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(v,t+a);out.gain.setValueAtTime(v,t+Math.max(a,d*.55));out.gain.exponentialRampToValueAtTime(.0005,t+d);
+  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.Q.value=4;lp.frequency.setValueAtTime(lp0,t);lp.frequency.linearRampToValueAtTime(lp1,t+d*.45);lp.frequency.linearRampToValueAtTime(lp0*.8,t+d);
+  const rat=ac.createGain();rat.gain.value=1-rd/2;const lfo=ac.createOscillator();lfo.type='triangle';lfo.frequency.setValueAtTime(rr,t);lfo.frequency.linearRampToValueAtTime(rr*.75,t+d);const lg=ac.createGain();lg.gain.value=rd/2;lfo.connect(lg).connect(rat.gain);
+  rat.connect(lp).connect(out);
+  for(const [m,ty,g] of[[1,'sawtooth',.55],[1.013,'sawtooth',.45],[.5,'triangle',.7]]){const os=ac.createOscillator(),og=ac.createGain();os.type=ty;os.frequency.setValueAtTime(f*m,t);os.frequency.linearRampToValueAtTime(f*m*(o.up||1.12),t+d*.3);os.frequency.exponentialRampToValueAtTime(f2*m,t+d);og.gain.value=g;os.connect(og).connect(rat);os.start(t);os.stop(t+d+.05)}
+  if(AU.noise){const ns=ac.createBufferSource();ns.buffer=AU.noise;const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=o.nf||420;bp.Q.value=1.2;const ng=ac.createGain();ng.gain.value=o.nz??.5;ns.connect(bp).connect(ng).connect(rat);ns.start(t,Math.random()*1.2);ns.stop(t+d+.05)}
+  lfo.start(t);lfo.stop(t+d+.05)}
+function bearVol(){return Math.max(0,1-Math.abs(p.x+p.w/2-B.x)/520)}
 function sfx(f,d=.1,type='sine',to=f*1.5,v=.08){if(!ac)return;const o=ac.createOscillator(),gn=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(gn).connect(AU.master||ac.destination);o.start(t);o.stop(t+d)}
 // ---------- Musik & Umgebungsgeräusche (alles live erzeugt, keine Audiodateien) ----------
 const AU={on:localStorage.getItem('scarecrow-sound')!=='0',master:null,mus:null,amb:null,wet:null,noise:null,next:0,step:0,mood:null,M:null,last:0,deg:[0],hold:0};
