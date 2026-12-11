@@ -196,7 +196,7 @@ let stickAx=0,fx=[],ravens=[],rvT=0,lastCam=0;
 try{best=+localStorage.getItem('scarecrow-best')||null}catch(e){}
 function reset(){
   mode='main';W=420;H=14;bossReset();trans=0;saved=null;roomSeen=false;shake=0;Object.assign(B,{st:'sleep',x:BHX*T,tm:0,hits:0,eye:0,thrown:false});
-  build();corpses=[];seeds=0;deaths=0;time=0;bearWoke=false;bearCalm=false;bearOut=0;lit=new Set();LF={};swarm=[];bfl=null;check={...start};parts=[];ravens=[];scene=0;farmShown=false;kingShown=false;
+  build();corpses=[];seeds=0;deaths=0;time=0;bearWoke=false;bearCalm=false;bearOut=0;lit=new Set();LF={};swarm=[];bfl=null;fedFly=0;check={...start};parts=[];ravens=[];scene=0;farmShown=false;kingShown=false;
   p={x:CROSS.x-9,y:11*T-41-30,intro:1.3,hp:2,mx:2,w:18,h:30,run:0,vx:0,vy:0,ground:false,wall:0,face:1,coyote:0,buf:0,lock:0,dbl:false,used:false,cut:false,sx:1,sy:1,inv:0,dead:false};
   cam.x=0;cam.y=H*T-VH;lastCam=0;
   fx=[...Array(34)].map(()=>newFx(0,true));
@@ -1049,11 +1049,11 @@ function hurt(sx){if(p.inv>0||fade>0||p.dead||trans>0)return;p.hp--;p.hT=.38;sfx
   if(p.hp<=0){die(false);return}p.inv=1.3;p.vx=(p.x+p.w/2<sx?-1:1)*260;p.vy=-330;p.lock=.35;p.ground=false}
 // Glühwürmchen eingesammelt: es fliegt kurz über den Kopf der Figur, blinkt, summt und ist gezählt
 // Glühwürmchen aus der Vorlage: Schwarm-Begleiter, Laternen-Bewohner, Wächter über dem schlafenden Bären
-const FL=new Image(),FLM=[[0,0,67,67,40.1,48.7],[69,0,70,59,42.8,41.6],[141,0,70,50,44.5,31.5],[213,0,68,51,42.3,32.6],[283,0,67,64,39.5,45.6],[352,0,69,66,43.0,47.9]];let flOK=false;FL.onload=()=>{flOK=true};FL.src='sprites/fly.webp';const FD=3.4,SWN=7;
+const FL=new Image(),FLM=[[0,0,67,67,40.1,48.7],[69,0,70,59,42.8,41.6],[141,0,70,50,44.5,31.5],[213,0,68,51,42.3,32.6],[283,0,67,64,39.5,45.6],[352,0,69,66,43.0,47.9]];let flOK=false;FL.onload=()=>{flOK=true};FL.src='sprites/fly.webp';const FD=3.4,SWN=1;
 function flySpr(x,y,i,face,s=1){const f=FLM[((i%6)+6)%6];cx.save();cx.translate(x,y);cx.scale(face*s/FD,s/FD);cx.drawImage(FL,f[0],f[1],f[2],f[3],-f[4],-f[5],f[2],f[3]);cx.restore()}
 function flyDraw(x,y,ph,face,s,t,gl=1){const pu=.55+.45*Math.sin(t*2.4+ph);glow(x,y+s,(10+7*pu)*s*gl+4,`rgba(236,255,140,${(.3+.3*pu)*gl})`);
   if(flOK)flySpr(x,y,Math.floor(t*24+ph*3),face,s);else{cx.fillStyle='#f0ff96';circ(x,y,2.6*s)}}
-let swarm=[],swMode=null,LF={},bfl=null;
+let swarm=[],swMode=null,LF={},bfl=null,fedFly=0;const carried=()=>Math.max(0,seeds-fedFly),hasFol=()=>swarm.some(f=>!f.go);
 function swarmJoin(x,y){if(swarm.length<SWN)swarm.push({x,y,vx:0,vy:-40,ph:Math.random()*6.28,face:1,go:null})}
 function swarmUpdate(t,dt){const hx=p.x+p.w/2,hy=p.y+4;
   if(swMode!==mode){swMode=mode;for(const f of swarm){if(f.go){f.done=true;LF[f.go.k]=(LF[f.go.k]||0)+1;continue}f.x=hx+(Math.random()-.5)*30;f.y=hy-10;f.vx=f.vy=0}}
@@ -1061,11 +1061,12 @@ function swarmUpdate(t,dt){const hx=p.x+p.w/2,hy=p.y+4;
     if(f.go){tx=f.go.x;ty=f.go.y}else{const a=t*(.9+i*.13)+f.ph,r=18+8*Math.sin(t*.7+i*1.9);tx=hx+Math.cos(a)*r-p.vx*.07;ty=hy-16+Math.sin(a*1.3)*r*.55}
     const k=f.go?40:20,d=f.go?6:5;f.vx+=((tx-f.x)*k-f.vx*d)*dt;f.vy+=((ty-f.y)*k-f.vy*d)*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;if(Math.abs(f.vx)>10)f.face=f.vx>0?1:-1;
     if(f.go&&Math.hypot(tx-f.x,ty-f.y)<5){f.done=true;LF[f.go.k]=(LF[f.go.k]||0)+1;burst(f.x,f.y,8,'#ffd98a',40,.4);sfx(1320,.25,'sine',1760,.03)}});
-  swarm=swarm.filter(f=>!f.done)}
-function swarmDraw(t){const L=swarm.filter(f=>!f.go).length;
-  if(L){cx.save();cx.globalCompositeOperation='lighter';glow(p.x+p.w/2,p.y+6,46+L*10,`rgba(255,236,160,${(mode==='cave'?.06:.035)+L*.012})`);cx.restore()}
+  swarm=swarm.filter(f=>!f.done);
+  if(!hasFol()&&carried()>swarm.length&&!pops.length){swarmJoin(hx+4,p.y+p.h*.45)}}
+function swarmDraw(t){const L=Math.min(40,carried());
+  if(L){const pu=1+.04*Math.sin(t*2.2);cx.save();cx.globalCompositeOperation='lighter';glow(p.x+p.w/2,p.y+8,(40+L*2.6)*pu,`rgba(255,236,160,${(mode==='cave'?.05:.03)+L*.0045})`);cx.restore()}
   for(const f of swarm)flyDraw(f.x,f.y,f.ph,f.face,.6,t)}
-function lanternFeed(k,x,y){let n=0;for(const f of swarm){if(n>=2)break;if(!f.go){f.go={k,x,y};n++}}LF[k]=(LF[k]||0)+(2-n);if(n)say(n>1?'Zwei Glühwürmchen ziehen in die Laterne ein.':'Ein Glühwürmchen zieht in die Laterne ein.')}
+function lanternFeed(k,x,y){const n=Math.min(2,carried());fedFly+=n;let m=0;for(const f of swarm){if(m>=n)break;if(!f.go){f.go={k,x,y};m++}}for(;m<n;m++)swarm.push({x:p.x+p.w/2+4,y:p.y+p.h*.45,vx:(Math.random()-.5)*60,vy:-60,ph:Math.random()*6.28,face:1,go:{k,x,y}});LF[k]=(LF[k]||0)+(2-n);if(n)say(n>1?'Zwei Glühwürmchen ziehen in die Laterne ein.':'Ein Glühwürmchen zieht in die Laterne ein.')}
 function bearFlies(t,dt){const hx=BHX*T-14,hy=12*T-84,cw=room.g[0].length*T;if(!bfl)bfl=[0,1,2,3].map(i=>({x:hx+i*10,y:hy,vx:0,vy:0,ph:i*1.6}));const sl=B.st==='sleep';
   bfl.forEach((f,i)=>{if(sl){const a=t*.55+f.ph,tx=hx+Math.cos(a)*(34+i*7),ty=hy+Math.sin(a*1.7)*10-i*6;f.vx+=((tx-f.x)*3-f.vx*2.4)*dt;f.vy+=((ty-f.y)*3-f.vy*2.4)*dt}
     else{const dx=f.x-B.x,dy=f.y-(12*T-60),d=Math.max(20,Math.hypot(dx,dy));f.vx+=(dx/d*300+Math.sin(t*3+i)*60)*dt;f.vy+=(dy/d*200-140+Math.cos(t*2.5+i*2)*60)*dt;f.vx*=1-1.6*dt;f.vy*=1-1.6*dt}
@@ -1933,11 +1934,11 @@ function draw(now){
     cx.fillStyle='#e2c46a';cx.beginPath();cx.moveTo(-6,-28);cx.lineTo(-8,-25);cx.lineTo(-5,-26);cx.fill();
     cx.restore();
   }
-  for(const q of pops){q.t+=fdt;const hx=p.x+p.w/2,hy=p.y-14,k=Math.min(1,q.t/.16),e=1-(1-k)*(1-k),fx_=q.x+(hx-q.x)*e,fy_=q.y+(hy-q.y)*e+Math.sin(q.t*14)*2.2*k;
+  for(const q of pops){q.t+=fdt;if(q.pk===undefined)q.pk=hasFol()||pops.some(o=>o!==q&&o.pk===false);const hx=p.x+p.w/2+(q.pk?4:0),hy=q.pk?p.y+p.h*.45:p.y-14,k=Math.min(1,q.t/.16),e=1-(1-k)*(1-k),fx_=q.x+(hx-q.x)*e,fy_=q.y+(hy-q.y)*e+Math.sin(q.t*14)*2.2*k;
     if(k>=1&&!q.snd){q.snd=true;sfx(880+q.n*8,.12,'sine',1400,.05);if(ac&&AU.master)ding(1975+(q.n%5)*90,ac.currentTime,.025,.5)}
     const a=q.t<.5?1:Math.max(0,1-(q.t-.5)/.25),bl=Math.sin(q.t*30)>-.3?1:.45;cx.globalAlpha=a*bl;glow(fx_,fy_,14,'rgba(236,255,140,.75)');
-    if(flOK)flySpr(fx_,fy_,Math.floor(q.t*24),hx>q.x?1:-1,.7);else{cx.fillStyle='rgba(255,255,255,.55)';cx.beginPath();cx.ellipse(fx_-2,fy_-3,3,1.8,-.5,0,7);cx.ellipse(fx_+2,fy_-3,3,1.8,.5,0,7);cx.fill();cx.fillStyle='#f0ff96';circ(fx_,fy_,2.8)}cx.globalAlpha=1;
-    if(q.t>.72&&!q.done){q.done=true;burst(fx_,fy_,6,'#efff9a',50,.4);swarmJoin(fx_,fy_)}}
+    if(flOK)flySpr(fx_,fy_,Math.floor(q.t*24),hx>q.x?1:-1,.7*(q.pk?Math.max(.15,1-Math.max(0,q.t-.3)/.4):1));else{cx.fillStyle='rgba(255,255,255,.55)';cx.beginPath();cx.ellipse(fx_-2,fy_-3,3,1.8,-.5,0,7);cx.ellipse(fx_+2,fy_-3,3,1.8,.5,0,7);cx.fill();cx.fillStyle='#f0ff96';circ(fx_,fy_,2.8)}cx.globalAlpha=1;
+    if(q.t>.72&&!q.done){q.done=true;if(q.pk)burst(fx_,fy_,5,'#fff3b0',30,.3);else{burst(fx_,fy_,6,'#efff9a',50,.4);swarmJoin(fx_,fy_)}}}
   pops=pops.filter(q=>q.t<.8);
   swarmUpdate(t,fdt);swarmDraw(t);
   if(atDoor()&&st==='play'){const bx=p.x+p.w/2,by=p.y-26+Math.sin(t*4)*2,lab=mode==='main'?'↑ hinein':'↑ hinaus';cx.font='700 11px Nunito,sans-serif';const tw=cx.measureText(lab).width+14;
