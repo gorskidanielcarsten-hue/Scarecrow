@@ -686,11 +686,11 @@ function drawMillScene(t){
     cx.save();cx.translate(mx,mb);cx.scale(2,2);cx.translate(-mx,-mb);
     glow(mx,mb-100,180,'#ff6a2a26');
     const orb=[];for(let i=0;i<7;i++){const ang=t*(.45+i*.04)*(i%2?1:-1)+i*.9,ox_=mx+Math.cos(ang)*(110+i*9),oy_=mb-235+Math.sin(ang)*(34+i*4)-i*6;orb.push([ox_,oy_,Math.sin(ang),-Math.sin(ang)*(i%2?1:-1),i])}
-    for(const [ox_,oy_,z,vd,i] of orb)if(z<0){cx.save();cx.translate(ox_,oy_);cx.scale((vd>0?1:-1)*.45,.45);cx.globalAlpha=.75;ravenShape(flapOf(t,i*1.7,8),t,null,0);cx.restore();cx.globalAlpha=1}
+    for(const [ox_,oy_,z,vd,i] of orb)if(z<0){cx.save();cx.translate(ox_,oy_);cx.scale((vd>0?1:-1)*.45,.45);cx.globalAlpha=.75;ravenBody(t,i*1.7,8,null,0);cx.restore();cx.globalAlpha=1}
     drawMillExt(mx,mb,t);
     const cawNow=Math.sin(t*.7)>.93;ravenKing(mx-4,mb-175,t,cawNow,-1,.75);millExtSails(mx,mb,t);
     if(cawNow&&!kingCaw&&Math.abs(p.x-mx)<14*T&&ac&&AU.master)ravenCaw(ac.currentTime,.16,0,3,.5);kingCaw=cawNow;
-    for(const [ox_,oy_,z,vd,i] of orb)if(z>=0){cx.save();cx.translate(ox_,oy_);cx.scale((vd>0?1:-1)*.55,.55);ravenShape(flapOf(t,i*1.7,8),t,i%3===0?'coin':null,0);cx.restore()}
+    for(const [ox_,oy_,z,vd,i] of orb)if(z>=0){cx.save();cx.translate(ox_,oy_);cx.scale((vd>0?1:-1)*.55,.55);ravenBody(t,i*1.7,8,i%3===0?'coin':null,0);cx.restore()}
     cx.restore();
   }
 }
@@ -1323,10 +1323,24 @@ function ravenShape(a,t,loot,glint){
   cx.fillStyle='#0b0b0e';wing(1,0,'#0b0b0e');
 }
 function flapOf(t,ph,rate){const glide=Math.sin(t*.55+ph)<-.35;return glide?.12+Math.sin(t*2+ph)*.05:Math.sin(t*rate+ph)*.85+.1}
+const RVN=new Image(),RVNM={"fly":[[0,0,176,176,141.3,116.3],[178,0,180,130,146.0,71.7],[360,0,172,96,136.4,16.9],[534,0,169,159,132.9,17.4],[705,0,172,109,136.2,17.8],[0,178,174,109,138.8,49.8],[176,178,179,148,143.4,87.9],[357,178,172,176,136.8,115.8]],"glide":[[531,178,226,100,167.6,53.7],[759,178,211,108,151.6,62.5],[0,356,215,72,155.5,39.4]],"drop":[[217,356,162,146,129.0,102.0],[381,356,165,156,137.3,92.4],[548,356,163,144,133.2,89.6]],"loot":[[713,356,28,30,14.0,15.0],[743,356,27,30,13.5,15.0],[772,356,30,25,15.0,12.5],[804,356,27,30,13.5,15.0]]};let rvnOK=false;RVN.onload=()=>{rvnOK=true};RVN.src='sprites/raven.webp';
+const LOOTI={coin:0,ring:1,corn:2,apple:3};
+// Rabe als Sprite in lokalen Rabenkoordinaten (Blick nach +x, Auge bei 14,-4); dT>0: Beute-fallen-lassen
+function ravenBody(t,ph,rate,loot,glint,dT=0){
+  if(!rvnOK){ravenShape(flapOf(t,ph,rate),t,loot,glint);return}
+  let n,i,lx,ly;
+  if(dT>0){n='drop';i=dT>.4?0:dT>.18?1:2;lx=-6;ly=13}
+  else if(Math.sin(t*.55+ph)<-.35){n='glide';i=Math.sin(t*2+ph)>.3?1:0;lx=-11;ly=4}
+  else{n='fly';i=(Math.floor((t*rate+ph-1.571)/6.2832*8)%8+8)%8;lx=-9;ly=11}
+  const f=RVNM[n][i];
+  if(loot&&n!=='drop'){const L=RVNM.loot[LOOTI[loot]];cx.save();cx.translate(lx,ly+3);cx.rotate(loot==='corn'?.5:.15);cx.scale(.4,.4);cx.drawImage(RVN,L[0],L[1],L[2],L[3],-L[4],-L[5]*.4,L[2],L[3]);cx.restore();
+    if(glint>0){cx.strokeStyle=`rgba(255,250,210,${glint})`;cx.lineWidth=1;const L2=4+5*glint;cx.beginPath();cx.moveTo(lx-L2,ly+4);cx.lineTo(lx+L2,ly+4);cx.moveTo(lx,ly+4-L2);cx.lineTo(lx,ly+4+L2);cx.stroke()}}
+  cx.save();cx.scale(1/3,1/3);cx.drawImage(RVN,f[0],f[1],f[2],f[3],42-f[4],-12-f[5],f[2],f[3]);cx.restore();
+}
 function drawRaven(r,t){
   const d=Math.sign(r.vx),a=flapOf(t,r.ph,9);
   cx.save();cx.translate(r.x,r.y-a*2*r.s);cx.scale(d*r.s,r.s);cx.rotate(r.vy*.004-.04);
-  const gl=Math.sin(t*2.3+r.ph*5);ravenShape(a,t,r.loot,gl>.9?(gl-.9)*10:0);
+  const gl=Math.sin(t*2.3+r.ph*5);ravenBody(t,r.ph,9,r.loot,gl>.9?(gl-.9)*10:0,r.dT||0);
   cx.restore();
 }
 // Rabenkönig auf der Mühle
@@ -1863,12 +1877,12 @@ function draw(now){
   if(live){
     rvT-=fdt;
     if(ravens.length<target&&rvT<=0){rvT=.6+Math.random()*2.2;const d=Math.random()<.55?-1:1,LT=['coin','ring','corn','apple','coin'];ravens.push({x:d<0?VW+60:-60,y:25+Math.random()*VH*.55,vx:d*(110+Math.random()*90),vy:(Math.random()-.5)*24,s:.7+Math.random()*1.3,ph:Math.random()*6,loot:d<0?null:dropsLeft>0&&mode==='main'&&Math.round(colP[Math.max(0,Math.min(W-1,Math.floor(p.x/T)))].s)>=4&&Math.random()<.75?'apple':Math.random()<.8?LT[Math.floor(Math.random()*LT.length)]:null});const rs=ravens[ravens.length-1].s;if(ac&&AU.master&&(rs>1.1||Math.random()<.2))ravenCaw(ac.currentTime+.35+Math.random()*.4,.05+rs*.04,d<0?.6:-.6,rs>1.5?3:2)}
-    for(const r of ravens){r.x+=r.vx*fdt-camDx*1.3;r.y+=r.vy*fdt}
+    for(const r of ravens){r.x+=r.vx*fdt-camDx*1.3;r.y+=r.vy*fdt;if(r.dT>0)r.dT-=fdt}
     dropCD-=fdt;
     if(mode==='main'&&dropsLeft>0&&dropCD<=0&&Math.round(colP[Math.max(0,Math.min(W-1,Math.floor(p.x/T)))].s)>=4)for(const r of ravens){
-      if(r.loot!=='apple'||r.x<VW*.3||r.x>VW*.75||r.s<.9)continue;const k=VWz/VW,wx=cam.x+(r.x+12*r.s*Math.sign(r.vx))*k,wy=cam.y+r.y*k,col=Math.floor(wx/T);
+      if(r.loot!=='apple'||r.x<VW*.3||r.x>VW*.75||r.s<.9)continue;const k=VWz/VW,wx=cam.x+(r.x-7*r.s*Math.sign(r.vx))*k,wy=cam.y+(r.y+14*r.s)*k,col=Math.floor(wx/T);
       let ok=false;for(let y=Math.max(0,Math.floor(wy/T));y<H;y++){const c=tile(col,y);if(c==='^')break;if(SOL.has(c)||c==='-'){ok=true;break}}if(!ok)continue;
-      r.loot=null;dropsLeft--;dropCD=6;apples.push({x:wx,y:wy,hang:false,got:false,ph:0,fall:true,vy:-40});if(ac&&AU.master)ravenCaw(ac.currentTime,.05,0,1);break}
+      r.loot=null;r.dT=.6;dropsLeft--;dropCD=6;apples.push({x:wx,y:wy,hang:false,got:false,ph:0,fall:true,vy:-40});if(ac&&AU.master)ravenCaw(ac.currentTime,.05,0,1);break}
     ravens=ravens.filter(r=>r.x>-120&&r.x<VW+120);
   }
   for(const r of ravens)drawRaven(r,t);
@@ -1903,7 +1917,7 @@ function loop(now){
   last=now;draw(now);requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__dbg={scr:o=>{if(o){bearWoke=o.w;bearCalm=o.c;bearOut=o.o}return {lit:lit.size,litTotal,bearWoke,bearCalm,bearOut}},rv:()=>ravens.map(r=>[r.vx,r.loot]),en:()=>enemies.filter(e=>e.alive).map(e=>[e.x,e.y,e.w]),st:()=>({seeds,seedsTotal}),ap:()=>({left:dropsLeft,list:apples.filter(a=>a.ph===0).map(a=>[Math.round(a.x/32),Math.round(a.y),!!a.fall,a.got])}),map:()=>g.map(r=>r.join?r.join(""):r),lvl:()=>{if(!AU.an){AU.an=ac.createAnalyser();AU.an.fftSize=2048;AU.lim.connect(AU.an);AU.pk=0;AU.sum=0;AU.n=0;setInterval(()=>{const d=new Float32Array(2048);AU.an.getFloatTimeDomainData(d);for(const v of d){AU.pk=Math.max(AU.pk,Math.abs(v));AU.sum+=v*v;AU.n++}},40)}const r={peak:+AU.pk.toFixed(3),rms:+Math.sqrt(AU.sum/Math.max(1,AU.n)).toFixed(4)};AU.pk=0;AU.sum=0;AU.n=0;return r},au:()=>({mood:AU.mood,step:AU.step,on:AU.on,st:ac&&ac.state}),boss2:()=>({st:K.st,tm:K.tm}),crown:()=>K.crown&&{x:K.crown.x,y:K.crown.y,rest:K.crown.rest},warpPx:(x,y)=>{p.x=x-p.w/2;p.y=y-p.h;p.vx=p.vy=0},kill:()=>{p.hp=1;p.inv=0;hurt(K.x)},K:()=>({x:K.x/T,y:K.y/T,g:K.ground,inv:K.inv,py:p.y/T,pvy:p.vy}),hp:()=>p.hp,boss:()=>({st:K.st,hp:K.hp,y:K.y,h:K.h,glide:K.glide}),stomp:()=>{K.inv=0;K.st='walk';p.x=K.x+K.w/2-9;p.y=K.y-p.h-4;p.vy=200;p.vx=0},get:()=>({x:p.x/T,y:p.y/T,deaths,seeds,dbl:p.dbl,st,mode,applesGot,applesTotal}),warp:(x,y)=>{p.x=x*T+6;p.y=(y+1)*T-p.h;p.vx=p.vy=0;cam.x=Math.max(0,p.x-VW/2);p.dbl=x>210||p.dbl}};
+window.__dbg={rvs:a=>{ravens=a},scr:o=>{if(o){bearWoke=o.w;bearCalm=o.c;bearOut=o.o}return {lit:lit.size,litTotal,bearWoke,bearCalm,bearOut}},rv:()=>ravens.map(r=>[r.vx,r.loot]),en:()=>enemies.filter(e=>e.alive).map(e=>[e.x,e.y,e.w]),st:()=>({seeds,seedsTotal}),ap:()=>({left:dropsLeft,list:apples.filter(a=>a.ph===0).map(a=>[Math.round(a.x/32),Math.round(a.y),!!a.fall,a.got])}),map:()=>g.map(r=>r.join?r.join(""):r),lvl:()=>{if(!AU.an){AU.an=ac.createAnalyser();AU.an.fftSize=2048;AU.lim.connect(AU.an);AU.pk=0;AU.sum=0;AU.n=0;setInterval(()=>{const d=new Float32Array(2048);AU.an.getFloatTimeDomainData(d);for(const v of d){AU.pk=Math.max(AU.pk,Math.abs(v));AU.sum+=v*v;AU.n++}},40)}const r={peak:+AU.pk.toFixed(3),rms:+Math.sqrt(AU.sum/Math.max(1,AU.n)).toFixed(4)};AU.pk=0;AU.sum=0;AU.n=0;return r},au:()=>({mood:AU.mood,step:AU.step,on:AU.on,st:ac&&ac.state}),boss2:()=>({st:K.st,tm:K.tm}),crown:()=>K.crown&&{x:K.crown.x,y:K.crown.y,rest:K.crown.rest},warpPx:(x,y)=>{p.x=x-p.w/2;p.y=y-p.h;p.vx=p.vy=0},kill:()=>{p.hp=1;p.inv=0;hurt(K.x)},K:()=>({x:K.x/T,y:K.y/T,g:K.ground,inv:K.inv,py:p.y/T,pvy:p.vy}),hp:()=>p.hp,boss:()=>({st:K.st,hp:K.hp,y:K.y,h:K.h,glide:K.glide}),stomp:()=>{K.inv=0;K.st='walk';p.x=K.x+K.w/2-9;p.y=K.y-p.h-4;p.vy=200;p.vx=0},get:()=>({x:p.x/T,y:p.y/T,deaths,seeds,dbl:p.dbl,st,mode,applesGot,applesTotal}),warp:(x,y)=>{p.x=x*T+6;p.y=(y+1)*T-p.h;p.vx=p.vy=0;cam.x=Math.max(0,p.x-VW/2);p.dbl=x>210||p.dbl}};
 }
 </script>
 </body>
