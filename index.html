@@ -35,7 +35,17 @@ header p{margin:0;color:var(--mute);flex:1}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ov{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#030a0cd0;text-align:center;padding:16px;transition:opacity .3s}
 .ov.hide{opacity:0;pointer-events:none}
-.ov h2{font:600 clamp(24px,4vw,40px)/1.1 Fraunces,Georgia,serif;margin:0 0 8px;color:var(--amber)}
+.ov>div{max-height:100%;overflow:auto}
+.stars{font-size:clamp(26px,5vw,44px);letter-spacing:4px;margin:2px 0 0;line-height:1}
+.stars span{display:inline-block;color:#5a5040;transform:scale(.6);transition:transform .35s cubic-bezier(.3,1.8,.5,1),color .2s}
+.stars span.on{color:#ffd24a;transform:scale(1);text-shadow:0 0 14px #ffc560aa}
+.rank{font:600 clamp(16px,2.6vw,22px) Fraunces,Georgia,serif;color:#ffe6a8;margin:2px 0 6px}
+.sc{margin:4px auto;border-collapse:collapse;font-size:14px;min-width:260px}
+.sc td{padding:1px 8px;text-align:left}.sc td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.sc tr.tot td{border-top:1px solid #ffffff40;font-weight:800;font-size:17px;color:#ffd24a;padding-top:4px}
+.hint{font-size:13px;color:#cfe3e0;opacity:.9}.rec{color:#ffd24a;font-weight:800}
+@media (max-height:480px){.ov{padding:8px}.ov h2{font-size:20px;margin:0 0 2px}.ov .intro{display:none}.stars{font-size:24px}.rank{font-size:15px;margin:0 0 2px}.sc{font-size:12px}.sc td{padding:0 8px}.sc tr.tot td{font-size:14px;padding-top:2px}.hint{font-size:11.5px}.ov .btn{margin-top:6px;padding:8px 22px;min-height:38px;font-size:15px}}
+.ov h2{font:600 clamp(22px,4vw,40px)/1.1 Fraunces,Georgia,serif;margin:0 0 6px;color:var(--amber)}
 .ov p{margin:4px auto;max-width:560px}
 .btn{font:700 17px Nunito,sans-serif;background:var(--amber);color:#2a1700;border:0;border-radius:999px;padding:12px 28px;min-height:44px;margin-top:14px;cursor:pointer;box-shadow:0 0 30px #ffc56066}
 .touch{position:absolute;inset:0;z-index:3;display:none}
@@ -1047,9 +1057,28 @@ function win(){
   st='won';if(!AU.master){sfx(330,.8,'sine',220,.08);setTimeout(()=>sfx(262,1.2,'sine',196,.07),300)}
   let rec='';
   if(!best||time<best){best=time;rec='Neue Bestzeit!';try{localStorage.setItem('scarecrow-best',time)}catch(e){}}
+  // Wertung: Glühwürmchen, Äpfel, Tempo, Neustarts
+  const pF=seeds*10,pA=applesGot*50,pT=Math.max(0,Math.round((300-time)*10)),pD=-deaths*100,tot=Math.max(0,pF+pA+pT+pD);
+  const TH=[0,1500,2400,3200,3900],RK=['Strohhalm','Feldhüter','Rabenschreck','Mühlenheld','Herr der Felder'];let nS=0;for(let i=0;i<5;i++)if(tot>=TH[i])nS=i+1;
+  let hi=0;try{hi=+localStorage.getItem('scarecrow-score')||0}catch(e){}const newHi=tot>hi;if(newHi)try{localStorage.setItem('scarecrow-score',tot)}catch(e){}
+  let hint='';if(nS<5){const need=TH[nS]-tot,fl=Math.ceil(need/10),sec=Math.ceil(need/10),ap=Math.ceil(need/50),opt=[];
+    if(seedsTotal-seeds>=fl)opt.push(`${fl} Glühwürmchen mehr`);if(applesTotal-applesGot>=ap)opt.push(`${ap} Äpfel mehr`);if(time-sec>95)opt.push(`${sec} s schneller`);if(deaths>0&&deaths*100>=need)opt.push('ohne Neustart');
+    hint=`Noch <b>${need}</b> Punkte bis ${'★'.repeat(nS+1)} „${RK[nS]}“${opt.length?' – z. B. '+opt.join(' oder '):''}.`}
+  else hint='Die höchste Wertung! Schaffst du noch mehr Punkte?';
   ovT.textContent='Der Rabenkönig ist besiegt';
-  ovP.innerHTML=`Ganz oben in der verbrannten Mühle hast du den Rabenkönig gestürzt. Du hast seine Krone an dich genommen, und seine Raben müssen nie wieder für ihn Schätze und Futter rauben.<br>Glühwürmchen: <b>${seeds} / ${seedsTotal}</b> · Äpfel: <b>${applesGot} / ${applesTotal}</b> · Zeit: <b>${time.toFixed(1)} s</b> · Neustarts an Laternen: <b>${deaths}</b><br>${rec||'Bestzeit: '+best.toFixed(1)+' s'}`;
-  go.textContent='Nochmal spielen';ov.classList.remove('hide');
+  ovP.innerHTML=`<span class="intro">Du hast seine Krone an dich genommen, und seine Raben müssen nie wieder für ihn rauben.</span>
+    <div class="stars" id="stars">${'<span>★</span>'.repeat(5)}</div><div class="rank" id="rank">&nbsp;</div>
+    <table class="sc"><tr><td>Glühwürmchen ${seeds} / ${seedsTotal}</td><td>${pF}</td></tr><tr><td>Äpfel ${applesGot} / ${applesTotal}</td><td>${pA}</td></tr>
+    <tr><td>Tempo ${time.toFixed(1)} s</td><td>${pT}</td></tr>${deaths?`<tr><td>Neustarts an Laternen ${deaths}</td><td>${pD}</td></tr>`:''}
+    <tr class="tot"><td>Punkte</td><td id="tot">0</td></tr></table>
+    <div class="hint">${newHi?'<span class="rec">Neuer Rekord!</span> ':hi?`Rekord: ${hi} · `:''}${rec?'<span class="rec">'+rec+'</span> ':'Bestzeit: '+best.toFixed(1)+' s'}<br>${hint}</div>`;
+  go.textContent='Nochmal spielen – schaffst du mehr?';ov.classList.remove('hide');
+  // Zählen und Sterne nacheinander aufleuchten lassen
+  const t0=performance.now(),el=document.getElementById('tot'),sp=[...document.querySelectorAll('#stars span')];let shown=0;
+  const tick=now=>{const k=Math.min(1,(now-t0)/1600),v=Math.round(tot*(1-Math.pow(1-k,3)));el.textContent=v;
+    while(shown<nS&&v>=TH[shown]){sp[shown].classList.add('on');if(AU.master)ding(660*Math.pow(1.26,shown),ac.currentTime,.05,.8);else sfx(660*Math.pow(1.26,shown),.15,'triangle',880,.05);shown++}
+    if(k<1)requestAnimationFrame(tick);else{document.getElementById('rank').textContent=RK[nS-1];if(AU.master&&nS>=4)setTimeout(tada,150)}};
+  requestAnimationFrame(tick);
 }
 
 // ---------- Hintergrund-Ebenen ----------
