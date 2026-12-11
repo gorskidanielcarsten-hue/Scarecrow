@@ -167,9 +167,9 @@ function build(){
   {let n=0;for(const q of ORCH.front){if(n>=4)break;const c=Math.floor(q.x/T),y=surfRow(c);if(y<0||surfRow(Math.floor((q.x-20)/T))!==y||surfRow(Math.floor((q.x+20)/T))!==y)continue;q.k='apfel';apples.push({x:q.x+16*q.s,y:y*T-50*q.s,hang:true,got:false,ph:Math.random()*6});n++}}
   dropsLeft=DROPS;dropCD=0;
   room=buildRoom();mill=buildMill();applesGot=0;applesTotal=apples.length+DROPS+room.apples.length+mill.apples.length;
-  seedsTotal=g.flat().filter(c=>c==='o').length+mill.g.flat().filter(c=>c==='o').length+room.g.flat().filter(c=>c==='o').length;
   enemies=[[31,10],[46,10],[71,10],[103,10],[131,9],[160,10],[165,10],[180,10],[221,4],[262,10],[282,9],[294,9],[328,10],[335,10]]
     .concat([[-26,10]]).map(([x,y])=>mkRaven(x+60,y));
+  seedsTotal=g.flat().filter(c=>c==='o').length+mill.g.flat().filter(c=>c==='o').length+room.g.flat().filter(c=>c==='o').length+enemies.length+mill.enemies.length;
 }
 const tile=(x,y)=>(x<0||x>=W)?'#':(y<0||y>=H)?'.':g[y][x];
 const SOL=new Set(['#','B','W','X']);const solid=(x,y)=>SOL.has(tile(x,y));
@@ -224,8 +224,8 @@ function atDoor(){
 function doorAct(){const d=atDoor();if(!d)return;if(d.to!=='main')lastDoor=d;trans=1;transTo=d.to;sfx(180,.3,'triangle',120,.06)}
 const caw=()=>{if(ac&&AU.master)ravenCaw(ac.currentTime,.2,0,2,.5);else{sfx(560,.16,'sawtooth',380,.05);setTimeout(()=>sfx(520,.2,'sawtooth',340,.05),200)}};
 // ---------- Rabenkönig (Endgegner) ----------
-const K={x:12*T,y:AF*T-92,w:80,h:92,vx:0,vy:0,hp:3,st:'wait',tm:0,face:-1,inv:0,ground:false,crown:null};
-function bossReset(){Object.assign(K,{x:12*T,y:AF*T-92,vx:0,vy:0,hp:3,st:'wait',tm:0,face:-1,inv:0,crown:null})}
+const KS=2.2,KW=Math.round(80*KS/3.2),KH=Math.round(92*KS/3.2);const K={x:12*T,y:AF*T-KH,w:KW,h:KH,vx:0,vy:0,hp:3,st:'wait',tm:0,face:-1,inv:0,ground:false,crown:null};
+function bossReset(){Object.assign(K,{x:12*T,y:AF*T-KH,vx:0,vy:0,hp:3,st:'wait',tm:0,face:-1,inv:0,crown:null})}
 function updateBoss(){
   K.inv=Math.max(0,K.inv-dt);K.tm+=dt;
   const pc=p.x+p.w/2,kc=K.x+K.w/2;
@@ -264,9 +264,9 @@ function millFg(t){
   const og=cx.createLinearGradient(dx,dy,dx,dy+2*T);og.addColorStop(0,'#3a2a2a');og.addColorStop(1,'#5a2a18');cx.fillStyle=og;rr(dx+6,dy+4,2*T-12,2*T-4,20,20,0,0);glow(dx+T,dy+T,60,'#ff6a2a33');
   if(K.inv>0&&Math.floor(t*16)%2&&K.st!=='dead'){}else{
     const kc=K.x+K.w/2,kb=K.y+K.h;
-    if(K.st==='rise'||K.st==='dive'||K.st==='dead'){cx.save();cx.translate(kc,K.y+K.h/2);cx.scale(K.face*3.8,3.8);if(K.st==='dead')cx.rotate(K.tm*3);else if(K.st==='dive')cx.rotate(.9);ravenShape(K.st==='dive'?.15:flapOf(t,0,11),t,null,0);if(!K.crown)drawCrown(13,-8,.7);cx.restore();
+    if(K.st==='rise'||K.st==='dive'||K.st==='dead'){cx.save();cx.translate(kc,K.y+K.h/2);cx.scale(K.face*KS*1.19,KS*1.19);if(K.st==='dead')cx.rotate(K.tm*3);else if(K.st==='dive')cx.rotate(.9);ravenShape(K.st==='dive'?.15:flapOf(t,0,11),t,null,0);if(!K.crown)drawCrown(13,-8,.7);cx.restore();
       if(K.st==='rise'&&K.tm>.5){cx.fillStyle='rgba(0,0,0,.35)';cx.beginPath();cx.ellipse(kc,AF*T,52*(K.tm-.4),8,0,0,7);cx.fill()}}
-    else ravenKing(kc,kb,t,K.st==='land'||K.st==='wait'&&Math.sin(t*.8)>.9||K.st==='walk'&&K.tm<.4,K.face,3.2);
+    else ravenKing(kc,kb,t,K.st==='land'||K.st==='wait'&&Math.sin(t*.8)>.9||K.st==='walk'&&K.tm<.4,K.face,KS);
   }
   if(K.crown){const c=K.crown;let cy=c.y,sc=1.6;sc=3.2;if(c.got){const k=Math.min(1,c.gt*2);cy=p.y-4-k*10;c.x=p.x+p.w/2;sc=3.2-k*1.4}else if(c.rest){cy=c.y-3+Math.sin(t*3)*2;glow(c.x,c.y-16,56+8*Math.sin(t*4),'#ffd24a55')}
     cx.save();cx.translate(c.x,cy);cx.rotate(c.r);drawCrown(0,0,sc);cx.restore()}
@@ -647,7 +647,7 @@ function drawMillScene(t){
     const orb=[];for(let i=0;i<7;i++){const ang=t*(.45+i*.04)*(i%2?1:-1)+i*.9,ox_=mx+Math.cos(ang)*(110+i*9),oy_=mb-235+Math.sin(ang)*(34+i*4)-i*6;orb.push([ox_,oy_,Math.sin(ang),-Math.sin(ang)*(i%2?1:-1),i])}
     for(const [ox_,oy_,z,vd,i] of orb)if(z<0){cx.save();cx.translate(ox_,oy_);cx.scale((vd>0?1:-1)*.45,.45);cx.globalAlpha=.75;ravenShape(flapOf(t,i*1.7,8),t,null,0);cx.restore();cx.globalAlpha=1}
     drawMillExt(mx,mb,t);
-    const cawNow=Math.sin(t*.7)>.93;ravenKing(mx-2,mb-173,t,cawNow);
+    const cawNow=Math.sin(t*.7)>.93;ravenKing(mx-4,mb-175,t,cawNow,-1,KS/2);millExtSails(mx,mb,t);
     if(cawNow&&!kingCaw&&Math.abs(p.x-mx)<14*T&&ac&&AU.master)ravenCaw(ac.currentTime,.16,0,3,.5);kingCaw=cawNow;
     for(const [ox_,oy_,z,vd,i] of orb)if(z>=0){cx.save();cx.translate(ox_,oy_);cx.scale((vd>0?1:-1)*.55,.55);ravenShape(flapOf(t,i*1.7,8),t,i%3===0?'coin':null,0);cx.restore()}
     cx.restore();
@@ -931,6 +931,8 @@ const say=m=>{toast={t:2.8,m}};
 function die(fall){if(fade>0)return;if(fall)p.hp--;if(p.hp<=0)deaths++;sfx(300,.35,'triangle',80,.1);burst(p.x+9,p.y+15,30,'#e2c46a',180,.8);fade=1}
 function hurt(sx){if(p.inv>0||fade>0||p.dead||trans>0)return;p.hp--;sfx(240,.25,'square',110,.07);burst(p.x+9,p.y+12,14,'#e2c46a',140,.5);shake=Math.max(shake,.35);
   if(p.hp<=0){die(false);return}p.inv=1.3;p.vx=(p.x+p.w/2<sx?-1:1)*260;p.vy=-330;p.lock=.35;p.ground=false}
+// besiegter Bodenrabe verliert ein Glühwürmchen: es schwebt als sammelbares Glühwürmchen in der Nähe
+function dropFly(x,y){const c=Math.floor(x/T);for(const r of[Math.floor(y/T),Math.floor(y/T)-1])for(const dc of[p.face>0?2:-2,p.face>0?-2:2,1,-1,0]){const q=c+dc;if(r>=0&&r<H&&q>=0&&q<W&&g[r][q]==='.'){g[r][q]='o';burst(q*T+16,r*T+16,12,'#efff9a',90,.6);return}}}
 function respawn(){if(mode==='mill'){if(K.st!=='dead')bossReset();if(p.hp<=0)p.hp=3;p.x=1*T+10;p.face=1;p.y=(mill.exitRow+1)*T-p.h;p.vx=p.vy=0;p.inv=1;p.used=false;cam.x=0;cam.y=Math.max(0,Math.min(H*T-VH,p.y-VH*.55));say('Noch einmal hinauf!');return}leaveRoom();if(p.hp<=0)p.hp=3;p.x=check.x*T+6;p.y=(check.y+1)*T-p.h;p.vx=p.vy=0;p.inv=1;p.used=false}
 
 function step(){
@@ -998,7 +1000,7 @@ function step(){
     if(moveX(e)&&e.st==='forage')e.face*=-1;
     moveY(e);
     if(!p.dead&&fade<.5&&p.x<e.x+e.w&&p.x+p.w>e.x&&p.y<e.y+e.h&&p.y+p.h>e.y){
-      if(p.vy>0&&p.y+p.h-e.y<14){e.alive=false;p.vy=keys.j?-520:-380;p.used=false;p.cut=!keys.j;deathSquawk();burst(ecx,e.y+8,16,'#16171c',130,.6)}
+      if(p.vy>0&&p.y+p.h-e.y<14){e.alive=false;p.vy=keys.j?-520:-380;p.used=false;p.cut=!keys.j;deathSquawk();burst(ecx,e.y+8,16,'#16171c',130,.6);dropFly(ecx,e.y+e.h/2)}
       else hurt(ecx);
     }
   }
@@ -1290,12 +1292,17 @@ function drawMillExt(mx,mb,t){
   cx.fillStyle='#2a221f';cx.beginPath();cx.moveTo(mx-24,yt+2);cx.lineTo(mx+24,yt+2);cx.lineTo(mx+20,yt+7);cx.lineTo(mx-20,yt+7);cx.fill();             // Baard
   cx.strokeStyle='#0d0a09';cx.lineWidth=.8;cx.beginPath();for(let k=-20;k<=20;k+=6){cx.moveTo(mx+k,yt+2);cx.quadraticCurveTo(mx+k*.9,yt-12,mx+k*.4,yt-21)}cx.stroke();
   cx.fillStyle='#ff6a2a';cx.globalAlpha=.3+.35*fl;cx.fillRect(mx-12,yt+3.5,3,2);cx.fillRect(mx+6,yt+3.5,4,2);cx.globalAlpha=1;
-  // Flügelkreuz, knarrend
-  const hy=yt-6;cx.save();cx.translate(mx,hy);cx.rotate(t*.22+.4);
-  const D=[.15,.55,.95,.35];for(let i=0;i<4;i++){cx.rotate(Math.PI/2);sail([104,96,100,98][i],D[i],i)}
-  cx.restore();cx.fillStyle='#2e2725';circ(mx,hy,6);cx.fillStyle='#3e3532';circ(mx,hy,3);
-  // Hort auf dem Dach
+  // Aussichtsdeck auf der Kappe: hier sitzt der Rabenkönig
+  const dk=yt-25;cx.fillStyle='#1b1615';cx.fillRect(mx-6,dk,12,5);
+  cx.strokeStyle='#231b17';cx.lineWidth=1.6;cx.beginPath();cx.moveTo(mx-22,dk+3);cx.lineTo(mx-8,yt-14);cx.moveTo(mx+22,dk+3);cx.lineTo(mx+8,yt-14);cx.stroke();
+  cx.lineWidth=1.3;cx.beginPath();for(let x=mx-30;x<=mx+30;x+=7.5){if(x>mx+10&&x<mx+20)continue;cx.moveTo(x,dk);cx.lineTo(x,dk-8)}cx.moveTo(mx-31,dk-8);cx.lineTo(mx+9,dk-8);cx.moveTo(mx+21,dk-8);cx.lineTo(mx+31,dk-8);cx.stroke();
+  cx.fillStyle='#2e2420';cx.fillRect(mx-33,dk,66,3.5);cx.fillStyle='#43352d';cx.fillRect(mx-33,dk,66,1);
+  cx.fillStyle='#ff6a2a';cx.globalAlpha=.25+.3*fl;cx.fillRect(mx-20,dk+1.5,6,1.2);cx.globalAlpha=1;
 }
+// Flügelkreuz außen: vor dem Deck und vor dem König
+function millExtSails(mx,mb,t){const hy=mb-156;cx.save();cx.translate(mx,hy);cx.rotate(t*.22+.4);
+  const D=[.15,.55,.95,.35];for(let i=0;i<4;i++){cx.rotate(Math.PI/2);sail([104,96,100,98][i],D[i],i)}
+  cx.restore();cx.fillStyle='#2e2725';circ(mx,hy,6);cx.fillStyle='#3e3532';circ(mx,hy,3)}
 // Innenansicht: Achtkant mit Ständern, Böden, Königswelle, Kammrad, Mühlsteinen und Sackaufzug (Welt-Koordinaten)
 // Oberste Ebene der Mühle: offene Plattform unter freiem Himmel
 const STARS=(()=>{let sd=5;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,a=[];for(let i=0;i<70;i++)a.push([r()*36*T,r()*(AF-1)*T-200,r()*1.3+.3,r()*6]);return a})();
@@ -1315,9 +1322,6 @@ function millTop(t){
   for(let i=0;i<5;i++){const fx=i*8*T+3*T,fl=.6+.4*Math.sin(t*5+i*2);glow(fx,hz+12,30*fl,'#ff6a2a55');
     for(let k=0;k<5;k++){const q=(t*.08+k/5+i*.13)%1;cx.fillStyle=`rgba(30,22,22,${.5*(1-q)})`;circ(fx+q*60+Math.sin(t+k)*5,hz-q*220,6+q*26)}}
   // riesiges verbranntes Flügelkreuz hinter der Plattform
-  cx.save();cx.translate(mid,dk+60);cx.rotate(t*.07+.3);cx.scale(3.4,3.4);
-  const D=[.15,.55,.95,.35];for(let i=0;i<4;i++){cx.rotate(Math.PI/2);sail([104,96,100,98][i],D[i],i)}cx.restore();
-  cx.fillStyle='#2e2725';circ(mid,dk+60,20);cx.fillStyle='#3e3532';circ(mid,dk+60,10);
   // Hort auf dem Deck
   for(const [hx,s] of[[2.4*T,1.15],[15.6*T,1.05]]){cx.save();cx.translate(hx,dk);cx.scale(s,s);hoard(0,0,t);cx.restore()}
   // Pfosten unter den Seitenbalken
@@ -1591,6 +1595,8 @@ function draw(now){
   }
   if(atDoor()&&st==='play'){const bx=p.x+p.w/2,by=p.y-26+Math.sin(t*4)*2,lab=mode==='main'?'↑ hinein':'↑ hinaus';cx.font='700 11px Nunito,sans-serif';const tw=cx.measureText(lab).width+14;
     cx.fillStyle='#fff8ecdd';rr(bx-tw/2,by-10,tw,18,9,9,9,9);cx.fillStyle='#3a2616';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(lab,bx,by);cx.textAlign='left'}
+  if(mode==='mill'&&cam.y<AF*T+12){const dk=AF*T,mid=W*T/2;cx.save();cx.beginPath();cx.rect(cam.x-60,cam.y-60,VWz+120,dk+16-(cam.y-60));cx.clip();cx.globalAlpha=.92;
+    cx.translate(mid,dk+60);cx.rotate(t*.12+.3);cx.scale(2.6,2.6);const D=[.15,.55,.95,.35];for(let i=0;i<4;i++){cx.rotate(Math.PI/2);sail([104,96,100,98][i],D[i],i)}cx.fillStyle='#2e2725';circ(0,0,6);cx.fillStyle='#3e3532';circ(0,0,3);cx.restore()}
   for(const q of parts){cx.globalAlpha=Math.max(0,q.l/q.m);cx.fillStyle=q.c;cx.fillRect(q.x-1.5,q.y-1.5,3,3)}
   cx.globalAlpha=1;cx.restore();
   // Vordergrund
@@ -1647,7 +1653,7 @@ function loop(now){
   last=now;draw(now);requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__dbg={ap:()=>({left:dropsLeft,list:apples.filter(a=>a.ph===0).map(a=>[Math.round(a.x/32),Math.round(a.y),!!a.fall,a.got])}),map:()=>g.map(r=>r.join?r.join(""):r),lvl:()=>{if(!AU.an){AU.an=ac.createAnalyser();AU.an.fftSize=2048;AU.lim.connect(AU.an);AU.pk=0;AU.sum=0;AU.n=0;setInterval(()=>{const d=new Float32Array(2048);AU.an.getFloatTimeDomainData(d);for(const v of d){AU.pk=Math.max(AU.pk,Math.abs(v));AU.sum+=v*v;AU.n++}},40)}const r={peak:+AU.pk.toFixed(3),rms:+Math.sqrt(AU.sum/Math.max(1,AU.n)).toFixed(4)};AU.pk=0;AU.sum=0;AU.n=0;return r},au:()=>({mood:AU.mood,step:AU.step,on:AU.on,st:ac&&ac.state}),boss2:()=>({st:K.st,tm:K.tm}),crown:()=>K.crown&&{x:K.crown.x,y:K.crown.y,rest:K.crown.rest},warpPx:(x,y)=>{p.x=x-p.w/2;p.y=y-p.h;p.vx=p.vy=0},kill:()=>{p.hp=1;p.inv=0;hurt(K.x)},K:()=>({x:K.x/T,y:K.y/T,g:K.ground,inv:K.inv,py:p.y/T,pvy:p.vy}),hp:()=>p.hp,boss:()=>({st:K.st,hp:K.hp}),stomp:()=>{K.inv=0;K.st='walk';p.x=K.x+K.w/2-9;p.y=K.y-p.h-4;p.vy=200;p.vx=0},get:()=>({x:p.x/T,y:p.y/T,deaths,seeds,dbl:p.dbl,st,mode,applesGot,applesTotal}),warp:(x,y)=>{p.x=x*T+6;p.y=(y+1)*T-p.h;p.vx=p.vy=0;cam.x=Math.max(0,p.x-VW/2);p.dbl=x>210||p.dbl}};
+window.__dbg={en:()=>enemies.filter(e=>e.alive).map(e=>[e.x,e.y,e.w]),st:()=>({seeds,seedsTotal}),ap:()=>({left:dropsLeft,list:apples.filter(a=>a.ph===0).map(a=>[Math.round(a.x/32),Math.round(a.y),!!a.fall,a.got])}),map:()=>g.map(r=>r.join?r.join(""):r),lvl:()=>{if(!AU.an){AU.an=ac.createAnalyser();AU.an.fftSize=2048;AU.lim.connect(AU.an);AU.pk=0;AU.sum=0;AU.n=0;setInterval(()=>{const d=new Float32Array(2048);AU.an.getFloatTimeDomainData(d);for(const v of d){AU.pk=Math.max(AU.pk,Math.abs(v));AU.sum+=v*v;AU.n++}},40)}const r={peak:+AU.pk.toFixed(3),rms:+Math.sqrt(AU.sum/Math.max(1,AU.n)).toFixed(4)};AU.pk=0;AU.sum=0;AU.n=0;return r},au:()=>({mood:AU.mood,step:AU.step,on:AU.on,st:ac&&ac.state}),boss2:()=>({st:K.st,tm:K.tm}),crown:()=>K.crown&&{x:K.crown.x,y:K.crown.y,rest:K.crown.rest},warpPx:(x,y)=>{p.x=x-p.w/2;p.y=y-p.h;p.vx=p.vy=0},kill:()=>{p.hp=1;p.inv=0;hurt(K.x)},K:()=>({x:K.x/T,y:K.y/T,g:K.ground,inv:K.inv,py:p.y/T,pvy:p.vy}),hp:()=>p.hp,boss:()=>({st:K.st,hp:K.hp}),stomp:()=>{K.inv=0;K.st='walk';p.x=K.x+K.w/2-9;p.y=K.y-p.h-4;p.vy=200;p.vx=0},get:()=>({x:p.x/T,y:p.y/T,deaths,seeds,dbl:p.dbl,st,mode,applesGot,applesTotal}),warp:(x,y)=>{p.x=x*T+6;p.y=(y+1)*T-p.h;p.vx=p.vy=0;cam.x=Math.max(0,p.x-VW/2);p.dbl=x>210||p.dbl}};
 }
 </script>
 </body>
