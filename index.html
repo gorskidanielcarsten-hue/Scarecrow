@@ -43,7 +43,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .sc{margin:4px auto;border-collapse:collapse;font-size:14px;min-width:260px}
 .sc td{padding:1px 8px;text-align:left}.sc td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .sc tr.tot td{border-top:1px solid #ffffff40;font-weight:800;font-size:17px;color:#ffd24a;padding-top:4px}
-.hint{font-size:13px;color:#cfe3e0;opacity:.9}.rec{color:#ffd24a;font-weight:800}
+.hint{font-size:13px;color:#cfe3e0;opacity:.9}#ovRec{font-size:15px;margin-top:8px}.rec{color:#ffd24a;font-weight:800}
 @media (max-height:480px){.ov{padding:8px}.ov h2{font-size:20px;margin:0 0 2px}.ov .intro{display:none}.stars{font-size:24px}.rank{font-size:15px;margin:0 0 2px}.sc{font-size:12px}.sc td{padding:0 8px}.sc tr.tot td{font-size:14px;padding-top:2px}.hint{font-size:11.5px}.ov .btn{margin-top:6px;padding:8px 22px;min-height:38px;font-size:15px}}
 .ov h2{font:600 clamp(22px,4vw,40px)/1.1 Fraunces,Georgia,serif;margin:0 0 6px;color:var(--amber)}
 .ov p{margin:4px auto;max-width:560px}
@@ -87,6 +87,7 @@ html.app{
   <div class="ov" id="ov"><div>
     <h2 id="ovT">Scarecrow</h2>
     <p id="ovP">Auf der Apfelwiese steigt eine kleine Vogelscheuche von ihrem Kreuz und macht sich auf den langen Weg zur alten Windmühle. Dort herrscht der Rabenkönig, der seine Raben ausschickt, um Schätze und Futter zu rauben. Drei Äpfel sind dein Leben: Jeder Treffer kostet einen, jeder gefundene Apfel heilt. Hüte dich vor den hungrigen Raben am Boden, spring ihnen auf den Kopf und finde auf der Wiese das Federlicht.</p>
+    <p class="hint" id="ovRec"></p>
     <button class="btn" id="go" type="button">Spiel starten</button>
   </div></div>
 </div>
@@ -245,7 +246,7 @@ function updateBoss(){
   K.inv=Math.max(0,K.inv-dt);K.tm+=dt;
   const pc=p.x+p.w/2,kc=K.x+K.w/2;
   if(K.st==='wait'){K.face=pc<kc?-1:1;if(p.y<(AF+1)*T&&p.ground){K.st='walk';K.tm=0;say('Der Rabenkönig! Spring ihm dreimal auf den Kopf.');caw();shake=.5}return}
-  if(K.st==='dead'){K.vy=Math.min(K.vy+900*dt,500);K.y+=K.vy*dt;const c=K.crown;if(c&&!c.got){
+  if(K.st==='dead'){K.vy=Math.min(K.vy+1400*dt,700);K.y+=K.vy*dt;if(K.y+K.h>=AF*T){K.y=AF*T-K.h;K.vy=0}if(!K.thud&&K.tm>.6){K.thud=1;shake=.6;sfx(65,.4,'square',38,.09);burst(K.x+K.w/2-K.face*30,AF*T,30,'#5a4a3c',200,.6)}const c=K.crown;if(c&&!c.got){
     if(!c.rest){c.x+=c.vx*dt;c.y+=c.vy*dt;c.vy+=900*dt;c.r+=6*c.vx/120*dt;
       if(c.x<1.6*T){c.x=1.6*T;c.vx=Math.abs(c.vx)}if(c.x>16.4*T){c.x=16.4*T;c.vx=-Math.abs(c.vx)}
       if(c.vy>0&&c.y>=AF*T-1){c.y=AF*T-1;if(c.vy>140){c.vy*=-.42;c.vx*=.6;if(AU.master)clink(Math.min(1,c.vy/-200));else sfx(900,.08,'triangle',700,.04)}else{c.vy=0;c.vx=0;c.rest=true;c.r=0;say('Hol dir die Krone!')}}}
@@ -266,7 +267,7 @@ function updateBoss(){
   if(!p.dead&&fade<.5&&p.x<K.x+K.w&&p.x+p.w>K.x&&p.y<K.y+K.h&&p.y+p.h>K.y){
     if(p.vy>0&&p.y+p.h-K.y<30&&K.inv<=0){
       K.hp--;K.inv=1.5;p.vy=-600;p.cut=true;p.used=false;p.vx=(pc<kc?-1:1)*240;p.lock=.35;shake=.6;if(AU.master)deathSquawk(.5,1.3,.09);else sfx(300,.25,'sawtooth',120,.08);burst(kc,K.y+6,22,'#15161b',180,.7);
-      if(K.hp<=0){K.st='dead';K.tm=0;K.vy=-300;K.crown={x:kc,y:K.y-10,vx:160*-K.face,vy:-380,r:0};say('Der Rabenkönig ist besiegt!');if(AU.master){deathSquawk(.42,2.6,.11);setTimeout(crownFall,500)}else sfx(200,1.2,'sawtooth',60,.1)}
+      if(K.hp<=0){K.st='dead';K.tm=0;K.vy=-160;K.thud=0;K.crown={x:kc,y:K.y-10,vx:160*-K.face,vy:-380,r:0};say('Der Rabenkönig ist besiegt!');if(AU.master){deathSquawk(.42,2.6,.11);setTimeout(crownFall,500)}else sfx(200,1.2,'sawtooth',60,.1)}
       else{say(K.hp===2?'Treffer! Noch zweimal.':'Treffer! Noch einmal.');K.st='walk';K.tm=0}
     }else if(K.inv<=0)hurt(kc);
   }
@@ -280,8 +281,9 @@ function millFg(t){
   const og=cx.createLinearGradient(dx,dy,dx,dy+2*T);og.addColorStop(0,'#3a2a2a');og.addColorStop(1,'#5a2a18');cx.fillStyle=og;rr(dx+6,dy+4,2*T-12,2*T-4,20,20,0,0);glow(dx+T,dy+T,60,'#ff6a2a33');
   if(K.inv>0&&Math.floor(t*16)%2&&K.st!=='dead'){}else{
     const kc=K.x+K.w/2,kb=K.y+K.h;
-    if(K.st==='leap'||K.st==='dead'){const hgt=AF*T-kb;cx.fillStyle=`rgba(0,0,0,${Math.max(0,.35-hgt/500)})`;cx.beginPath();cx.ellipse(kc,AF*T,Math.max(10,40-hgt/8),6,0,0,7);cx.fill()}
-    if(K.glide||K.st==='dead'){cx.save();cx.translate(kc,K.y+K.h/2);cx.scale(K.face*KS*1.25,KS*1.35);if(K.st==='dead')cx.rotate(K.tm*3);else cx.rotate(.08*Math.sin(t*3));ravenShape(K.st==='dead'?flapOf(t,0,11):.3+Math.sin(t*5)*.05,t,null,0);if(!K.crown)drawCrown(13,-8,.7);cx.restore()}
+    if(K.st==='leap'){const hgt=AF*T-kb;cx.fillStyle=`rgba(0,0,0,${Math.max(0,.35-hgt/500)})`;cx.beginPath();cx.ellipse(kc,AF*T,Math.max(10,40-hgt/8),6,0,0,7);cx.fill()}
+    if(K.st==='dead'){const k=Math.min(1,K.tm/.6),a=-K.face*(k*k*1.5+(k>=1?Math.sin((K.tm-.6)*18)*.08*Math.exp(-(K.tm-.6)*5):0));cx.save();cx.translate(kc-K.face*8,kb);cx.rotate(a);ravenKing(K.face*8,0,t,false,K.face,KS,true);cx.restore()}
+    else if(K.glide){cx.save();cx.translate(kc,K.y+K.h/2);cx.scale(K.face*KS*1.25,KS*1.35);cx.rotate(.08*Math.sin(t*3));ravenShape(.3+Math.sin(t*5)*.05,t,null,0);if(!K.crown)drawCrown(13,-8,.7);cx.restore()}
     else if(K.st==='crouch'){const k=Math.min(1,K.tm/.3);cx.save();cx.translate(kc,kb);cx.scale(1+.14*k,1-.16*k);ravenKing(0,0,t,true,K.face,KS);cx.restore()}
     else if(K.st==='leap'){cx.save();cx.translate(kc,kb);cx.rotate(K.face*Math.max(-.25,Math.min(.35,K.vy/1600)));cx.scale(.92,1.08);ravenKing(0,0,t,false,K.face,KS);cx.restore()}
     else ravenKing(kc,kb,t,K.st==='land'||K.st==='wait'&&Math.sin(t*.8)>.9||K.st==='walk'&&K.tm<.4,K.face,KS);
@@ -942,7 +944,7 @@ document.getElementById('snd').addEventListener('pointerdown',e=>e.stopPropagati
 const fsb=document.getElementById('fs');
 if(!(document.fullscreenEnabled||document.webkitFullscreenEnabled))fsb.hidden=true;
 fsb.addEventListener('click',()=>{try{const r=document.fullscreenElement?document.exitFullscreen():(stage.requestFullscreen||stage.webkitRequestFullscreen).call(stage);if(r&&r.catch)r.catch(()=>{})}catch(e){}});
-function pause(){st='pause';ovT.textContent='Pause';ovP.textContent='Kurz durchatmen. Die Mühle wartet.';go.textContent='Weiter';ov.classList.remove('hide')}
+function pause(){st='pause';ovT.textContent='Pause';ovP.textContent='Kurz durchatmen. Die Mühle wartet.';showRec();go.textContent='Weiter';ov.classList.remove('hide')}
 function resume(){st='play';ov.classList.add('hide');last=performance.now()}
 
 // ---------- Physik ----------
@@ -1053,13 +1055,17 @@ function step(){
   cam.y+=(ty-cam.y)*Math.min(1,(nearMill?2:3)*dt);
   cam.x=W*T<VWz?(W*T-VWz)/2:Math.max(0,Math.min(W*T-VWz,cam.x));cam.y=nearMill?Math.max(-460,Math.min(H*T-VHz*.85,cam.y)):Math.max(0,Math.min(H*T-VHz,cam.y));
 }
+const TH=[0,1500,2400,3200,3900],RK=['Strohhalm','Feldhüter','Rabenschreck','Mühlenheld','Herr der Felder'];
+function showRec(){let hi=0;try{hi=+localStorage.getItem('scarecrow-score')||0}catch(e){}const el=document.getElementById('ovRec');if(!hi){el.innerHTML='';return}
+  let n=0;for(let i=0;i<5;i++)if(hi>=TH[i])n=i+1;el.innerHTML=`Dein Rekord: <span class="rec">${hi} Punkte</span> <span style="color:#ffd24a">${'★'.repeat(n)}</span><span style="color:#5a5040">${'★'.repeat(5-n)}</span> „${RK[n-1]}“${best?' · Bestzeit '+(+best).toFixed(1)+' s':''}`}
+showRec();
 function win(){
   st='won';if(!AU.master){sfx(330,.8,'sine',220,.08);setTimeout(()=>sfx(262,1.2,'sine',196,.07),300)}
   let rec='';
   if(!best||time<best){best=time;rec='Neue Bestzeit!';try{localStorage.setItem('scarecrow-best',time)}catch(e){}}
   // Wertung: Glühwürmchen, Äpfel, Tempo, Neustarts
   const pF=seeds*10,pA=applesGot*50,pT=Math.max(0,Math.round((300-time)*10)),pD=-deaths*100,tot=Math.max(0,pF+pA+pT+pD);
-  const TH=[0,1500,2400,3200,3900],RK=['Strohhalm','Feldhüter','Rabenschreck','Mühlenheld','Herr der Felder'];let nS=0;for(let i=0;i<5;i++)if(tot>=TH[i])nS=i+1;
+  let nS=0;document.getElementById('ovRec').innerHTML='';for(let i=0;i<5;i++)if(tot>=TH[i])nS=i+1;
   let hi=0;try{hi=+localStorage.getItem('scarecrow-score')||0}catch(e){}const newHi=tot>hi;if(newHi)try{localStorage.setItem('scarecrow-score',tot)}catch(e){}
   let hint='';if(nS<5){const need=TH[nS]-tot,fl=Math.ceil(need/10),sec=Math.ceil(need/10),ap=Math.ceil(need/50),opt=[];
     if(seedsTotal-seeds>=fl)opt.push(`${fl} Glühwürmchen mehr`);if(applesTotal-applesGot>=ap)opt.push(`${ap} Äpfel mehr`);if(time-sec>95)opt.push(`${sec} s schneller`);if(deaths>0&&deaths*100>=need)opt.push('ohne Neustart');
@@ -1148,11 +1154,17 @@ function bigTree(tr,t){
     if(sc===4){for(let i=0;i<2;i++){const fx_=cc+[-40,36][i],fy2=top-[70,76][i],fl=.6+.4*Math.sin(t*9+i+tx);glow(fx_,fy2,22*fl,'#ff7a2a66');cx.fillStyle='#ffb347';cx.beginPath();cx.moveTo(fx_-4,fy2);cx.quadraticCurveTo(fx_,fy2-14*fl,fx_+4,fy2);cx.fill()}}}
   // Seitenast: wächst aus dem Stamm nach vorn und trägt die Plattform
   const n0=sd>0?tr.x0:tr.x1,tip=sd>0?tr.x1-3:tr.x0+3,bark=bark0,dark=dark0,lite=sc>=3?'rgba(255,220,180,.07)':'rgba(255,225,180,.2)';
-  cx.fillStyle=DK;cx.beginPath();cx.ellipse(tx+sd*4,top-25,10,15,0,0,7);cx.fill(); // Astansatz am Stamm
-  cx.fillStyle=bark;cx.beginPath();cx.moveTo(tx+sd*2,top-40);cx.quadraticCurveTo(tx+sd*20,top-4,n0,top+.5);cx.lineTo(tip-sd*5,top+1);
-  cx.quadraticCurveTo(tip+sd*2,top+1.5,tip,top+4.5);cx.quadraticCurveTo(tip-sd*2,top+7.5,tip-sd*8,top+7);cx.lineTo(n0,top+9.5);cx.quadraticCurveTo(tx+sd*14,top+6,tx+sd*2,top-11);cx.closePath();cx.fill();
-  cx.fillStyle=dark;cx.beginPath();cx.moveTo(tip-sd*6,top+6.5);cx.lineTo(n0,top+9);cx.quadraticCurveTo(tx+sd*14,top+5.5,tx+sd*3,top-12);cx.lineTo(tx+sd*6,top-17);cx.quadraticCurveTo(tx+sd*18,top+1,n0,top+5);cx.lineTo(tip-sd*6,top+4.5);cx.fill();
-  cx.strokeStyle=lite;cx.lineWidth=1.6;cx.lineCap='round';cx.beginPath();cx.moveTo(tx+sd*8,top-30);cx.quadraticCurveTo(tx+sd*20,top-5,n0,top+1.2);cx.lineTo(tip-sd*6,top+1.4);cx.stroke();
+  // Ast wächst mit verdicktem Kragen aus dem Stamm, oben leicht ansteigend, dann waagrecht
+  const A=Math.abs(n0-tx)>24?n0:tx+sd*24;
+  const base=()=>{cx.beginPath();cx.moveTo(tx-sd*3,top-17);cx.quadraticCurveTo(tx+sd*5,top+.5,A,top+.5);cx.lineTo(tip-sd*5,top+1);
+    cx.quadraticCurveTo(tip+sd*2,top+1.5,tip,top+4.5);cx.quadraticCurveTo(tip-sd*2,top+7.5,tip-sd*8,top+7);cx.lineTo(A,top+9.5);cx.quadraticCurveTo(tx+sd*5,top+10,tx-sd*3,top+26);cx.closePath()};
+  cx.fillStyle=bark;base();cx.fill();
+  cx.save();base();cx.clip();
+  let gk=cx.createLinearGradient(tx-sd*3,0,tx+sd*16,0);gk.addColorStop(0,BK);gk.addColorStop(1,BK.replace('rgb','rgba').replace(')',',0)'));cx.fillStyle=gk;cx.fillRect(tx-30,top-20,60,50);
+  cx.fillStyle=dark;cx.beginPath();cx.moveTo(tip-sd*6,top+6.5);cx.lineTo(A,top+9);cx.quadraticCurveTo(tx+sd*5,top+9,tx-sd*3,top+26);cx.lineTo(tx-sd*3,top+30);cx.lineTo(tip,top+30);cx.closePath();
+  cx.globalAlpha=.55;cx.fill();cx.globalAlpha=1;cx.restore();
+  cx.strokeStyle=dark;cx.lineWidth=1;cx.beginPath();for(let q=0;q<3;q++){cx.moveTo(tx+sd*(1+q*2),top-9+q*7);cx.quadraticCurveTo(tx+sd*(7+q*2),top-1+q*4,tx+sd*(15+q*3),top+2+q*2)}cx.stroke();
+  cx.strokeStyle=lite;cx.lineWidth=1.6;cx.lineCap='round';cx.beginPath();cx.moveTo(tx+sd*2,top-12);cx.quadraticCurveTo(tx+sd*7,top+1.2,A,top+1.2);cx.lineTo(tip-sd*6,top+1.4);cx.stroke();
   cx.strokeStyle=dark;cx.lineWidth=.9;cx.beginPath();const len=Math.abs(tip-n0);for(let q=0;q<4;q++){const u=n0+sd*(8+q*(len-14)/4);cx.moveTo(u,top+3);cx.lineTo(u+sd*5,top+4.5)}cx.stroke();
   // Zweige mit Laub an der Spitze und in der Mitte
   if(sc<=3){const cols=leafCols(sc);cx.strokeStyle=bark;cx.lineWidth=1.8;cx.beginPath();cx.moveTo(tip-sd*4,top+2);cx.quadraticCurveTo(tip+sd*4,top-6,tip+sd*10,top-11);
@@ -1286,9 +1298,9 @@ function drawRaven(r,t){
   cx.restore();
 }
 // Rabenkönig auf der Mühle
-function ravenKing(x,y,t,caw,face=-1,sc=1.15){
+function ravenKing(x,y,t,caw,face=-1,sc=1.15,dead=false){
   cx.save();cx.translate(x,y);cx.scale(face*sc,sc);
-  const br=Math.sin(t*1.4)*.8;
+  const br=dead?0:Math.sin(t*1.4)*.8;
   cx.fillStyle='#0b0b0e';
   cx.beginPath();cx.moveTo(-4,0);cx.lineTo(-22,12);cx.lineTo(-16,14);cx.lineTo(-2,4);cx.fill();
   cx.beginPath();cx.moveTo(-8,2);cx.bezierCurveTo(-12,-14-br,0,-30-br,10,-28-br);cx.bezierCurveTo(16,-22,14,-6,8,0);cx.bezierCurveTo(4,4,-4,4,-8,2);cx.fill();
@@ -1300,10 +1312,11 @@ function ravenKing(x,y,t,caw,face=-1,sc=1.15){
   const hy=-31-br,op=caw?.35:0;
   cx.save();cx.translate(17,hy);cx.rotate(-op);cx.beginPath();cx.moveTo(0,-3);cx.quadraticCurveTo(9,-3,13,0);cx.lineTo(0,1);cx.fill();cx.restore();
   cx.save();cx.translate(17,hy);cx.rotate(op*.6);cx.beginPath();cx.moveTo(0,1);cx.lineTo(11,1.5);cx.quadraticCurveTo(6,4,0,4);cx.fill();cx.restore();
-  glow(14,hy-2,7,'#ff3a2acc');cx.fillStyle='#ff5a3a';circ(14,hy-2,1.6);
-  // Krone
+  if(dead){cx.strokeStyle='#6a6060';cx.lineWidth=1;cx.beginPath();cx.moveTo(12.4,hy-3.6);cx.lineTo(15.6,hy-.4);cx.moveTo(15.6,hy-3.6);cx.lineTo(12.4,hy-.4);cx.stroke()}
+  else{glow(14,hy-2,7,'#ff3a2acc');cx.fillStyle='#ff5a3a';circ(14,hy-2,1.6)}
+  if(!dead){ // Krone
   cx.fillStyle='#d9a73a';cx.beginPath();cx.moveTo(5,-37-br);cx.lineTo(5,-44-br);cx.lineTo(8,-40-br);cx.lineTo(11,-47-br);cx.lineTo(14,-40-br);cx.lineTo(17,-44-br);cx.lineTo(17,-37-br);cx.closePath();cx.fill();
-  cx.fillStyle='#b8323a';circ(11,-39.5-br,1.6);cx.fillStyle='#fff3c0';circ(8,-41-br,.6);
+  cx.fillStyle='#b8323a';circ(11,-39.5-br,1.6);cx.fillStyle='#fff3c0';circ(8,-41-br,.6);}
   cx.strokeStyle='#2a2422';cx.lineWidth=2.4;cx.beginPath();cx.moveTo(-1,0);cx.lineTo(-2,7);cx.moveTo(6,0);cx.lineTo(7,7);cx.moveTo(-5,7);cx.lineTo(1,7);cx.moveTo(4,7);cx.lineTo(10,7);cx.stroke();
   cx.restore();
 }
