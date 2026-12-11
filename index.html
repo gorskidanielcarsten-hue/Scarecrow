@@ -159,10 +159,14 @@ function build(){
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(g[y][x]==='-'&&(x===0||g[y][x-1]!=='-')&&!(x>=ROCKZ[0]&&x<=ROCKZ[1])){
     let e=x;while(e+1<W&&g[y][e+1]==='-')e++;
     const tc=Math.floor((x+e)/2);let by=y+1;while(by<H&&!['#','B'].includes(g[by][tc]))by++;
-    trees.push({cx:(x+e+1)/2*T,top:y*T,bot:by<H?by*T:H*T+40,rooted:by<H,x0:x*T,x1:(e+1)*T});for(let q=x;q<=e;q++)TREEPL.add(y*1000+q);
+    // dicker Baum im nahen Hintergrund neben der Plattform (auf festem Boden), Seitenast wächst nach vorn als Plattform
+    const gr=c=>{for(let yy=y+1;yy<H;yy++)if(['#','B'].includes(g[yy][c]))return yy;return -1};const pref=(x*7)%2?1:-1;let tx=null,tb=0,sd=0;
+    for(const s_ of[pref,-pref,pref,-pref].map((v,i)=>[v,i<2?2:3])){if(tx!==null)break;const [sv,o]=s_,c=sv<0?x-o:e+o;if(c<1||c>=W-1)continue;const r=gr(c);if(r>0&&r-y<=6&&gr(c-1)===r&&gr(c+1)===r){tx=(c+.5)*T;tb=r*T;sd=sv<0?1:-1}}
+    trees.push({cx:(x+e+1)/2*T,top:y*T,bot:by<H?by*T:H*T+40,rooted:by<H,x0:x*T,x1:(e+1)*T,tx,tb,sd});for(let q=x;q<=e;q++)TREEPL.add(y*1000+q);
   }
   apples=[];
   for(const tr of trees){const sc=Math.round(colP[Math.min(W-1,Math.floor(tr.cx/T))].s);if(sc>2)continue;const cw=(tr.x1-tr.x0)/2+22;
+    if(tr.tx!==null){const cc=tr.tx+tr.sd*22;for(const [dx,dy] of[[-34,-56],[34,-62],[0,-96]])apples.push({x:cc+dx,y:tr.top+dy,hang:true,got:false,ph:Math.random()*6});continue}
     for(const [dx,dy] of[[-.55,-42],[.6,-48],[.05,-70]])apples.push({x:tr.cx+dx*cw,y:tr.top+dy,hang:true,got:false,ph:Math.random()*6});}
   {let n=0;for(const q of ORCH.front){if(n>=4)break;const c=Math.floor(q.x/T),y=surfRow(c);if(y<0||surfRow(Math.floor((q.x-20)/T))!==y||surfRow(Math.floor((q.x+20)/T))!==y)continue;q.k='apfel';apples.push({x:q.x+16*q.s,y:y*T-50*q.s,hang:true,got:false,ph:Math.random()*6});n++}}
   dropsLeft=DROPS;dropCD=0;
@@ -1069,7 +1073,43 @@ function leafClump(x,y,r,cols,seed,ls=1){const L=clumpL(r,seed);
 function limb(x0,y0,cx_,cy_,x1,y1,w0,w1){const n=8,P=[],Q=[];for(let i=0;i<=n;i++){const u=i/n,a=(1-u)*(1-u),b=2*u*(1-u),c=u*u,X=a*x0+b*cx_+c*x1,Y=a*y0+b*cy_+c*y1,dx=2*(1-u)*(cx_-x0)+2*u*(x1-cx_),dy=2*(1-u)*(cy_-y0)+2*u*(y1-cy_),l=Math.hypot(dx,dy)||1,w=(w0+(w1-w0)*u)/2;P.push([X-dy/l*w,Y+dx/l*w]);Q.push([X+dy/l*w,Y-dx/l*w])}
   cx.beginPath();P.forEach(([u,v],i)=>i?cx.lineTo(u,v):cx.moveTo(u,v));for(let i=Q.length-1;i>=0;i--)cx.lineTo(Q[i][0],Q[i][1]);cx.closePath();cx.fill()}
 function leafCols(sc){return sc===3?['#0f2b25','#173d33','#235446','rgba(160,220,190,.08)']:sc===1?['#3f5a2a','#58773a','#7b9a4c','rgba(255,240,190,.16)']:['#2f5a2e','#447a3d','#64a052','rgba(255,255,210,.16)']}
-function platTree(tr,t){
+function dkCol(c,f){if(c[0]!=='#')return c.replace(/[\d.]+\)$/,m=>(parseFloat(m)*f).toFixed(3)+')');const n=parseInt(c.slice(1),16),r=n>>16,g_=n>>8&255,b=n&255,k=f,bg=[22,20,24];return `rgb(${Math.round(r*k+bg[0]*(1-k))},${Math.round(g_*k+bg[1]*(1-k))},${Math.round(b*k+bg[2]*(1-k))})`}
+function bigTree(tr,t){
+  const sc=Math.round(colP[Math.min(W-1,Math.floor(tr.cx/T))].s),tx=tr.tx,tb=tr.tb,top=tr.top,sd=tr.sd,seed=Math.round(tx);
+  const bark0=sc>=5?'#1a1716':sc===4?'#1f1512':sc===3?'#2b211b':'#5a3c26',dark0=sc>=3?'#120d0a':'#3a2617';
+  const BK=dkCol(bark0,.72),DK=dkCol(dark0,.7),LT=sc>=3?'rgba(255,220,180,.05)':'rgba(255,225,180,.13)';
+  const sw=Math.sin(t*.7+tx*.01)*1.4,tt=top-92,cc=tx+sd*22;
+  // Bodenschatten
+  cx.fillStyle='rgba(0,0,0,.2)';cx.beginPath();cx.ellipse(tx+5,tb+1,46,6,0,0,7);cx.fill();
+  // Hauptäste in die Krone (hinten)
+  cx.fillStyle=BK;
+  const CL=[[-46,-74,30],[44,-80,30],[0,-118,34],[-26,-104,26],[30,-108,26],[sd*62,-60,22]];
+  for(const [dx,dy,r] of CL){const ex=cc+dx*.8+sw,ey=top+dy+r*.3;limb(tx,tt+18,tx+dx*.25,(tt+ey)/2,ex,ey,11,3)}
+  // dicker Stamm mit Wurzelanlauf
+  cx.beginPath();cx.moveTo(tx-34,tb+3);cx.quadraticCurveTo(tx-17,tb-4,tx-16,tb-26);cx.quadraticCurveTo(tx-12,(tb+tt)/2,tx-11,tt);cx.lineTo(tx+11,tt);cx.quadraticCurveTo(tx+12,(tb+tt)/2,tx+16,tb-26);cx.quadraticCurveTo(tx+17,tb-4,tx+34,tb+3);cx.fill();
+  cx.fillStyle=DK;cx.beginPath();cx.moveTo(tx-30,tb+2);cx.quadraticCurveTo(tx-15,tb-4,tx-14,tb-26);cx.quadraticCurveTo(tx-11,(tb+tt)/2,tx-10,tt+4);cx.lineTo(tx-4,tt+4);cx.quadraticCurveTo(tx-5,(tb+tt)/2,tx-6,tb);cx.fill();
+  cx.fillStyle=LT;cx.beginPath();cx.moveTo(tx+5,tb);cx.quadraticCurveTo(tx+6,(tb+tt)/2,tx+5,tt+4);cx.lineTo(tx+10,tt+4);cx.quadraticCurveTo(tx+12,(tb+tt)/2,tx+15,tb-20);cx.fill();
+  cx.strokeStyle=DK;cx.lineWidth=1.2;cx.beginPath();for(let k=0;k<5;k++){const xx=tx-8+k*4,h=(seed*(k+3))%23;cx.moveTo(xx,tb-4-h);cx.quadraticCurveTo(xx+((k%2)?2:-2),(tb+tt)/2,xx+(k-2)*.5,tt+12+h)}cx.stroke();
+  cx.fillStyle=DK;cx.beginPath();cx.ellipse(tx+3,tt+40+(seed%20),3,5,0,0,7);cx.fill(); // Astloch
+  // Krone (hinten, etwas dunkler) bzw. kahle Zweige im Brandgebiet
+  if(sc<=3){const cols=leafCols(sc).map(c=>dkCol(c,.8));CL.forEach(([dx,dy,r],i)=>leafClump(cc+dx+sw*(1+i*.2),top+dy,r,cols,seed+i))}
+  else{cx.strokeStyle=BK;cx.lineWidth=2;cx.lineCap='round';cx.beginPath();for(const [dx,dy,r] of CL){const ex=cc+dx*.8,ey=top+dy+r*.3;cx.moveTo(ex,ey);cx.lineTo(ex+dx*.3+(dx>0?8:-8),ey-16);cx.moveTo(ex,ey);cx.lineTo(ex-5,ey-18)}cx.stroke();
+    if(sc===4){for(let i=0;i<2;i++){const fx_=cc+[-40,36][i],fy2=top-[70,76][i],fl=.6+.4*Math.sin(t*9+i+tx);glow(fx_,fy2,22*fl,'#ff7a2a66');cx.fillStyle='#ffb347';cx.beginPath();cx.moveTo(fx_-4,fy2);cx.quadraticCurveTo(fx_,fy2-14*fl,fx_+4,fy2);cx.fill()}}}
+  // Seitenast: wächst aus dem Stamm nach vorn und trägt die Plattform
+  const n0=sd>0?tr.x0:tr.x1,tip=sd>0?tr.x1-3:tr.x0+3,bark=bark0,dark=dark0,lite=sc>=3?'rgba(255,220,180,.07)':'rgba(255,225,180,.2)';
+  cx.fillStyle=DK;cx.beginPath();cx.ellipse(tx+sd*4,top-25,10,15,0,0,7);cx.fill(); // Astansatz am Stamm
+  cx.fillStyle=bark;cx.beginPath();cx.moveTo(tx+sd*2,top-40);cx.quadraticCurveTo(tx+sd*20,top-4,n0,top+.5);cx.lineTo(tip-sd*5,top+1);
+  cx.quadraticCurveTo(tip+sd*2,top+1.5,tip,top+4.5);cx.quadraticCurveTo(tip-sd*2,top+7.5,tip-sd*8,top+7);cx.lineTo(n0,top+9.5);cx.quadraticCurveTo(tx+sd*14,top+6,tx+sd*2,top-11);cx.closePath();cx.fill();
+  cx.fillStyle=dark;cx.beginPath();cx.moveTo(tip-sd*6,top+6.5);cx.lineTo(n0,top+9);cx.quadraticCurveTo(tx+sd*14,top+5.5,tx+sd*3,top-12);cx.lineTo(tx+sd*6,top-17);cx.quadraticCurveTo(tx+sd*18,top+1,n0,top+5);cx.lineTo(tip-sd*6,top+4.5);cx.fill();
+  cx.strokeStyle=lite;cx.lineWidth=1.6;cx.lineCap='round';cx.beginPath();cx.moveTo(tx+sd*8,top-30);cx.quadraticCurveTo(tx+sd*20,top-5,n0,top+1.2);cx.lineTo(tip-sd*6,top+1.4);cx.stroke();
+  cx.strokeStyle=dark;cx.lineWidth=.9;cx.beginPath();const len=Math.abs(tip-n0);for(let q=0;q<4;q++){const u=n0+sd*(8+q*(len-14)/4);cx.moveTo(u,top+3);cx.lineTo(u+sd*5,top+4.5)}cx.stroke();
+  // Zweige mit Laub an der Spitze und in der Mitte
+  if(sc<=3){const cols=leafCols(sc);cx.strokeStyle=bark;cx.lineWidth=1.8;cx.beginPath();cx.moveTo(tip-sd*4,top+2);cx.quadraticCurveTo(tip+sd*4,top-6,tip+sd*10,top-11);
+      const mx_=(n0+tip)/2;cx.moveTo(mx_,top+7);cx.quadraticCurveTo(mx_+sd*4,top+16,mx_+sd*10,top+20);cx.stroke();
+      leafClump(tip+sd*11+sw,top-13,9,cols,seed+7,.85);leafClump(mx_+sd*12+sw*.5,top+22,7,cols,seed+9,.8)}
+  else{cx.strokeStyle=bark;cx.lineWidth=1.4;cx.beginPath();cx.moveTo(tip-sd*4,top+2);cx.lineTo(tip+sd*8,top-9);cx.stroke()}
+}
+function platTree(tr,t){if(tr.tx!==null&&tr.tx!==undefined)return bigTree(tr,t);
   const sc=Math.round(colP[Math.min(W-1,Math.floor(tr.cx/T))].s),x=tr.cx,top=tr.top,bot=tr.bot,seed=Math.round(x);
   const bark=sc>=5?'#1a1716':sc===4?'#1f1512':sc===3?'#2b211b':'#5a3c26',dark=sc>=3?'#120d0a':'#3a2617',lite=sc>=3?'rgba(255,220,180,.07)':'rgba(255,225,180,.2)';
   const cw=(tr.x1-tr.x0)/2+22,sw=Math.sin(t*.8+x*.01)*1.2,fy=top-20;
@@ -1528,7 +1568,7 @@ function draw(now){
   // ===== Ebene 3: Szenen-Ebene (Bäume, Ballen, Häuser, Höhle, Mühle) – bewegt sich mit der Welt =====
   if(mode==='main'){drawDeco(t);drawProps(t)}
   if(mode==='mill')millInterior(t);
-  for(const tr of trees)if(tr.cx>cam.x-140&&tr.cx<cam.x+VWz+140)platTree(tr,t);
+  for(const tr of trees)if(tr.cx>cam.x-220&&tr.cx<cam.x+VWz+220)platTree(tr,t);
   if(mode==='main'&&PILE.x1+80>cam.x&&PILE.x0-80<cam.x+VWz)drawPile(t);
   if(mode==='main')drawMillScene(t);
   // ===== Ebene 4: Spielebene (Boden, Plattformen, Sammelobjekte, Gegner, Figur) =====
