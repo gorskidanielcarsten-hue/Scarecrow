@@ -182,7 +182,7 @@ function build(){
     for(const [dx,dy] of[[-.55,-42],[.6,-48],[.05,-70]])apples.push({x:tr.cx+dx*cw,y:tr.top+dy,hang:true,got:false,ph:Math.random()*6});}
   {let n=0;for(const q of ORCH.front){if(n>=4)break;const c=Math.floor(q.x/T),y=surfRow(c);if(y<0||surfRow(Math.floor((q.x-20)/T))!==y||surfRow(Math.floor((q.x+20)/T))!==y)continue;q.k='apfel';apples.push({x:q.x+16*q.s,y:y*T-50*q.s,hang:true,got:false,ph:Math.random()*6});n++}}
   dropsLeft=DROPS;dropCD=0;
-  room=buildRoom();mill=buildMill();applesGot=0;applesTotal=apples.length+DROPS+room.apples.length+mill.apples.length;
+  room=buildRoom();mill=buildMill();applesGot=0;litTotal=[g,room.g,mill.g].reduce((n,m)=>n+m.flat().filter(c=>c==='C').length,0);applesTotal=apples.length+DROPS+room.apples.length+mill.apples.length;
   enemies=[[31,10],[46,10],[71,10],[103,10],[131,9],[160,10],[165,10],[180,10],[221,4],[262,10],[282,9],[294,9],[328,10],[335,10]]
     .concat([[-26,10]]).map(([x,y])=>mkRaven(x+60,y));
   seedsTotal=g.flat().filter(c=>c==='o').length+mill.g.flat().filter(c=>c==='o').length+room.g.flat().filter(c=>c==='o').length+enemies.length+mill.enemies.length;
@@ -196,14 +196,14 @@ let stickAx=0,fx=[],ravens=[],rvT=0,lastCam=0;
 try{best=+localStorage.getItem('scarecrow-best')||null}catch(e){}
 function reset(){
   mode='main';W=420;H=14;bossReset();trans=0;saved=null;roomSeen=false;shake=0;Object.assign(B,{st:'sleep',x:17.5*T,tm:0,hits:0,eye:0,thrown:false});
-  build();seeds=0;deaths=0;time=0;check={...start};parts=[];ravens=[];scene=0;farmShown=false;kingShown=false;
+  build();seeds=0;deaths=0;time=0;bearWoke=false;bearCalm=false;bearOut=0;lit=new Set();check={...start};parts=[];ravens=[];scene=0;farmShown=false;kingShown=false;
   p={x:CROSS.x-9,y:11*T-41-30,intro:1.3,hp:3,w:18,h:30,run:0,vx:0,vy:0,ground:false,wall:0,face:1,coyote:0,buf:0,lock:0,dbl:false,used:false,cut:false,sx:1,sy:1,inv:0,dead:false};
   cam.x=0;cam.y=H*T-VH;lastCam=0;
   fx=[...Array(34)].map(()=>newFx(0,true));
 }
 
 // ---------- Baumhöhle (Unterlevel) ----------
-const DOORS=[{x:274,y:9,to:'cave'},{x:410,y:8,to:'mill'}];let mode='main',saved=null,trans=0,transTo=null,room=null,mill=null,lastDoor=null,bearTw=0,onBear=false,roomSeen=false,millSeen=false;
+const DOORS=[{x:274,y:9,to:'cave'},{x:410,y:8,to:'mill'}];let mode='main',saved=null,trans=0,transTo=null,room=null,mill=null,lastDoor=null,bearTw=0,onBear=false,bearWoke=false,bearCalm=false,bearOut=0,lit=new Set(),litTotal=0,roomSeen=false,millSeen=false;
 const RP=Object.assign(pal(3),{g1:'#3b3936',g2:'#3b3936',top:'#4d5a36',topL:'#7c8f55',blk:'#6e665d',s:3});
 const MP=Object.assign(pal(5),{g1:'#2a211c',g2:'#2a211c',top:'#3a2e26',topL:'#5a4a3c',blk:'#4a3a2c',s:5});
 function mkRaven(x,row){return{x:x*T+5,y:(row+1)*T-20,w:22,h:20,vx:0,vy:0,alive:true,sq:0,st:'forage',face:-1,pk:0,tm:Math.random()*2,hop:0,home:x*7.3,ground:false}}
@@ -298,7 +298,7 @@ function bearLand(){
   B.hits++;bearTw=.5;
   if(B.hits===1)sfx(85,.35,'sine',65,.09);
   else if(B.hits===2){sfx(70,.6,'sawtooth',50,.07);B.eye=1.4;say('Vorsicht! Der Bär wird unruhig …')}
-  else{B.st='wake';B.tm=0;setX(false);shake=1;sfx(130,.9,'sawtooth',55,.12);sfx(95,1.1,'square',45,.06);say('Der Bär ist aufgewacht!');
+  else{B.st='wake';B.tm=0;setX(false);shake=1;sfx(130,.9,'sawtooth',55,.12);sfx(95,1.1,'square',45,.06);say('Der Bär ist aufgewacht!');bearWoke=true;
     p.vy=-520;p.vx=-300;p.lock=.45;p.ground=false;
     for(const a of room.apples)if(!a.got&&a.x>15*T&&a.x<20*T&&a.y<11*T)a.y=12*T-5}
 }
@@ -306,10 +306,10 @@ function updateBear(){
   B.eye=Math.max(0,B.eye-dt);
   if(B.st==='wake'){B.tm+=dt;if(B.tm>1.3){B.st='chase';B.tm=0;sfx(110,.5,'sawtooth',70,.07)}}
   else if(B.st==='chase'){B.tm+=dt;B.x-=130*dt;if(B.x<13.8*T||B.tm>4){B.st='back';B.tm=0}}
-  else if(B.st==='back'){B.x+=80*dt;if(B.x>=17.5*T){bearReset();say('Der Bär schläft wieder ein.')}}
+  else if(B.st==='back'){B.x+=80*dt;if(B.x>=17.5*T){bearReset();bearCalm=true;say('Der Bär schläft wieder ein.')}}
   if(B.st==='chase'&&!p.dead&&trans===0){
     const px_=p.x+p.w/2,py_=p.y+p.h;
-    if(px_>B.x-135&&px_<B.x+85&&py_>12*T-100){B.thrown=true;trans=1;transTo='main';shake=.6;sfx(150,.5,'sawtooth',60,.1);say('Der Bär hat dich hinausgeworfen!')}
+    if(px_>B.x-135&&px_<B.x+85&&py_>12*T-100){B.thrown=true;bearOut++;trans=1;transTo='main';shake=.6;sfx(150,.5,'sawtooth',60,.1);say('Der Bär hat dich hinausgeworfen!')}
   }
 }
 function awakeBear(t){
@@ -1009,7 +1009,7 @@ function step(){
       const c=tile(x,y);
       if(c==='o'){g[y][x]='.';gotFly(x*T+16,y*T+16)}
       else if(c==='^'&&p.x+p.w>x*T+5&&p.x<x*T+27&&p.y+p.h>y*T+14)hurt(x*T+16);
-      else if(c==='C'&&(check.x!==x||check.y!==y)){check={x,y};sfx(520,.4,'sine',1040,.06);burst(x*T+16,y*T+4,24,'#ffc560',120,.8);say('Laterne entzündet')}
+      else if(c==='C'&&(check.x!==x||check.y!==y)){check={x,y};lit.add(mode+x+','+y);sfx(520,.4,'sine',1040,.06);burst(x*T+16,y*T+4,24,'#ffc560',120,.8);say('Laterne entzündet')}
       else if(c==='D'){g[y][x]='.';p.dbl=true;sfx(400,.6,'sine',1600,.08);burst(x*T+16,y*T+16,40,'#ffe7a8',200,1);say('Federlicht! Springe in der Luft ein zweites Mal.')}
     }
     for(const a of apples)if(a.fall&&!a.got){a.vy=Math.min(a.vy+900*dt,600);a.y+=a.vy*dt;const fy=floorY(a.x,a.y+5);if(fy!==null&&a.y+5>=fy&&a.vy>0){a.y=fy-5;if(a.vy>160){a.vy*=-.3}else{a.fall=false;a.vy=0}}if(a.y>H*T+60)a.got=true}
@@ -1055,7 +1055,7 @@ function step(){
   cam.y+=(ty-cam.y)*Math.min(1,(nearMill?2:3)*dt);
   cam.x=W*T<VWz?(W*T-VWz)/2:Math.max(0,Math.min(W*T-VWz,cam.x));cam.y=nearMill?Math.max(-460,Math.min(H*T-VHz*.85,cam.y)):Math.max(0,Math.min(H*T-VHz,cam.y));
 }
-const TH=[0,1500,2400,3200,3900],RK=['Strohhalm','Feldhüter','Rabenschreck','Mühlenheld','Herr der Felder'];
+const TH=[0,1500,2400,3300,4100],RK=['Strohhalm','Feldhüter','Rabenschreck','Mühlenheld','Herr der Felder'];
 function showRec(){let hi=0;try{hi=+localStorage.getItem('scarecrow-score')||0}catch(e){}const el=document.getElementById('ovRec');if(!hi){el.innerHTML='';return}
   let n=0;for(let i=0;i<5;i++)if(hi>=TH[i])n=i+1;el.innerHTML=`Dein Rekord: <span class="rec">${hi} Punkte</span> <span style="color:#ffd24a">${'★'.repeat(n)}</span><span style="color:#5a5040">${'★'.repeat(5-n)}</span> „${RK[n-1]}“${best?' · Bestzeit '+(+best).toFixed(1)+' s':''}`}
 showRec();
@@ -1064,18 +1064,18 @@ function win(){
   let rec='';
   if(!best||time<best){best=time;rec='Neue Bestzeit!';try{localStorage.setItem('scarecrow-best',time)}catch(e){}}
   // Wertung: Glühwürmchen, Äpfel, Tempo, Neustarts
-  const pF=seeds*10,pA=applesGot*50,pT=Math.max(0,Math.round((300-time)*10)),pD=-deaths*100,tot=Math.max(0,pF+pA+pT+pD);
+  const pF=seeds*10,pA=applesGot*50,pT=Math.max(0,Math.round((300-time)*10)),pD=-deaths*100,pBW=bearWoke?150:0,pBC=bearCalm?250:0,pBO=-bearOut*150,allL=lit.size>=litTotal,pL=allL?300:0,tot=Math.max(0,pF+pA+pT+pD+pBW+pBC+pBO+pL);
   let nS=0;document.getElementById('ovRec').innerHTML='';for(let i=0;i<5;i++)if(tot>=TH[i])nS=i+1;
   let hi=0;try{hi=+localStorage.getItem('scarecrow-score')||0}catch(e){}const newHi=tot>hi;if(newHi)try{localStorage.setItem('scarecrow-score',tot)}catch(e){}
   let hint='';if(nS<5){const need=TH[nS]-tot,fl=Math.ceil(need/10),sec=Math.ceil(need/10),ap=Math.ceil(need/50),opt=[];
-    if(seedsTotal-seeds>=fl)opt.push(`${fl} Glühwürmchen mehr`);if(applesTotal-applesGot>=ap)opt.push(`${ap} Äpfel mehr`);if(time-sec>95)opt.push(`${sec} s schneller`);if(deaths>0&&deaths*100>=need)opt.push('ohne Neustart');
+    if(seedsTotal-seeds>=fl)opt.push(`${fl} Glühwürmchen mehr`);if(applesTotal-applesGot>=ap)opt.push(`${ap} Äpfel mehr`);if(time-sec>95)opt.push(`${sec} s schneller`);if(deaths>0&&deaths*100>=need)opt.push('ohne Neustart');if(!allL&&300>=need)opt.push('alle Laternen entzünden');if(!bearCalm&&250>=need)opt.push(bearWoke?'den Bären wieder einschlafen lassen':'den Bären wecken und wieder einschlafen lassen');if(bearOut&&bearOut*150>=need)opt.push('nicht vom Bären vertrieben werden');
     hint=`Noch <b>${need}</b> Punkte bis ${'★'.repeat(nS+1)} „${RK[nS]}“${opt.length?' – z. B. '+opt.join(' oder '):''}.`}
   else hint='Die höchste Wertung! Schaffst du noch mehr Punkte?';
   ovT.textContent='Der Rabenkönig ist besiegt';
   ovP.innerHTML=`<span class="intro">Du hast seine Krone an dich genommen, und seine Raben müssen nie wieder für ihn rauben.</span>
     <div class="stars" id="stars">${'<span>★</span>'.repeat(5)}</div><div class="rank" id="rank">&nbsp;</div>
     <table class="sc"><tr><td>Glühwürmchen ${seeds} / ${seedsTotal}</td><td>${pF}</td></tr><tr><td>Äpfel ${applesGot} / ${applesTotal}</td><td>${pA}</td></tr>
-    <tr><td>Tempo ${time.toFixed(1)} s</td><td>${pT}</td></tr>${deaths?`<tr><td>Neustarts an Laternen ${deaths}</td><td>${pD}</td></tr>`:''}
+    <tr><td>Tempo ${time.toFixed(1)} s</td><td>${pT}</td></tr>${deaths?`<tr><td>Neustarts an Laternen ${deaths}</td><td>${pD}</td></tr>`:''}<tr><td>Laternen ${Math.min(lit.size,litTotal)} / ${litTotal}${allL?' – alle!':''}</td><td>${pL}</td></tr>${bearWoke?`<tr><td>Bär geweckt</td><td>+${pBW}</td></tr>`:''}${bearCalm?`<tr><td>Bär wieder eingeschlafen</td><td>+${pBC}</td></tr>`:''}${bearOut?`<tr><td>Vom Bären vertrieben ${bearOut>1?bearOut+'×':''}</td><td>${pBO}</td></tr>`:''}
     <tr class="tot"><td>Punkte</td><td id="tot">0</td></tr></table>
     <div class="hint">${newHi?'<span class="rec">Neuer Rekord!</span> ':hi?`Rekord: ${hi} · `:''}${rec?'<span class="rec">'+rec+'</span> ':'Bestzeit: '+best.toFixed(1)+' s'}<br>${hint}</div>`;
   go.textContent='Nochmal spielen – schaffst du mehr?';ov.classList.remove('hide');
@@ -1864,7 +1864,7 @@ function loop(now){
   last=now;draw(now);requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__dbg={rv:()=>ravens.map(r=>[r.vx,r.loot]),en:()=>enemies.filter(e=>e.alive).map(e=>[e.x,e.y,e.w]),st:()=>({seeds,seedsTotal}),ap:()=>({left:dropsLeft,list:apples.filter(a=>a.ph===0).map(a=>[Math.round(a.x/32),Math.round(a.y),!!a.fall,a.got])}),map:()=>g.map(r=>r.join?r.join(""):r),lvl:()=>{if(!AU.an){AU.an=ac.createAnalyser();AU.an.fftSize=2048;AU.lim.connect(AU.an);AU.pk=0;AU.sum=0;AU.n=0;setInterval(()=>{const d=new Float32Array(2048);AU.an.getFloatTimeDomainData(d);for(const v of d){AU.pk=Math.max(AU.pk,Math.abs(v));AU.sum+=v*v;AU.n++}},40)}const r={peak:+AU.pk.toFixed(3),rms:+Math.sqrt(AU.sum/Math.max(1,AU.n)).toFixed(4)};AU.pk=0;AU.sum=0;AU.n=0;return r},au:()=>({mood:AU.mood,step:AU.step,on:AU.on,st:ac&&ac.state}),boss2:()=>({st:K.st,tm:K.tm}),crown:()=>K.crown&&{x:K.crown.x,y:K.crown.y,rest:K.crown.rest},warpPx:(x,y)=>{p.x=x-p.w/2;p.y=y-p.h;p.vx=p.vy=0},kill:()=>{p.hp=1;p.inv=0;hurt(K.x)},K:()=>({x:K.x/T,y:K.y/T,g:K.ground,inv:K.inv,py:p.y/T,pvy:p.vy}),hp:()=>p.hp,boss:()=>({st:K.st,hp:K.hp,y:K.y,h:K.h,glide:K.glide}),stomp:()=>{K.inv=0;K.st='walk';p.x=K.x+K.w/2-9;p.y=K.y-p.h-4;p.vy=200;p.vx=0},get:()=>({x:p.x/T,y:p.y/T,deaths,seeds,dbl:p.dbl,st,mode,applesGot,applesTotal}),warp:(x,y)=>{p.x=x*T+6;p.y=(y+1)*T-p.h;p.vx=p.vy=0;cam.x=Math.max(0,p.x-VW/2);p.dbl=x>210||p.dbl}};
+window.__dbg={scr:o=>{if(o){bearWoke=o.w;bearCalm=o.c;bearOut=o.o}return {lit:lit.size,litTotal,bearWoke,bearCalm,bearOut}},rv:()=>ravens.map(r=>[r.vx,r.loot]),en:()=>enemies.filter(e=>e.alive).map(e=>[e.x,e.y,e.w]),st:()=>({seeds,seedsTotal}),ap:()=>({left:dropsLeft,list:apples.filter(a=>a.ph===0).map(a=>[Math.round(a.x/32),Math.round(a.y),!!a.fall,a.got])}),map:()=>g.map(r=>r.join?r.join(""):r),lvl:()=>{if(!AU.an){AU.an=ac.createAnalyser();AU.an.fftSize=2048;AU.lim.connect(AU.an);AU.pk=0;AU.sum=0;AU.n=0;setInterval(()=>{const d=new Float32Array(2048);AU.an.getFloatTimeDomainData(d);for(const v of d){AU.pk=Math.max(AU.pk,Math.abs(v));AU.sum+=v*v;AU.n++}},40)}const r={peak:+AU.pk.toFixed(3),rms:+Math.sqrt(AU.sum/Math.max(1,AU.n)).toFixed(4)};AU.pk=0;AU.sum=0;AU.n=0;return r},au:()=>({mood:AU.mood,step:AU.step,on:AU.on,st:ac&&ac.state}),boss2:()=>({st:K.st,tm:K.tm}),crown:()=>K.crown&&{x:K.crown.x,y:K.crown.y,rest:K.crown.rest},warpPx:(x,y)=>{p.x=x-p.w/2;p.y=y-p.h;p.vx=p.vy=0},kill:()=>{p.hp=1;p.inv=0;hurt(K.x)},K:()=>({x:K.x/T,y:K.y/T,g:K.ground,inv:K.inv,py:p.y/T,pvy:p.vy}),hp:()=>p.hp,boss:()=>({st:K.st,hp:K.hp,y:K.y,h:K.h,glide:K.glide}),stomp:()=>{K.inv=0;K.st='walk';p.x=K.x+K.w/2-9;p.y=K.y-p.h-4;p.vy=200;p.vx=0},get:()=>({x:p.x/T,y:p.y/T,deaths,seeds,dbl:p.dbl,st,mode,applesGot,applesTotal}),warp:(x,y)=>{p.x=x*T+6;p.y=(y+1)*T-p.h;p.vx=p.vy=0;cam.x=Math.max(0,p.x-VW/2);p.dbl=x>210||p.dbl}};
 }
 </script>
 </body>
