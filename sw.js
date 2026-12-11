@@ -1,7 +1,7 @@
 // Offline-Cache: erst Netz (damit Updates sofort ankommen), sonst gespeicherte Version.
-const CACHE = 'scarecrow-v1';
+const CACHE = 'scarecrow-v2';
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'index.html', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'])));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'index.html', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'sprites/scarecrow.webp'])));
   self.skipWaiting();
 });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
