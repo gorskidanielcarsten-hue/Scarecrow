@@ -1323,15 +1323,16 @@ function ravenShape(a,t,loot,glint){
   cx.fillStyle='#0b0b0e';wing(1,0,'#0b0b0e');
 }
 function flapOf(t,ph,rate){const glide=Math.sin(t*.55+ph)<-.35;return glide?.12+Math.sin(t*2+ph)*.05:Math.sin(t*rate+ph)*.85+.1}
-const RVN=new Image(),RVNM={"fly":[[0,0,176,176,141.3,116.3],[178,0,180,130,146.0,71.7],[360,0,172,96,136.4,16.9],[534,0,169,159,132.9,17.4],[705,0,172,109,136.2,17.8],[0,178,174,109,138.8,49.8],[176,178,179,148,143.4,87.9],[357,178,172,176,136.8,115.8]],"glide":[[531,178,226,100,167.6,53.7],[759,178,211,108,151.6,62.5],[0,356,215,72,155.5,39.4]],"drop":[[217,356,162,146,129.0,102.0],[381,356,165,156,137.3,92.4],[548,356,163,144,133.2,89.6]],"loot":[[713,356,28,30,14.0,15.0],[743,356,27,30,13.5,15.0],[772,356,30,25,15.0,12.5],[804,356,27,30,13.5,15.0]]};let rvnOK=false;RVN.onload=()=>{rvnOK=true};RVN.src='sprites/raven.webp';
+const RVN=new Image(),RVNM={"fly":[[0,0,176,176,141.3,116.3],[178,0,180,130,146.0,71.7],[360,0,172,96,136.4,16.9],[534,0,169,159,132.9,17.4],[705,0,172,109,136.2,17.8],[0,178,174,109,138.8,49.8],[176,178,179,148,143.4,87.9],[357,178,172,176,136.8,115.8]],"glide":[[531,178,226,100,167.6,53.7],[759,178,211,108,151.6,62.5],[0,356,215,72,155.5,39.4]],"drop":[[217,356,162,146,129.0,102.0],[381,356,165,156,137.3,92.4],[548,356,163,144,133.2,89.6]],"loot":[[713,356,28,30,14.0,15.0],[743,356,27,30,13.5,15.0],[772,356,30,25,15.0,12.5],[804,356,27,30,13.5,15.0]],"bfly":[[833,356,165,196,132.1,120.9],[0,554,167,163,133.3,91.1],[169,554,177,115,143.0,24.9],[348,554,168,178,135.0,16.8],[518,554,170,142,134.2,17.0],[690,554,172,113,138.7,40.9],[0,734,172,150,139.2,79.0],[174,734,164,194,131.0,121.3]],"bglide":[[340,734,245,90,181.5,36.7],[587,734,224,104,172.6,50.7],[0,930,242,82,184.6,55.1]]};let rvnOK=false;RVN.onload=()=>{rvnOK=true};RVN.src='sprites/raven.webp';
 const LOOTI={coin:0,ring:1,corn:2,apple:3};
 // Rabe als Sprite in lokalen Rabenkoordinaten (Blick nach +x, Auge bei 14,-4); dT>0: Beute-fallen-lassen
-function ravenBody(t,ph,rate,loot,glint,dT=0){
+function ravenBody(t,ph,rate,loot,glint,dT=0,big=false){
   if(!rvnOK){ravenShape(flapOf(t,ph,rate),t,loot,glint);return}
   let n,i,lx,ly;
-  if(dT>0){n='drop';i=dT>.4?0:dT>.18?1:2;lx=-6;ly=13}
+  if(dT>0&&!big){n='drop';i=dT>.4?0:dT>.18?1:2;lx=-6;ly=13}
   else if(Math.sin(t*.55+ph)<-.35){n='glide';i=Math.sin(t*2+ph)>.3?1:0;lx=-11;ly=4}
-  else{n='fly';i=(Math.floor((t*rate+ph-1.571)/6.2832*8)%8+8)%8;lx=-9;ly=11}
+  else{n='fly';i=(Math.floor((t*rate*(big?.78:1)+ph-1.571)/6.2832*8)%8+8)%8;lx=-9;ly=11}
+  if(big){if(n==='glide'){lx=-8;ly=10}else ly=14;n='b'+n}
   const f=RVNM[n][i];
   if(loot&&n!=='drop'){const L=RVNM.loot[LOOTI[loot]];cx.save();cx.translate(lx,ly+3);cx.rotate(loot==='corn'?.5:.15);cx.scale(.4,.4);cx.drawImage(RVN,L[0],L[1],L[2],L[3],-L[4],-L[5]*.4,L[2],L[3]);cx.restore();
     if(glint>0){cx.strokeStyle=`rgba(255,250,210,${glint})`;cx.lineWidth=1;const L2=4+5*glint;cx.beginPath();cx.moveTo(lx-L2,ly+4);cx.lineTo(lx+L2,ly+4);cx.moveTo(lx,ly+4-L2);cx.lineTo(lx,ly+4+L2);cx.stroke()}}
@@ -1340,7 +1341,7 @@ function ravenBody(t,ph,rate,loot,glint,dT=0){
 function drawRaven(r,t){
   const d=Math.sign(r.vx),a=flapOf(t,r.ph,9);
   cx.save();cx.translate(r.x,r.y-a*2*r.s);cx.scale(d*r.s,r.s);cx.rotate(r.vy*.004-.04);
-  const gl=Math.sin(t*2.3+r.ph*5);ravenBody(t,r.ph,9,r.loot,gl>.9?(gl-.9)*10:0,r.dT||0);
+  const gl=Math.sin(t*2.3+r.ph*5);ravenBody(t,r.ph,9,r.loot,gl>.9?(gl-.9)*10:0,r.dT||0,r.s>=1.35);
   cx.restore();
 }
 // Rabenkönig auf der Mühle
