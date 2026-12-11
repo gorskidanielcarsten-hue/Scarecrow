@@ -196,7 +196,7 @@ let stickAx=0,fx=[],ravens=[],rvT=0,lastCam=0;
 try{best=+localStorage.getItem('scarecrow-best')||null}catch(e){}
 function reset(){
   mode='main';W=420;H=14;bossReset();trans=0;saved=null;roomSeen=false;shake=0;Object.assign(B,{st:'sleep',x:17.5*T,tm:0,hits:0,eye:0,thrown:false});
-  build();seeds=0;deaths=0;time=0;bearWoke=false;bearCalm=false;bearOut=0;lit=new Set();check={...start};parts=[];ravens=[];scene=0;farmShown=false;kingShown=false;
+  build();corpses=[];seeds=0;deaths=0;time=0;bearWoke=false;bearCalm=false;bearOut=0;lit=new Set();check={...start};parts=[];ravens=[];scene=0;farmShown=false;kingShown=false;
   p={x:CROSS.x-9,y:11*T-41-30,intro:1.3,hp:3,w:18,h:30,run:0,vx:0,vy:0,ground:false,wall:0,face:1,coyote:0,buf:0,lock:0,dbl:false,used:false,cut:false,sx:1,sy:1,inv:0,dead:false};
   cam.x=0;cam.y=H*T-VH;lastCam=0;
   fx=[...Array(34)].map(()=>newFx(0,true));
@@ -985,6 +985,17 @@ function pPose(t){
   const v=Math.abs(p.vx);if(v<14)return['misc',[0,1,2,1][Math.floor(t*2.6)%4]];
   return v<150?['walk',Math.floor(p.run/(Math.PI*2)*8)%8]:['run',Math.floor(p.run*.85/(Math.PI*2)*8)%8];
 }
+// ---------- Bodenkrähe aus Sprite-Atlas ----------
+const CRW=new Image(),CRWM={"cwalk":[[0,0,88,74,46.6,73.0],[90,0,88,74,45.8,73.0],[180,0,87,72,45.5,71.0],[269,0,87,70,46.0,69.0],[358,0,89,68,45.8,67.0],[449,0,89,69,45.2,68.0],[540,0,85,74,43.4,73.0],[627,0,84,73,44.9,72.0]],"ccaw":[[713,0,68,67,39.5,66.0],[783,0,82,68,42.0,67.0],[867,0,78,67,40.5,66.0],[0,76,79,65,42.0,64.0]],"cdead":[[81,76,87,40,42.0,39.0],[170,76,75,66,38.0,65.0],[247,76,78,56,38.7,56.0],[327,76,97,42,51.6,41.0]]};let crwOK=false,corpses=[];CRW.onload=()=>{crwOK=true};CRW.src='sprites/crow.webp';
+function drawCrw(n,i,x,y,face,rot=0,a=1){const f=CRWM[n][i];cx.save();cx.translate(x,y);if(rot)cx.rotate(rot*face);cx.scale(face/3,1/3);if(a<1)cx.globalAlpha*=a;cx.drawImage(CRW,f[0],f[1],f[2],f[3],-f[4],-f[5],f[2],f[3]);cx.restore()}
+function crowSpr(e,t){const x=e.x+e.w/2,b=e.y+e.h+1,run=e.st==='chase',walk=Math.abs(e.vx)>1&&e.ground;e.cawT=Math.max(0,(e.cawT||0)-1/60);
+  if(e.cawT>0)return drawCrw('ccaw',e.cawT>.4?0:e.cawT>.12?1:2,x,b,e.face);
+  if(!e.ground)return drawCrw('ccaw',1,x,b,e.face);
+  if(walk)return drawCrw('cwalk',Math.floor(t*(run?17:9)+e.home*3)%8,x,b,e.face,run?.08:0);
+  if(e.pk>0)return drawCrw('cwalk',0,x,b,e.face,Math.max(0,Math.sin(e.pk*14))*.38);
+  drawCrw('ccaw',3,x,b,e.face)}
+function drawCorpses(){for(const c of corpses){c.t+=1/60;if(c.mode!==mode)continue;const i=c.t<.14?0:c.t<.42?1:c.t<.56?2:3,a=c.t>1.5?Math.max(0,1-(c.t-1.5)/.5):1;
+    dropShadow(c.x,c.b,9*a,.2*a);drawCrw('cdead',i,c.x,c.b+1,c.face,0,a)}corpses=corpses.filter(c=>c.t<2)}
 function die(fall){if(fade>0)return;if(fall)p.hp--;if(p.hp<=0)deaths++;sfx(300,.35,'triangle',80,.1);burst(p.x+9,p.y+15,30,'#e2c46a',180,.8);fade=1}
 function hurt(sx){if(p.inv>0||fade>0||p.dead||trans>0)return;p.hp--;p.hT=.38;sfx(240,.25,'square',110,.07);burst(p.x+9,p.y+12,14,'#e2c46a',140,.5);shake=Math.max(shake,.35);
   if(p.hp<=0){die(false);return}p.inv=1.3;p.vx=(p.x+p.w/2<sx?-1:1)*260;p.vy=-330;p.lock=.35;p.ground=false}
@@ -1047,7 +1058,7 @@ function step(){
     const pcx=p.x+p.w/2,ecx=e.x+e.w/2,dx=pcx-ecx,dy=(p.y+p.h)-(e.y+e.h);
     const sees=!p.dead&&fade<.5&&trans===0&&Math.abs(dx)<6*T&&Math.abs(dy)<2.2*T&&(Math.sign(dx)===e.face||Math.abs(dx)<2.5*T);
     if(e.st==='forage'){
-      if(sees){e.st='chase';e.face=Math.sign(dx)||e.face;if(e.ground)e.vy=-170;if(Math.abs(ecx-cam.x-VW/2)<VW*.6&&ac&&AU.master)ravenCaw(ac.currentTime,.06,Math.max(-1,Math.min(1,(ecx-cam.x-VW/2)/(VW/2))),1)}
+      if(sees){e.st='chase';e.cawT=.55;e.face=Math.sign(dx)||e.face;if(e.ground)e.vy=-170;if(Math.abs(ecx-cam.x-VW/2)<VW*.6&&ac&&AU.master)ravenCaw(ac.currentTime,.06,Math.max(-1,Math.min(1,(ecx-cam.x-VW/2)/(VW/2))),1)}
       else{e.tm-=dt;if(e.pk>0){e.pk-=dt;e.vx=0}else{e.vx=e.face*32;if(e.tm<=0){e.tm=1+Math.random()*2;e.pk=.5+Math.random()*.7;if(Math.random()<.35)e.face*=-1}}}
     }else{
       e.face=Math.sign(dx)||e.face;e.vx=e.face*115;
@@ -1059,7 +1070,7 @@ function step(){
     if(moveX(e)&&e.st==='forage')e.face*=-1;
     moveY(e);
     if(!p.dead&&fade<.5&&p.x<e.x+e.w&&p.x+p.w>e.x&&p.y<e.y+e.h&&p.y+p.h>e.y){
-      if(p.vy>0&&p.y+p.h-e.y<14){e.alive=false;p.stT=.3;p.vy=keys.j?-520:-380;p.used=false;p.cut=!keys.j;deathSquawk();burst(ecx,e.y+8,16,'#16171c',130,.6);gotFly(ecx,e.y+e.h/2)}
+      if(p.vy>0&&p.y+p.h-e.y<14){e.alive=false;corpses.push({x:ecx,b:e.y+e.h,face:e.face,t:0,mode});p.stT=.3;p.vy=keys.j?-520:-380;p.used=false;p.cut=!keys.j;deathSquawk();burst(ecx,e.y+8,16,'#16171c',130,.6);gotFly(ecx,e.y+e.h/2)}
       else hurt(ecx);
     }
   }
@@ -1784,8 +1795,9 @@ function draw(now){
   for(const e of enemies){
     if(!e.alive){if(e.sq<.5){cx.globalAlpha=1-e.sq/.5;cx.fillStyle='#16171c';for(let i=0;i<5;i++){cx.beginPath();cx.ellipse(e.x+4+i*4,e.y+12-e.sq*30*(i%3),3,1.2,i,0,7);cx.fill()}cx.globalAlpha=1}continue}
     if(e.x<cam.x-40||e.x>cam.x+VWz+40)continue;
-    dropShadow(e.x+e.w/2,e.y+e.h,9,.22);rimOn(.28,2.5);groundRaven(e,t);rimOff();
+    dropShadow(e.x+e.w/2,e.y+e.h,9,.22);rimOn(.28,2.5);crwOK?crowSpr(e,t):groundRaven(e,t);rimOff();
   }
+  if(crwOK)drawCorpses();
   // Spielfigur: Vogelscheuche aus den Vorlagen (Sprite-Atlas)
   for(const k of['hT','wjT','djT','stT','ldT','door'])p[k]=Math.max(0,(p[k]||0)-fdt);
   if(sprOK&&p.intro>0&&mode==='main'){const f=SPRM.cross[0],sh=p.intro<.8?Math.sin(t*38)*.04:0;drawSpr('cross',p.intro<.8?1:0,CROSS.x,11*T+3,1,1,1,sh,70)}
