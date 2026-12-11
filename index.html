@@ -224,7 +224,7 @@ function atDoor(){
 function doorAct(){const d=atDoor();if(!d)return;if(d.to!=='main')lastDoor=d;trans=1;transTo=d.to;sfx(180,.3,'triangle',120,.06)}
 const caw=()=>{if(ac&&AU.master)ravenCaw(ac.currentTime,.2,0,2,.5);else{sfx(560,.16,'sawtooth',380,.05);setTimeout(()=>sfx(520,.2,'sawtooth',340,.05),200)}};
 // ---------- Rabenkönig (Endgegner) ----------
-const KS=2.2,KW=Math.round(80*KS/3.2),KH=Math.round(92*KS/3.2);const K={x:12*T,y:AF*T-KH,w:KW,h:KH,vx:0,vy:0,hp:3,st:'wait',tm:0,face:-1,inv:0,ground:false,crown:null};
+const KS=2.2,KW=Math.round(80*KS/3.2*1.2),KH=Math.round(92*KS/3.2);const K={x:12*T,y:AF*T-KH,w:KW,h:KH,vx:0,vy:0,hp:3,st:'wait',tm:0,face:-1,inv:0,ground:false,crown:null};
 function bossReset(){Object.assign(K,{x:12*T,y:AF*T-KH,vx:0,vy:0,hp:3,st:'wait',tm:0,face:-1,inv:0,crown:null})}
 function updateBoss(){
   K.inv=Math.max(0,K.inv-dt);K.tm+=dt;
@@ -238,17 +238,18 @@ function updateBoss(){
     if(!p.dead&&fade<.5&&Math.abs(p.x+p.w/2-c.x)<30&&Math.abs(p.y+p.h/2-(c.y-16))<36&&(c.rest||K.tm>.6)){c.got=true;c.gt=0;burst(c.x,c.y,40,'#ffd24a',220,1);if(AU.master)tada();else{sfx(660,.15,'triangle',990,.06);setTimeout(()=>sfx(990,.3,'triangle',1320,.06),140)}say('Die Krone gehört dir!')}}
   if(c&&c.got){c.gt+=dt;if(c.gt>1.6&&st==='play')win()}
   return}
-  const sp=70+(3-K.hp)*32;
-  if(K.st==='walk'){K.face=pc<kc?-1:1;K.vx=K.face*sp;if(K.ground&&Math.random()<dt*1.2)K.vy=-300;if(K.tm>2.6-(3-K.hp)*.45){K.st='rise';K.tm=0;caw()}}
-  else if(K.st==='rise'){K.vx=0;K.vy=0;K.y+=((AF-9)*T-K.y)*Math.min(1,4*dt);K.x+=Math.sign(pc-kc)*Math.min(Math.abs(pc-kc),230*dt);K.face=pc<kc?-1:1;if(K.tm>1.1){K.st='dive';K.tm=0;K.vy=80}}
-  else if(K.st==='land'){K.vx=0;if(K.tm>1.1){K.st='walk';K.tm=0}}
-  if(K.st!=='rise'){
-    K.vy=K.st==='dive'?Math.min(K.vy+2600*dt,780):Math.min(K.vy+1800*dt,720);if(K.st==='dive')K.vx=0;
-    moveX(K);moveY(K);
-    if(K.st==='dive'&&K.ground){K.st='land';K.tm=0;shake=.7;sfx(90,.3,'square',50,.08);burst(kc,K.y+K.h,34,'#5a4a3c',220,.6)}
-  }
+  // schwerer König: stapft, duckt sich, springt und gleitet kurz – fliegt nicht mehr, landet nur auf dem Arenaboden
+  const sp=48+(3-K.hp)*22;K.glide=false;
+  if(K.st==='walk'){K.face=pc<kc?-1:1;K.vx=K.face*sp;const stp=Math.floor(K.tm*2.4);if(K.ground&&stp!==K.stp){K.stp=stp;shake=Math.max(shake,.1);sfx(60,.12,'square',40,.035)}
+    if(K.tm>2.5-(3-K.hp)*.45){K.st='crouch';K.tm=0;caw()}}
+  else if(K.st==='crouch'){K.vx=0;K.face=pc<kc?-1:1;if(K.tm>.55){K.st='leap';K.tm=0;K.gl=0;K.vy=-560-(3-K.hp)*40;K.vx=Math.max(-240,Math.min(240,(pc-kc)/1.5));sfx(110,.2,'triangle',60,.06)}}
+  else if(K.st==='leap'){K.face=K.vx<0?-1:1;if(K.vy>-60&&K.gl<.85){K.gl+=dt;K.glide=true;K.vx+=Math.sign(pc-kc)*260*dt;K.vx=Math.max(-170,Math.min(170,K.vx))}}
+  else if(K.st==='land'){K.vx=0;if(K.tm>1.0){K.st='walk';K.tm=0}}
+  K.vy=K.glide?Math.min(K.vy+320*dt,85):Math.min(K.vy+(K.st==='leap'?2200:1800)*dt,820);
+  moveX(K);const fl=AF*T;K.y+=K.vy*dt;const wasAir=!K.ground;K.ground=false;if(K.y+K.h>=fl){K.y=fl-K.h;K.vy=0;K.ground=true}
+  if(K.st==='leap'&&K.ground&&wasAir&&K.tm>.1){K.st='land';K.tm=0;shake=.9;sfx(70,.45,'square',38,.1);burst(kc,fl,40,'#5a4a3c',240,.7)}
   if(!p.dead&&fade<.5&&p.x<K.x+K.w&&p.x+p.w>K.x&&p.y<K.y+K.h&&p.y+p.h>K.y){
-    if(p.vy>0&&p.y+p.h-K.y<30&&K.inv<=0&&K.st!=='rise'){
+    if(p.vy>0&&p.y+p.h-K.y<30&&K.inv<=0){
       K.hp--;K.inv=1.5;p.vy=-600;p.cut=true;p.used=false;p.vx=(pc<kc?-1:1)*240;p.lock=.35;shake=.6;if(AU.master)deathSquawk(.5,1.3,.09);else sfx(300,.25,'sawtooth',120,.08);burst(kc,K.y+6,22,'#15161b',180,.7);
       if(K.hp<=0){K.st='dead';K.tm=0;K.vy=-300;K.crown={x:kc,y:K.y-10,vx:160*-K.face,vy:-380,r:0};say('Der Rabenkönig ist besiegt!');if(AU.master){deathSquawk(.42,2.6,.11);setTimeout(crownFall,500)}else sfx(200,1.2,'sawtooth',60,.1)}
       else{say(K.hp===2?'Treffer! Noch zweimal.':'Treffer! Noch einmal.');K.st='walk';K.tm=0}
@@ -264,8 +265,10 @@ function millFg(t){
   const og=cx.createLinearGradient(dx,dy,dx,dy+2*T);og.addColorStop(0,'#3a2a2a');og.addColorStop(1,'#5a2a18');cx.fillStyle=og;rr(dx+6,dy+4,2*T-12,2*T-4,20,20,0,0);glow(dx+T,dy+T,60,'#ff6a2a33');
   if(K.inv>0&&Math.floor(t*16)%2&&K.st!=='dead'){}else{
     const kc=K.x+K.w/2,kb=K.y+K.h;
-    if(K.st==='rise'||K.st==='dive'||K.st==='dead'){cx.save();cx.translate(kc,K.y+K.h/2);cx.scale(K.face*KS*1.19,KS*1.19);if(K.st==='dead')cx.rotate(K.tm*3);else if(K.st==='dive')cx.rotate(.9);ravenShape(K.st==='dive'?.15:flapOf(t,0,11),t,null,0);if(!K.crown)drawCrown(13,-8,.7);cx.restore();
-      if(K.st==='rise'&&K.tm>.5){cx.fillStyle='rgba(0,0,0,.35)';cx.beginPath();cx.ellipse(kc,AF*T,52*(K.tm-.4),8,0,0,7);cx.fill()}}
+    if(K.st==='leap'||K.st==='dead'){const hgt=AF*T-kb;cx.fillStyle=`rgba(0,0,0,${Math.max(0,.35-hgt/500)})`;cx.beginPath();cx.ellipse(kc,AF*T,Math.max(10,40-hgt/8),6,0,0,7);cx.fill()}
+    if(K.glide||K.st==='dead'){cx.save();cx.translate(kc,K.y+K.h/2);cx.scale(K.face*KS*1.25,KS*1.35);if(K.st==='dead')cx.rotate(K.tm*3);else cx.rotate(.08*Math.sin(t*3));ravenShape(K.st==='dead'?flapOf(t,0,11):.3+Math.sin(t*5)*.05,t,null,0);if(!K.crown)drawCrown(13,-8,.7);cx.restore()}
+    else if(K.st==='crouch'){const k=Math.min(1,K.tm/.3);cx.save();cx.translate(kc,kb);cx.scale(1+.14*k,1-.16*k);ravenKing(0,0,t,true,K.face,KS);cx.restore()}
+    else if(K.st==='leap'){cx.save();cx.translate(kc,kb);cx.rotate(K.face*Math.max(-.25,Math.min(.35,K.vy/1600)));cx.scale(.92,1.08);ravenKing(0,0,t,false,K.face,KS);cx.restore()}
     else ravenKing(kc,kb,t,K.st==='land'||K.st==='wait'&&Math.sin(t*.8)>.9||K.st==='walk'&&K.tm<.4,K.face,KS);
   }
   if(K.crown){const c=K.crown;let cy=c.y,sc=1.6;sc=3.2;if(c.got){const k=Math.min(1,c.gt*2);cy=p.y-4-k*10;c.x=p.x+p.w/2;sc=3.2-k*1.4}else if(c.rest){cy=c.y-3+Math.sin(t*3)*2;glow(c.x,c.y-16,56+8*Math.sin(t*4),'#ffd24a55')}
@@ -1198,7 +1201,9 @@ function ravenKing(x,y,t,caw,face=-1,sc=1.15){
   cx.fillStyle='#0b0b0e';
   cx.beginPath();cx.moveTo(-4,0);cx.lineTo(-22,12);cx.lineTo(-16,14);cx.lineTo(-2,4);cx.fill();
   cx.beginPath();cx.moveTo(-8,2);cx.bezierCurveTo(-12,-14-br,0,-30-br,10,-28-br);cx.bezierCurveTo(16,-22,14,-6,8,0);cx.bezierCurveTo(4,4,-4,4,-8,2);cx.fill();
+  cx.beginPath();cx.ellipse(2,-11-br*.5,14,12.5,0,0,7);cx.fill();cx.beginPath();cx.ellipse(8,-22-br,8,9,.3,0,7);cx.fill();
   cx.fillStyle='#15161b';cx.beginPath();cx.moveTo(-6,-2);cx.bezierCurveTo(-10,-14,-2,-24,6,-22);cx.lineTo(-10,8);cx.fill();
+  cx.strokeStyle='rgba(60,62,78,.45)';cx.lineWidth=.8;cx.beginPath();for(let i=0;i<3;i++){cx.moveTo(4+i*3,-14+i*3);cx.quadraticCurveTo(10+i*2,-11+i*3,12,-7+i*3)}cx.stroke();
   cx.fillStyle='#0b0b0e';circ(11,-30-br,8);
   cx.beginPath();cx.moveTo(10,-22-br);cx.lineTo(8,-15-br);cx.lineTo(6,-21-br);cx.lineTo(4,-14-br);cx.lineTo(3,-20-br);cx.fill();
   const hy=-31-br,op=caw?.35:0;
@@ -1208,7 +1213,7 @@ function ravenKing(x,y,t,caw,face=-1,sc=1.15){
   // Krone
   cx.fillStyle='#d9a73a';cx.beginPath();cx.moveTo(5,-37-br);cx.lineTo(5,-44-br);cx.lineTo(8,-40-br);cx.lineTo(11,-47-br);cx.lineTo(14,-40-br);cx.lineTo(17,-44-br);cx.lineTo(17,-37-br);cx.closePath();cx.fill();
   cx.fillStyle='#b8323a';circ(11,-39.5-br,1.6);cx.fillStyle='#fff3c0';circ(8,-41-br,.6);
-  cx.strokeStyle='#2a2422';cx.lineWidth=1.6;cx.beginPath();cx.moveTo(2,2);cx.lineTo(1,7);cx.moveTo(6,2);cx.lineTo(7,7);cx.stroke();
+  cx.strokeStyle='#2a2422';cx.lineWidth=2.4;cx.beginPath();cx.moveTo(-1,0);cx.lineTo(-2,7);cx.moveTo(6,0);cx.lineTo(7,7);cx.moveTo(-5,7);cx.lineTo(1,7);cx.moveTo(4,7);cx.lineTo(10,7);cx.stroke();
   cx.restore();
 }
 // ---------- Alte holländische Achtkantmühle (verbrannt) ----------
@@ -1740,7 +1745,7 @@ function loop(now){
   last=now;draw(now);requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__dbg={rv:()=>ravens.map(r=>[r.vx,r.loot]),en:()=>enemies.filter(e=>e.alive).map(e=>[e.x,e.y,e.w]),st:()=>({seeds,seedsTotal}),ap:()=>({left:dropsLeft,list:apples.filter(a=>a.ph===0).map(a=>[Math.round(a.x/32),Math.round(a.y),!!a.fall,a.got])}),map:()=>g.map(r=>r.join?r.join(""):r),lvl:()=>{if(!AU.an){AU.an=ac.createAnalyser();AU.an.fftSize=2048;AU.lim.connect(AU.an);AU.pk=0;AU.sum=0;AU.n=0;setInterval(()=>{const d=new Float32Array(2048);AU.an.getFloatTimeDomainData(d);for(const v of d){AU.pk=Math.max(AU.pk,Math.abs(v));AU.sum+=v*v;AU.n++}},40)}const r={peak:+AU.pk.toFixed(3),rms:+Math.sqrt(AU.sum/Math.max(1,AU.n)).toFixed(4)};AU.pk=0;AU.sum=0;AU.n=0;return r},au:()=>({mood:AU.mood,step:AU.step,on:AU.on,st:ac&&ac.state}),boss2:()=>({st:K.st,tm:K.tm}),crown:()=>K.crown&&{x:K.crown.x,y:K.crown.y,rest:K.crown.rest},warpPx:(x,y)=>{p.x=x-p.w/2;p.y=y-p.h;p.vx=p.vy=0},kill:()=>{p.hp=1;p.inv=0;hurt(K.x)},K:()=>({x:K.x/T,y:K.y/T,g:K.ground,inv:K.inv,py:p.y/T,pvy:p.vy}),hp:()=>p.hp,boss:()=>({st:K.st,hp:K.hp}),stomp:()=>{K.inv=0;K.st='walk';p.x=K.x+K.w/2-9;p.y=K.y-p.h-4;p.vy=200;p.vx=0},get:()=>({x:p.x/T,y:p.y/T,deaths,seeds,dbl:p.dbl,st,mode,applesGot,applesTotal}),warp:(x,y)=>{p.x=x*T+6;p.y=(y+1)*T-p.h;p.vx=p.vy=0;cam.x=Math.max(0,p.x-VW/2);p.dbl=x>210||p.dbl}};
+window.__dbg={rv:()=>ravens.map(r=>[r.vx,r.loot]),en:()=>enemies.filter(e=>e.alive).map(e=>[e.x,e.y,e.w]),st:()=>({seeds,seedsTotal}),ap:()=>({left:dropsLeft,list:apples.filter(a=>a.ph===0).map(a=>[Math.round(a.x/32),Math.round(a.y),!!a.fall,a.got])}),map:()=>g.map(r=>r.join?r.join(""):r),lvl:()=>{if(!AU.an){AU.an=ac.createAnalyser();AU.an.fftSize=2048;AU.lim.connect(AU.an);AU.pk=0;AU.sum=0;AU.n=0;setInterval(()=>{const d=new Float32Array(2048);AU.an.getFloatTimeDomainData(d);for(const v of d){AU.pk=Math.max(AU.pk,Math.abs(v));AU.sum+=v*v;AU.n++}},40)}const r={peak:+AU.pk.toFixed(3),rms:+Math.sqrt(AU.sum/Math.max(1,AU.n)).toFixed(4)};AU.pk=0;AU.sum=0;AU.n=0;return r},au:()=>({mood:AU.mood,step:AU.step,on:AU.on,st:ac&&ac.state}),boss2:()=>({st:K.st,tm:K.tm}),crown:()=>K.crown&&{x:K.crown.x,y:K.crown.y,rest:K.crown.rest},warpPx:(x,y)=>{p.x=x-p.w/2;p.y=y-p.h;p.vx=p.vy=0},kill:()=>{p.hp=1;p.inv=0;hurt(K.x)},K:()=>({x:K.x/T,y:K.y/T,g:K.ground,inv:K.inv,py:p.y/T,pvy:p.vy}),hp:()=>p.hp,boss:()=>({st:K.st,hp:K.hp,y:K.y,h:K.h,glide:K.glide}),stomp:()=>{K.inv=0;K.st='walk';p.x=K.x+K.w/2-9;p.y=K.y-p.h-4;p.vy=200;p.vx=0},get:()=>({x:p.x/T,y:p.y/T,deaths,seeds,dbl:p.dbl,st,mode,applesGot,applesTotal}),warp:(x,y)=>{p.x=x*T+6;p.y=(y+1)*T-p.h;p.vx=p.vy=0;cam.x=Math.max(0,p.x-VW/2);p.dbl=x>210||p.dbl}};
 }
 </script>
 </body>
