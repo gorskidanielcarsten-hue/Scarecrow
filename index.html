@@ -240,7 +240,7 @@ function atDoor(){
 function doorAct(){const d=atDoor();if(!d)return;p.door=.55;if(d.to!=='main')lastDoor=d;trans=1;transTo=d.to;sfx(180,.3,'triangle',120,.06)}
 const caw=()=>{if(ac&&AU.master)ravenCaw(ac.currentTime,.2,0,2,.5);else{sfx(560,.16,'sawtooth',380,.05);setTimeout(()=>sfx(520,.2,'sawtooth',340,.05),200)}};
 // ---------- Rabenkönig (Endgegner) ----------
-const KS=2.2,KW=Math.round(80*KS/3.2*1.2),KH=Math.round(92*KS/3.2);const K={x:12*T,y:AF*T-KH,w:KW,h:KH,vx:0,vy:0,hp:3,st:'wait',tm:0,face:-1,inv:0,ground:false,crown:null};
+const KFO=6,KS=2.2,KW=Math.round(80*KS/3.2*1.2),KH=Math.round(92*KS/3.2)+10;const K={x:12*T,y:AF*T-KH,w:KW,h:KH,vx:0,vy:0,hp:3,st:'wait',tm:0,face:-1,inv:0,ground:false,crown:null};
 function bossReset(){Object.assign(K,{x:12*T,y:AF*T-KH,vx:0,vy:0,hp:3,st:'wait',tm:0,face:-1,inv:0,crown:null})}
 function updateBoss(){
   K.inv=Math.max(0,K.inv-dt);K.tm+=dt;
@@ -272,6 +272,19 @@ function updateBoss(){
     }else if(K.inv<=0)hurt(kc);
   }
 }
+// Rabenkönig und Käfigkrone aus den Vorlagen (Atlas: 2 px je Spielpixel)
+const KG=new Image(),KGM={"kwalk":[[0,0,259,197,136.0,193.0,200.7,31.2],[261,0,256,200,134.8,196.0,198.5,31.2],[519,0,262,197,140.2,193.0,211.2,35.1],[783,0,265,187,139.0,183.0,210.2,39.1],[1050,0,268,183,141.6,179.0,210.5,35.5],[1320,0,261,188,138.3,184.0,205.4,34.0],[1583,0,257,197,135.6,193.0,199.1,32.1],[0,202,248,196,130.1,192.0,191.0,30.4]],"kleap":[[250,202,248,157,116.0,155.0,203.9,70.7],[500,202,252,209,123.2,207.0,207.8,76.5],[754,202,282,235,141.4,233.0,231.9,118.3],[1038,202,278,221,142.3,219.0,231.8,95.4]],"kglide":[[1318,202,345,193,163.5,191.0,267.4,66.8],[1665,202,308,222,145.6,220.0,234.2,94.8],[0,439,325,171,159.6,169.0,255.3,101.0]],"kslam":[[327,439,276,223,133.1,221.0,228.5,115.6],[605,439,290,157,141.1,155.0,236.4,93.2],[897,439,275,170,141.6,168.0,224.8,33.3]],"kcaw":[[1174,439,204,182,112.9,180.0,161.9,19.1],[1380,439,242,175,123.7,173.0,197.3,17.8],[1624,439,262,181,130.0,179.0,218.9,45.1],[0,664,204,181,113.7,179.0,162.0,18.7]],"kdie":[[206,664,191,186,101.6,184.0,147.6,24.2],[399,664,176,185,86.8,183.0,133,32],[577,664,184,185,83.5,183.0,69.5,20.4],[763,664,203,176,90.9,174.0,52.2,29.6],[968,664,229,145,103.6,143.0,103.6,42.9],[1199,664,230,143,102.4,141.0,40.9,54.4]],"crown":[[1431,664,60,70,29.6,70.0,29.6,21.0],[1493,664,60,70,29.4,70.0,29.4,21.0]]};let kgOK=false;KG.onload=()=>{kgOK=true};KG.src='sprites/king.webp';const KD=2;
+function crownSpr(x,y,s=1,rot=0,i=0,ay=70){const f=KGM.crown[i];cx.save();cx.translate(x,y);if(rot)cx.rotate(rot);cx.scale(s/KD,s/KD);cx.drawImage(KG,f[0],f[1],f[2],f[3],-f[4],-ay,f[2],f[3]);cx.restore()}
+function kSpr(n,i,x,y,face,s=1,crown=false){const f=KGM[n][i];cx.save();cx.translate(x,y);cx.scale(face*s/KD,s/KD);cx.drawImage(KG,f[0],f[1],f[2],f[3],-f[4],-f[5],f[2],f[3]);
+  if(crown){const c=KGM.crown[0];cx.drawImage(KG,c[0],c[1],c[2],c[3],f[6]-f[4]-22-c[4]*1.2,f[7]-f[5]-18-60*1.2,c[2]*1.2,c[3]*1.2)}cx.restore()}
+function kPose(t){
+  if(K.st==='dead'){const m=K.tm;return['kdie',m<.18?2:m<.42?3:m<.6?4:5]}
+  if(K.inv>1.15)return['kdie',1];
+  if(K.st==='wait')return['kcaw',Math.sin(t*.8)>.9?1:0];
+  if(K.st==='crouch')return['kleap',0];
+  if(K.st==='land')return['kslam',K.tm<.15?0:K.tm<.65?1:2];
+  if(K.st==='leap'){if(K.glide)return['kglide',K.vy>40?2:Math.sin(t*6)>0?0:1];return['kleap',K.vy<-250?1:K.vy<150?2:3]}
+  return['kwalk',Math.floor(K.tm*9.6)%8]}
 function drawCrown(x,y,s){cx.fillStyle='#d9a73a';cx.beginPath();cx.moveTo(x-6*s,y);cx.lineTo(x-6*s,y-7*s);cx.lineTo(x-3*s,y-3*s);cx.lineTo(x,y-10*s);cx.lineTo(x+3*s,y-3*s);cx.lineTo(x+6*s,y-7*s);cx.lineTo(x+6*s,y);cx.closePath();cx.fill();cx.fillStyle='#b8323a';circ(x,y-2.5*s,1.6*s)}
 function millBg(t){
   const gr=cx.createLinearGradient(0,0,0,VH);gr.addColorStop(0,'#120c09');gr.addColorStop(1,'#26170f');cx.fillStyle=gr;cx.fillRect(0,0,VW,VH);
@@ -282,14 +295,15 @@ function millFg(t){
   if(K.inv>0&&Math.floor(t*16)%2&&K.st!=='dead'){}else{
     const kc=K.x+K.w/2,kb=K.y+K.h;
     if(K.st==='leap'){const hgt=AF*T-kb;cx.fillStyle=`rgba(0,0,0,${Math.max(0,.35-hgt/500)})`;cx.beginPath();cx.ellipse(kc,AF*T,Math.max(10,40-hgt/8),6,0,0,7);cx.fill()}
-    if(K.st==='dead'){const k=Math.min(1,K.tm/.6),a=-K.face*(k*k*1.5+(k>=1?Math.sin((K.tm-.6)*18)*.08*Math.exp(-(K.tm-.6)*5):0));cx.save();cx.translate(kc-K.face*8,kb);cx.rotate(a);ravenKing(K.face*8,0,t,false,K.face,KS,true);cx.restore()}
+    if(kgOK){const [n,i]=kPose(t);kSpr(n,i,kc,kb+KFO,K.face,1,!K.crown&&K.st!=='dead')}
+    else if(K.st==='dead'){const k=Math.min(1,K.tm/.6),a=-K.face*(k*k*1.5+(k>=1?Math.sin((K.tm-.6)*18)*.08*Math.exp(-(K.tm-.6)*5):0));cx.save();cx.translate(kc-K.face*8,kb);cx.rotate(a);ravenKing(K.face*8,0,t,false,K.face,KS,true);cx.restore()}
     else if(K.glide){cx.save();cx.translate(kc,K.y+K.h/2);cx.scale(K.face*KS*1.25,KS*1.35);cx.rotate(.08*Math.sin(t*3));ravenShape(.3+Math.sin(t*5)*.05,t,null,0);if(!K.crown)drawCrown(13,-8,.7);cx.restore()}
     else if(K.st==='crouch'){const k=Math.min(1,K.tm/.3);cx.save();cx.translate(kc,kb);cx.scale(1+.14*k,1-.16*k);ravenKing(0,0,t,true,K.face,KS);cx.restore()}
     else if(K.st==='leap'){cx.save();cx.translate(kc,kb);cx.rotate(K.face*Math.max(-.25,Math.min(.35,K.vy/1600)));cx.scale(.92,1.08);ravenKing(0,0,t,false,K.face,KS);cx.restore()}
     else ravenKing(kc,kb,t,K.st==='land'||K.st==='wait'&&Math.sin(t*.8)>.9||K.st==='walk'&&K.tm<.4,K.face,KS);
   }
   if(K.crown){const c=K.crown;let cy=c.y,sc=1.6;sc=3.2;if(c.got){const k=Math.min(1,c.gt*2);cy=p.y-4-k*10;c.x=p.x+p.w/2;sc=3.2-k*1.4}else if(c.rest){cy=c.y-3+Math.sin(t*3)*2;glow(c.x,c.y-16,56+8*Math.sin(t*4),'#ffd24a55')}
-    if(!(c.got&&sprOK)){cx.save();cx.translate(c.x,cy);cx.rotate(c.r);drawCrown(0,0,sc);cx.restore()}}
+    if(kgOK){if(!(c.got&&sprOK))crownSpr(c.x,cy,sc/3.2*1.25,c.r,0,c.rest?70:40)}else if(!(c.got&&sprOK)){cx.save();cx.translate(c.x,cy);cx.rotate(c.r);drawCrown(0,0,sc);cx.restore()}}
 }
 const B={st:'sleep',x:17.5*T,tm:0,hits:0,eye:0,thrown:false};let shake=0;
 function setX(on){const c=on?'X':'.';for(let x=15;x<=19;x++)for(let y=10;y<=11;y++)room.g[y][x]=c;for(let x=16;x<=18;x++)room.g[9][x]=c}
@@ -688,7 +702,7 @@ function drawMillScene(t){
     const orb=[];for(let i=0;i<7;i++){const ang=t*(.45+i*.04)*(i%2?1:-1)+i*.9,ox_=mx+Math.cos(ang)*(110+i*9),oy_=mb-235+Math.sin(ang)*(34+i*4)-i*6;orb.push([ox_,oy_,Math.sin(ang),-Math.sin(ang)*(i%2?1:-1),i])}
     for(const [ox_,oy_,z,vd,i] of orb)if(z<0){cx.save();cx.translate(ox_,oy_);cx.scale((vd>0?1:-1)*.45,.45);cx.globalAlpha=.75;ravenBody(t,i*1.7,8,null,0);cx.restore();cx.globalAlpha=1}
     drawMillExt(mx,mb,t);
-    const cawNow=Math.sin(t*.7)>.93;ravenKing(mx-4,mb-175,t,cawNow,-1,.75);millExtSails(mx,mb,t);
+    const cawNow=Math.sin(t*.7)>.93;if(kgOK)kSpr('kcaw',cawNow?1:0,mx-4,mb-169,-1,.62,true);else ravenKing(mx-4,mb-175,t,cawNow,-1,.75);millExtSails(mx,mb,t);
     if(cawNow&&!kingCaw&&Math.abs(p.x-mx)<14*T&&ac&&AU.master)ravenCaw(ac.currentTime,.16,0,3,.5);kingCaw=cawNow;
     for(const [ox_,oy_,z,vd,i] of orb)if(z>=0){cx.save();cx.translate(ox_,oy_);cx.scale((vd>0?1:-1)*.55,.55);ravenBody(t,i*1.7,8,i%3===0?'coin':null,0);cx.restore()}
     cx.restore();
@@ -1819,6 +1833,7 @@ function draw(now){
   else if(sprOK&&(!p.dead||fade>0&&p.hp<=0)&&!(p.inv>0&&!(fade>0)&&Math.floor(t*20)%2)){
     const [n,i,fc]=pPose(t);dropShadow(p.x+p.w/2,p.y+p.h,11);glow(p.x+p.w/2,p.y+p.h-20,40,p.dbl?'#ffd98a33':'#ffd98a1c');
     drawSpr(n,i,p.x+p.w/2,p.y+p.h+1,fc||p.face,p.sx,p.sy);
+    if(n==='win'&&kgOK){const f=SPRM.win[i],C=i?[51,15]:[72,20],fc2=fc||p.face;crownSpr(p.x+p.w/2+fc2*(C[0]-f[4])/3*p.sx,p.y+p.h+1+(C[1]-f[5])/3*p.sy+11,.75)}
   }
   else if(!sprOK&&!p.dead&&!(p.inv>0&&Math.floor(t*20)%2)){
     dropShadow(p.x+p.w/2,p.y+p.h,10);
@@ -1898,7 +1913,7 @@ function draw(now){
     else{cx.fillStyle='rgba(0,0,0,.4)';circ(hx-2.6,hy,6.2);circ(hx+2.6,hy,6.2);cx.strokeStyle='rgba(216,57,44,.7)';cx.lineWidth=1.5;cx.beginPath();cx.arc(hx-2.6,hy,6.2,.8,5.5);cx.arc(hx+2.6,hy,6.2,-2.4,2.4);cx.stroke()}
     cx.fillStyle='#5aa04a';cx.beginPath();cx.ellipse(hx+2.5,hy-7.5,3.6,1.6,-.5,0,7);cx.fill();cx.fillStyle='#4a3020';cx.fillRect(hx-.6,hy-9,1.4,4)}
   if(mode==='mill'&&K.st!=='wait'&&K.st!=='dead'){cx.textAlign='center';cx.fillStyle='#fff';cx.font='600 16px Fraunces,Georgia,serif';cx.fillText('Rabenkönig',VW/2,VH-56);
-    for(let i=0;i<3;i++){cx.globalAlpha=i<K.hp?1:.25;drawCrown(VW/2-26+i*26,VH-18,1.3)}cx.globalAlpha=1;cx.font='700 15px Nunito,sans-serif'}
+    for(let i=0;i<3;i++){cx.globalAlpha=i<K.hp?1:.25;if(kgOK)crownSpr(VW/2-26+i*26,VH-12,.55);else drawCrown(VW/2-26+i*26,VH-18,1.3)}cx.globalAlpha=1;cx.font='700 15px Nunito,sans-serif'}
   cx.textAlign='right';cx.fillStyle='#fff';cx.fillText(`${time.toFixed(1)} s`,VW-14,12);
   let hy=32;if(p.dbl){cx.fillStyle='#ffe7a8';cx.fillText('Doppelsprung',VW-14,hy);hy+=20}
   if(best){cx.fillStyle='#cfe0da';cx.fillText(`Bestzeit ${best.toFixed(1)} s`,VW-14,hy)}
