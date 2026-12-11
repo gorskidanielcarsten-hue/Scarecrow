@@ -1308,7 +1308,7 @@ function millExtSails(mx,mb,t){const hy=mb-156;cx.save();cx.translate(mx,hy);cx.
 const STARS=(()=>{let sd=5;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,a=[];for(let i=0;i<70;i++)a.push([r()*36*T,r()*(AF-1)*T-200,r()*1.3+.3,r()*6]);return a})();
 function millInterior(t){
   const dy=AF*T+12;
-  cx.save();cx.beginPath();cx.rect(cam.x-40,dy,VW+80,VH+400);cx.clip();millInside(t);cx.restore();
+  cx.save();cx.beginPath();cx.rect(cam.x-40,dy,VW+80,H*T-dy+40);cx.clip();millInside(t);cx.restore();
   if(cam.y<dy){cx.save();cx.beginPath();cx.rect(cam.x-40,cam.y-40,VW+80,dy+16-(cam.y-40));cx.clip();millTop(t);cx.restore()}
 }
 function millTop(t){
@@ -1339,50 +1339,116 @@ function millTop(t){
   // Glut steigt auf
   for(let i=0;i<20;i++){const k=(t*.07+i*.05)%1,x=cam.x+(i*113)%VW,y=dk-k*300;cx.globalAlpha=Math.sin(k*Math.PI)*.7;cx.fillStyle='#ff9a4a';cx.fillRect(x,y,2,2)}cx.globalAlpha=1;
 }
+// ===== Mühle innen: klassischer Aufbau (Mehlboden, Steinboden, Stirnrad, Aufzugsboden, Kappboden), verkohlt =====
+function charWood(x,y,w,h,base,seed,vert){let sd=seed%2147483646+1;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  cx.fillStyle=base;cx.fillRect(x,y,w,h);cx.save();cx.beginPath();cx.rect(x,y,w,h);cx.clip();
+  cx.strokeStyle='rgba(0,0,0,.35)';cx.lineWidth=.8;cx.beginPath();
+  if(vert){for(let k=0;k<w/5;k++){const u=x+2+R()*w;cx.moveTo(u,y);cx.lineTo(u+R()*2-1,y+h)}}else{for(let k=0;k<h/4;k++){const v=y+2+R()*h;cx.moveTo(x,v);cx.quadraticCurveTo(x+w/2,v+R()*3-1.5,x+w,v)}}cx.stroke();
+  // Holzkohle-Schollen
+  cx.fillStyle='rgba(8,6,5,.5)';for(let k=0;k<w*h/180;k++){const u=x+R()*w,v=y+R()*h;cx.fillRect(u,v,3+R()*5,2+R()*3)}
+  cx.fillStyle='rgba(255,236,210,.05)';cx.fillRect(x,y,w,Math.min(2,h));cx.restore()}
+function brokenEnd(x,y,h,dir,c){cx.fillStyle=c;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+dir*6,y+h*.2);cx.lineTo(x+dir*2,y+h*.45);cx.lineTo(x+dir*8,y+h*.7);cx.lineTo(x,y+h);cx.fill()}
+function ember(x,y,t,k){const f=.5+.5*Math.sin(t*(3+k%3)+k*1.7);cx.fillStyle=`rgba(255,${110+Math.round(60*f)},40,${.35+.5*f})`;cx.fillRect(x,y,2,1.5);glow(x+1,y+1,5+3*f,'rgba(255,110,40,.18)')}
+// waagrechtes Zahnrad von der Seite (Stirnrad, Bunkler, Korbrad)
+function gearEdge(x,y,r,th,rot,teeth,col){cx.fillStyle='#120c08';cx.beginPath();cx.ellipse(x,y+th,r,r*.16,0,0,7);cx.fill();
+  cx.fillStyle=col;cx.fillRect(x-r,y,2*r,th);cx.beginPath();cx.ellipse(x,y,r,r*.16,0,0,7);cx.fill();
+  cx.fillStyle='rgba(0,0,0,.35)';cx.beginPath();cx.ellipse(x,y,r*.82,r*.12,0,0,7);cx.fill();
+  cx.fillStyle='#5a4230';for(let k=0;k<teeth;k++){const a=k/teeth*6.283+rot,c=Math.cos(a),sn=Math.sin(a);if(sn<0)continue;if((k*7)%11===3)continue;cx.fillRect(x+c*r-2,y+th*.15,4,th*.7)}
+  cx.fillStyle='rgba(0,0,0,.3)';cx.fillRect(x-r,y+th*.6,2*r,th*.4)}
+// senkrechtes Kammrad mit Armen, Kämmen und Bremsring
+function gearFace(x,y,r,rot,t){cx.save();cx.translate(x,y);
+  cx.strokeStyle='#2a1c13';cx.lineWidth=r*.2;cx.beginPath();cx.arc(0,0,r*.86,0,6.283);cx.stroke();
+  cx.strokeStyle='#4a3424';cx.lineWidth=r*.12;cx.beginPath();cx.arc(0,0,r*.86,0,6.283);cx.stroke();
+  cx.rotate(rot);cx.fillStyle='#3c2a1b';for(let k=0;k<2;k++){cx.save();cx.rotate(k*Math.PI/2+.785);cx.fillRect(-r*.8,-6,r*1.6,12);cx.fillRect(-6,-r*.8,12,r*1.6);cx.restore()}
+  cx.fillStyle='rgba(0,0,0,.35)';cx.fillRect(-r*.8,1,r*1.6,4);
+  cx.fillStyle='#5e442d';for(let k=0;k<36;k++){if(k%9===4)continue;cx.save();cx.rotate(k/36*6.283);cx.fillRect(r*.95,-2.5,9,5);cx.restore()}cx.restore();
+  // Bremsring oben (Bremsklötze), nicht mitdrehend
+  cx.strokeStyle='#1a120c';cx.lineWidth=7;cx.beginPath();cx.arc(x,y,r+12,Math.PI*1.08,Math.PI*1.92);cx.stroke();
+  cx.fillStyle='#3a2a1e';for(let k=0;k<7;k++){const a=Math.PI*(1.12+k*.12);cx.save();cx.translate(x+Math.cos(a)*(r+12),y+Math.sin(a)*(r+12));cx.rotate(a+Math.PI/2);cx.fillRect(-7,-4,14,8);cx.restore()}
+  cx.fillStyle='#20180f';circ(x,y,13);cx.fillStyle='#5e442d';circ(x,y,5)}
 function millInside(t){
   const Wd=W*T,Hd=H*T,cxm=Wd/2,fl=.5+.3*Math.sin(t*3)+.15*Math.sin(t*7.3);
-  const x0=cam.x-20,x1=cam.x+VW+20,y0=cam.y-20,y1=cam.y+VH+20;
-  // Wand: senkrechte Bretter, nach oben leicht zusammenlaufende Eckständer
-  cx.fillStyle='#1c130e';cx.fillRect(x0,y0,x1-x0,y1-y0);
-  for(let x=Math.floor(x0/26)*26;x<x1;x+=26){cx.fillStyle=(x/26)%2?'#21160f':'#1e140e';cx.fillRect(x,y0,26,y1-y0);cx.fillStyle='#0f0a07';cx.fillRect(x,y0,1.5,y1-y0)}
-  cx.strokeStyle='#120c08';cx.lineWidth=14;cx.beginPath();for(const u of[-.82,-.42,.42,.82]){cx.moveTo(cxm+u*Wd*.5,Hd);cx.lineTo(cxm+u*Wd*.36,0)}cx.stroke();
-  cx.strokeStyle='#2a1c13';cx.lineWidth=3;cx.beginPath();for(const u of[-.82,-.42,.42,.82]){cx.moveTo(cxm+u*Wd*.5-5,Hd);cx.lineTo(cxm+u*Wd*.36-5,0)}cx.stroke();
-  // Schräge Streben zwischen den Ständern
-  cx.strokeStyle='#160f0a';cx.lineWidth=6;cx.beginPath();for(let y=4*T;y<Hd;y+=12*T){cx.moveTo(cxm-Wd*.4,y+8*T);cx.lineTo(cxm-Wd*.22,y);cx.moveTo(cxm+Wd*.4,y+8*T);cx.lineTo(cxm+Wd*.22,y)}cx.stroke();
-  // Brandlöcher mit Blick in die glühende Nacht
-  for(const [hx,hy,w,h] of[[3*T,44*T,46,30],[15*T,33*T,38,52],[4*T,22*T,30,24],[13.5*T,9*T,44,30],[2*T,6*T,26,40]]){if(hy<y0-60||hy>y1+60)continue;
+  const x0=cam.x-20,x1=cam.x+VW+20,y0=cam.y-20,y1=cam.y+VH+20,vis=(a,b)=>b>y0-40&&a<y1+40;
+  const FB=54*T,FS=46*T,FA=35*T,FK=24*T,TOP=AF*T+12;           // Böden: Mehl-, Stein-, Aufzugs-, Kappboden
+  const wx=y=>22+(FB-y)/(FB-TOP)*58;                            // Innenkante der schrägen Eckständer
+  // Grund: verrußte Wandbretter
+  cx.fillStyle='#120c09';cx.fillRect(x0,y0,x1-x0,y1-y0);
+  for(let x=Math.floor(x0/24)*24;x<x1;x+=24){const k=(x/24)&7;cx.fillStyle=k%2?'#1f150f':'#1b120d';cx.fillRect(x,y0,24,y1-y0);cx.fillStyle='#0c0806';cx.fillRect(x,y0,1.5,y1-y0);
+    if(k===3||k===6){cx.fillStyle='rgba(0,0,0,.45)';for(let y=Math.floor(y0/90)*90;y<y1;y+=90)cx.fillRect(x+4,y+((x*7)%60),16,30)}}
+  // Ruß nach oben dichter
+  let gr=cx.createLinearGradient(0,TOP,0,FB);gr.addColorStop(0,'rgba(0,0,0,.55)');gr.addColorStop(.5,'rgba(0,0,0,.2)');gr.addColorStop(1,'rgba(40,20,10,.1)');cx.fillStyle=gr;cx.fillRect(x0,Math.max(y0,TOP),x1-x0,y1-Math.max(y0,TOP));
+  // Brandlöcher in der Wand mit Blick in die glühende Nacht
+  for(const [hx,hy,w,h] of[[5.2*T,50*T,40,26],[12.6*T,41*T,34,46],[4.4*T,29*T,30,22],[13.4*T,20*T,40,28],[9*T,31.5*T,24,18]]){if(!vis(hy-h,hy+h))continue;
     const g=cx.createLinearGradient(0,hy-h,0,hy+h);g.addColorStop(0,'#2a1410');g.addColorStop(1,'#6a2a12');cx.fillStyle=g;
     cx.beginPath();cx.moveTo(hx-w*.5,hy);cx.lineTo(hx-w*.25,hy-h*.5);cx.lineTo(hx+w*.3,hy-h*.45);cx.lineTo(hx+w*.5,hy+h*.05);cx.lineTo(hx+w*.15,hy+h*.5);cx.lineTo(hx-w*.35,hy+h*.4);cx.fill();
-    cx.strokeStyle='#120c08';cx.lineWidth=3;cx.beginPath();cx.moveTo(hx-w*.1,hy-h*.5);cx.lineTo(hx-w*.05,hy+h*.5);cx.stroke();
+    cx.strokeStyle='#0c0806';cx.lineWidth=3;cx.beginPath();cx.moveTo(hx-w*.1,hy-h*.5);cx.lineTo(hx-w*.05,hy+h*.5);cx.moveTo(hx+w*.22,hy-h*.45);cx.lineTo(hx+w*.25,hy+h*.4);cx.stroke();
     cx.strokeStyle=`rgba(255,110,40,${.4+.4*fl})`;cx.lineWidth=1.5;cx.beginPath();cx.moveTo(hx-w*.5,hy);cx.lineTo(hx-w*.25,hy-h*.5);cx.lineTo(hx+w*.3,hy-h*.45);cx.lineTo(hx+w*.5,hy+h*.05);cx.stroke();
-    glow(hx,hy,w*1.3,'#ff6a2a22');
-    cx.save();cx.globalCompositeOperation='lighter';cx.fillStyle=`rgba(255,140,60,${.04+.02*fl})`;cx.beginPath();cx.moveTo(hx-w*.3,hy);cx.lineTo(hx+w*.3,hy);cx.lineTo(hx+w*1.6,hy+5*T);cx.lineTo(hx+w*.4,hy+5*T);cx.fill();cx.restore()}
-  // Geschossböden (Mehl-, Stein-, Lager-, Staubboden) als dunkle Balkenlagen mit Luken
-  for(const fy of[46*T,35*T,24*T]){if(fy<y0-30||fy>y1+30)continue;cx.fillStyle='#120c08';cx.fillRect(x0,fy-8,x1-x0,12);
-    cx.fillStyle='#3c2a1b';for(let x=Math.floor(x0/64)*64;x<x1;x+=64)cx.fillRect(x,fy-10,10,16);cx.fillStyle='#070504';cx.fillRect(cxm+60,fy-8,44,12)}
-  // Königswelle durch die ganze Mühle
-  cx.fillStyle='#43301f';cx.fillRect(cxm-11,(AF-6)*T,22,Hd-(AF-4)*T);cx.fillStyle='#5e442d';cx.fillRect(cxm-11,(AF-6)*T,6,Hd-(AF-4)*T);
-  cx.fillStyle='#20180f';for(let y=3*T;y<Hd-2*T;y+=3*T)cx.fillRect(cxm-13,y,26,4);
-  cx.fillStyle='#000';cx.globalAlpha=.35;for(let y=10*T;y<Hd;y+=7*T){cx.beginPath();cx.ellipse(cxm+3,y,10,26,0,0,7);cx.fill()}cx.globalAlpha=1; // Brandspuren
-  // Kammrad (Spur Wheel) auf dem Steinboden, seitlich gesehen
-  const sw=35*T-30,rot=t*1.2;
-  if(sw>y0-60&&sw<y1+60){cx.fillStyle='#4a3322';cx.beginPath();cx.ellipse(cxm,sw,110,18,0,0,7);cx.fill();cx.fillStyle='#1a120c';cx.beginPath();cx.ellipse(cxm,sw-3,92,12,0,0,7);cx.fill();
-    cx.fillStyle='#5e442d';for(let k=0;k<24;k++){const a=k/24*6.283+rot,ex=Math.cos(a)*110;if(Math.sin(a)>-.2)cx.fillRect(cxm+ex-2.5,sw+Math.sin(a)*18-9,5,8)}
-    // Steinkränze und Mühlsteine links und rechts
-    for(const s of[-1,1]){const mx2=cxm+s*195;cx.fillStyle='#3e3a36';cx.beginPath();cx.ellipse(mx2,35*T-8,70,12,0,0,7);cx.fill();cx.fillStyle='#57524c';cx.fillRect(mx2-70,35*T-20,140,12);cx.beginPath();cx.ellipse(mx2,35*T-20,70,12,0,0,7);cx.fill();
-      cx.strokeStyle='#3a3632';cx.lineWidth=1.2;cx.beginPath();cx.ellipse(mx2,35*T-20,46,8,0,0,7);cx.stroke();cx.fillStyle='#43301f';cx.fillRect(mx2-3,sw-12,6,30);
-      cx.fillStyle='#6a5a3a';cx.beginPath();cx.moveTo(mx2-22,35*T-60);cx.lineTo(mx2+22,35*T-60);cx.lineTo(mx2+8,35*T-34);cx.lineTo(mx2-8,35*T-34);cx.fill()}} // Trichter
-  // Kronrad und Bunkler (Wallower) oben, Bremsrad an der schrägen Flügelwelle in der Kappe
-  const wy=(AF-7)*T-8;if(wy<y1+260&&wy>y0-260){cx.fillStyle='#4a3322';cx.beginPath();cx.ellipse(cxm,wy+40,60,10,0,0,7);cx.fill();
-    cx.save();cx.translate(cxm+90,wy+10);cx.rotate(-.12);cx.fillStyle='#3c2a1b';cx.fillRect(-300,-11,600,22);cx.restore();      // Flügelwelle
-    cx.save();cx.translate(cxm+110,wy+8);cx.rotate(t*.35);
-    cx.strokeStyle='#4a3322';cx.lineWidth=14;cx.beginPath();cx.arc(0,0,118,0,7);cx.stroke();cx.strokeStyle='#5e442d';cx.lineWidth=3;cx.beginPath();cx.arc(0,0,124,0,7);cx.stroke();
-    cx.fillStyle='#5e442d';for(let k=0;k<32;k++){cx.save();cx.rotate(k/32*6.283);cx.fillRect(-3,-134,6,10);cx.restore()}
-    cx.fillStyle='#3c2a1b';for(let k=0;k<4;k++){cx.rotate(Math.PI/2);cx.fillRect(-6,0,12,116)}cx.fillStyle='#20180f';circ(0,0,16);cx.restore();
-    cx.strokeStyle='#111';cx.lineWidth=4;cx.beginPath();cx.arc(cxm+110,wy+8,128,Math.PI*.15,Math.PI*.85);cx.stroke()}             // Bremsband
-  // Sackaufzug: Kette mit Sack
-  const kx=cxm-118,ky=(14+Math.sin(t*.4)*4)*T;cx.strokeStyle='#3a3430';cx.lineWidth=2;cx.setLineDash([4,3]);cx.beginPath();cx.moveTo(kx,2*T);cx.lineTo(kx,ky);cx.stroke();cx.setLineDash([]);
-  cx.fillStyle='#6b5a3e';cx.beginPath();cx.moveTo(kx-10,ky+4);cx.quadraticCurveTo(kx-14,ky+30,kx-8,ky+34);cx.lineTo(kx+8,ky+34);cx.quadraticCurveTo(kx+14,ky+30,kx+10,ky+4);cx.lineTo(kx,ky);cx.fill();
+    glow(hx,hy,w*1.3,'#ff6a2a22');cx.save();cx.globalCompositeOperation='lighter';cx.fillStyle=`rgba(255,140,60,${.04+.02*fl})`;cx.beginPath();cx.moveTo(hx-w*.3,hy);cx.lineTo(hx+w*.3,hy);cx.lineTo(hx+w*1.4,hy+4*T);cx.lineTo(hx+w*.4,hy+4*T);cx.fill();cx.restore()}
+  // Fenster mit Bogen (zerbrochen)
+  for(const [fx,fy] of[[cxm-40,50.4*T],[cxm+150,41.5*T],[cxm-170,29.5*T]]){if(!vis(fy-30,fy+30))continue;cx.fillStyle='#2a140e';rr(fx-12,fy-20,24,34,12,12,0,0);cx.fillStyle=`rgba(255,120,50,${.12+.12*fl})`;rr(fx-10,fy-18,20,30,10,10,0,0);
+    cx.strokeStyle='#3c2a1b';cx.lineWidth=2;cx.beginPath();cx.moveTo(fx,fy-18);cx.lineTo(fx,fy+12);cx.moveTo(fx-10,fy-2);cx.lineTo(fx+10,fy-2);cx.stroke();cx.fillStyle='#2a1c13';cx.fillRect(fx-15,fy+14,30,4)}
+  // schräge Eckständer mit Kreuzstreben
+  for(const s2 of[-1,1]){const P=y=>s2<0?wx(y):Wd-wx(y);
+    cx.fillStyle='#0d0907';cx.beginPath();cx.moveTo(s2<0?x0:x1,TOP);cx.lineTo(P(TOP),TOP);cx.lineTo(P(FB),FB);cx.lineTo(s2<0?x0:x1,FB);cx.fill();
+    cx.fillStyle='#2e2016';cx.beginPath();cx.moveTo(P(TOP)-s2*16,TOP);cx.lineTo(P(TOP)+s2*6,TOP);cx.lineTo(P(FB)+s2*6,FB);cx.lineTo(P(FB)-s2*22,FB);cx.fill();
+    cx.fillStyle='rgba(255,230,200,.06)';cx.beginPath();cx.moveTo(P(TOP)+s2*3,TOP);cx.lineTo(P(TOP)+s2*6,TOP);cx.lineTo(P(FB)+s2*6,FB);cx.lineTo(P(FB)+s2*3,FB);cx.fill();
+    for(let y=TOP+20;y<FB;y+=46){if(!vis(y,y+6))continue;cx.fillStyle='rgba(0,0,0,.5)';cx.fillRect(P(y)-s2*12,y,10,4+((y*3)%5))}
+    for(const [ya,yb] of[[FS,FB],[FA,FS],[FK,FA]]){if(!vis(ya,yb))continue;cx.strokeStyle='#22170f';cx.lineWidth=7;cx.beginPath();cx.moveTo(P(yb)+s2*4,yb-6);cx.lineTo(P(ya)+s2*40,ya+8);cx.stroke()}}
+  // Böden: dicke Balkenlagen, teils durchgebrannt
+  for(const [fy,brk] of[[FS,[cxm+30,cxm+92]],[FA,[cxm-120,cxm-70]],[FK,[cxm+60,cxm+130]]]){if(!vis(fy-14,fy+20))continue;const a=wx(fy)-4,b=Wd-wx(fy)+4;
+    for(const [u,v] of[[a,brk[0]],[brk[1],b]]){charWood(u,fy-8,v-u,14,'#2e2016',fy+u,false);cx.fillStyle='#120c08';cx.fillRect(u,fy+6,v-u,4)}
+    brokenEnd(brk[0],fy-8,14,1,'#2e2016');brokenEnd(brk[1],fy-8,14,-1,'#2e2016');ember(brk[0]+4,fy-2,t,fy);ember(brk[1]-6,fy+2,t,fy+3);
+    cx.fillStyle='#3a281a';for(let x=a+20;x<b-10;x+=58){if(x>brk[0]-8&&x<brk[1]+8)continue;cx.fillRect(x,fy-10,11,18);cx.fillStyle='rgba(0,0,0,.4)';cx.fillRect(x+7,fy-10,4,18);cx.fillStyle='#3a281a'}
+    // herabhängende, abgebrochene Bretter
+    cx.save();cx.translate(brk[0]+2,fy+6);cx.rotate(.5);charWood(0,0,6,26,'#2a1c13',fy,true);cx.restore()}
+  // ---- Mehlboden: Beutelkiste, Schrotrohre, Säcke, Leiter ----
+  if(vis(FS,FB)){
+    const bx=cxm+70,by=FB-86;charWood(bx,by,104,86,'#3a281b',11,true);cx.fillStyle='#22170f';cx.fillRect(bx-4,by-6,112,8);cx.fillRect(bx-4,by,8,86);cx.fillRect(bx+100,by,8,86);cx.fillRect(bx,by+40,104,6);
+    cx.fillStyle='#0d0907';cx.fillRect(bx+16,by+50,72,30);cx.fillStyle='rgba(190,175,150,.18)';cx.beginPath();cx.moveTo(bx+20,by+80);cx.quadraticCurveTo(bx+52,by+62,bx+84,by+80);cx.fill();   // verrußtes Mehl
+    brokenEnd(bx+104,by+12,30,1,'#3a281b');
+    for(const sx of[cxm-150,cxm+150]){cx.strokeStyle='#3c2a1b';cx.lineWidth=7;cx.beginPath();cx.moveTo(sx,FS+6);cx.lineTo(sx+(sx<cxm?14:-6),FB-60);cx.stroke();cx.strokeStyle='rgba(0,0,0,.4)';cx.lineWidth=2;cx.stroke()}
+    const sk=(x,y,s3)=>{cx.fillStyle='#4a3e2c';cx.beginPath();cx.moveTo(x-12*s3,y);cx.quadraticCurveTo(x-15*s3,y-24*s3,x-6*s3,y-30*s3);cx.lineTo(x+6*s3,y-30*s3);cx.quadraticCurveTo(x+15*s3,y-24*s3,x+12*s3,y);cx.fill();cx.fillStyle='rgba(0,0,0,.35)';cx.fillRect(x-12*s3,y-8*s3,24*s3,8*s3);cx.fillStyle='#2a2218';cx.fillRect(x-5*s3,y-33*s3,10*s3,4*s3)};
+    const sw=Math.sin(t*.9)*2;cx.strokeStyle='#2a221a';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(cxm-136,FB-60);cx.lineTo(cxm-136+sw,FB-44);cx.stroke();sk(cxm-136+sw,FB-12,.9);
+    sk(cxm-196,FB,.8);sk(cxm-176,FB,.95);sk(cxm+196,FB,.85);
+    // Leiter nach oben, Sprossen fehlen
+    cx.strokeStyle='#3a281a';cx.lineWidth=4;cx.beginPath();cx.moveTo(cxm-232,FB);cx.lineTo(cxm-214,FS);cx.moveTo(cxm-200,FB);cx.lineTo(cxm-182,FS);for(let k=1;k<11;k++){if(k===4||k===7)continue;const u=k/11;cx.moveTo(cxm-232+18*u,FB-u*(FB-FS));cx.lineTo(cxm-200+18*u,FB-u*(FB-FS))}cx.stroke();
+    for(let k=0;k<6;k++)ember(cxm-210+k*80,FB-3-(k%2)*2,t,k)}
+  // ---- Steinboden: zwei Mahlgänge mit Bütte, Trichter und Spindel ----
+  if(vis(FA,FS)){for(const sx of[cxm-150,cxm+150]){const by=FS-8;
+      cx.fillStyle='#4a4641';rr(sx-56,by-12,112,12,3,3,0,0);cx.fillStyle='#5c5751';cx.fillRect(sx-56,by-12,112,3);         // Lieger
+      charWood(sx-52,by-44,104,34,'#3a281b',sx,true);cx.fillStyle='#22170f';cx.fillRect(sx-54,by-46,108,5);cx.fillRect(sx-54,by-24,108,3);
+      if(sx>cxm){cx.fillStyle='#0b0806';cx.beginPath();cx.moveTo(sx+14,by-44);cx.lineTo(sx+36,by-44);cx.lineTo(sx+30,by-26);cx.lineTo(sx+20,by-30);cx.fill();cx.fillStyle='#57524c';cx.fillRect(sx+18,by-24,16,6)} // Läufer sichtbar
+      cx.fillStyle='#2e2016';cx.beginPath();cx.moveTo(sx-26,by-82);cx.lineTo(sx+26,by-82);cx.lineTo(sx+8,by-54);cx.lineTo(sx-8,by-54);cx.fill();       // Trichter
+      cx.strokeStyle='#22170f';cx.lineWidth=3;cx.beginPath();cx.moveTo(sx-24,by-82);cx.lineTo(sx-30,by-46);cx.moveTo(sx+24,by-82);cx.lineTo(sx+30,by-46);cx.moveTo(sx-8,by-54);cx.lineTo(sx+12,by-48);cx.stroke();
+      cx.fillStyle='#43301f';cx.fillRect(sx-5,37.6*T,10,by-82-37.6*T);cx.fillStyle='rgba(255,230,200,.07)';cx.fillRect(sx+2,37.6*T,3,by-82-37.6*T)}       // Spindel
+    // Stirnrad auf der Königsspindel, Korbräder auf den Spindeln
+    gearEdge(cxm,37.3*T,124,14,t*.5,40,'#3c2a1b');
+    for(const sx of[cxm-150,cxm+150]){gearEdge(sx,37.3*T+2,24,12,-t*2.6,10,'#33241a');cx.fillStyle='#22170f';cx.fillRect(sx-3,37.3*T-14,6,14)}
+    cx.fillStyle='#2a1c13';cx.fillRect(cxm-160,37.3*T+30,320,9);cx.fillStyle='rgba(0,0,0,.4)';cx.fillRect(cxm-160,37.3*T+36,320,3);brokenEnd(cxm+160,37.3*T+30,9,1,'#2a1c13')}
+  // ---- Aufzugsboden: Sackaufzug mit Welle, Trommel, Kette und Luke ----
+  if(vis(FK,FA)){const sy=27.4*T;
+    cx.fillStyle='#3c2a1b';cx.fillRect(cxm+8,sy-5,200,10);cx.fillStyle='rgba(0,0,0,.35)';cx.fillRect(cxm+8,sy+2,200,3);
+    cx.fillStyle='#2a1c13';cx.beginPath();cx.ellipse(cxm+150,sy,16,22,0,0,7);cx.fill();cx.fillStyle='#4a3424';cx.fillRect(cxm+134,sy-20,32,40);cx.strokeStyle='#22170f';cx.lineWidth=1.5;cx.beginPath();for(let k=0;k<5;k++){const v=sy-18+((k*8+t*20)%40);cx.moveTo(cxm+134,v);cx.lineTo(cxm+166,v+2)}cx.stroke();
+    cx.fillStyle='#43301f';cx.beginPath();cx.ellipse(cxm+18,sy,8,26,0,0,7);cx.fill();                          // Reibscheibe an der Königsspindel
+    for(const px of[cxm+90,cxm+206]){cx.fillStyle='#2e2016';cx.fillRect(px-5,sy-8,10,FA-sy)}
+    const ky=sy+18+(Math.sin(t*.4)*.5+.5)*(FA-sy+90);cx.strokeStyle='#3a3430';cx.lineWidth=2;cx.setLineDash([4,3]);cx.beginPath();cx.moveTo(cxm+150,sy+18);cx.lineTo(cxm+150,ky);cx.stroke();cx.setLineDash([]);
+    cx.fillStyle='#4a3e2c';cx.beginPath();cx.moveTo(cxm+140,ky+4);cx.quadraticCurveTo(cxm+136,ky+30,cxm+142,ky+34);cx.lineTo(cxm+158,ky+34);cx.quadraticCurveTo(cxm+164,ky+30,cxm+160,ky+4);cx.lineTo(cxm+150,ky);cx.fill();
+    // Lukenklappen im Boden darunter
+    cx.fillStyle='#2a1c13';cx.save();cx.translate(cxm+124,FA-8);cx.rotate(-1.1);cx.fillRect(0,-3,30,6);cx.restore();cx.save();cx.translate(cxm+176,FA-8);cx.rotate(-2.0);cx.fillRect(0,-3,30,6);cx.restore()}
+  // ---- Königsspindel durch die Mühle ----
+  if(vis(22.6*T,37.3*T)){cx.fillStyle='#43301f';cx.fillRect(cxm-11,22.6*T,22,37.3*T-22.6*T);cx.fillStyle='#5e442d';cx.fillRect(cxm+3,22.6*T,5,37.3*T-22.6*T);cx.fillStyle='rgba(0,0,0,.4)';cx.fillRect(cxm-11,22.6*T,6,37.3*T-22.6*T);
+    cx.fillStyle='#1a120c';for(let y=24*T;y<37*T;y+=2.6*T)cx.fillRect(cxm-13,y,26,4);
+    cx.fillStyle='rgba(0,0,0,.5)';for(let y=26*T;y<37*T;y+=4.5*T){cx.beginPath();cx.ellipse(cxm+2,y,9,22,0,0,7);cx.fill()}ember(cxm-8,30*T,t,7);ember(cxm+6,33.5*T,t,9)}
+  // ---- Kappboden: Rollenkranz, Windbalken, schräge Flügelwelle, Kammrad mit Bremse, Bunkler ----
+  if(vis(TOP,FK)){
+    cx.fillStyle='#2a1c13';cx.fillRect(wx(TOP)-6,TOP+2,Wd-2*wx(TOP)+12,12);cx.fillStyle='#1a120c';for(let x=wx(TOP);x<Wd-wx(TOP);x+=22){circ(x,TOP+20,6)}cx.fillStyle='#3a2a1e';for(let x=wx(TOP);x<Wd-wx(TOP);x+=22)circ(x,TOP+20,3); // Rollenkranz
+    charWood(wx(TOP)+4,TOP+28,Wd-2*wx(TOP)-8,12,'#33241a',5,false);                                                 // Windbalken
+    cx.save();cx.translate(Wd-wx(TOP)+20,18.7*T);cx.rotate(Math.PI+.07);charWood(0,-12,Wd*.72,24,'#3c2a1b',9,false);cx.fillStyle='#1a120c';for(let k=1;k<5;k++)cx.fillRect(k*40,-13,5,26);cx.restore();   // Flügelwelle
+    gearFace(cxm-30,20.5*T,76,t*.35,t);
+    gearEdge(cxm,22.6*T,36,12,t*1.2,16,'#3c2a1b');                                                                // Bunkler
+    cx.strokeStyle='#22170f';cx.lineWidth=6;cx.beginPath();cx.moveTo(cxm+56,TOP+46);cx.lineTo(Wd-wx(FK)-10,FK-30);cx.stroke();                            // Bremsbalken
+    cx.strokeStyle='#3a3430';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(Wd-wx(FK)-14,FK-28);cx.lineTo(Wd-wx(FK)-14,FK-6);cx.stroke();
+    for(let k=0;k<5;k++)ember(cxm-110+k*55,TOP+16+(k%2)*12,t,k+20)}
   // Glutfunken steigen auf
   for(let i=0;i<26;i++){const k=(t*.06+i*.037)%1,x=cam.x+(i*97)%VW+Math.sin(t+i)*10,y=cam.y+VH-k*VH*1.3;cx.globalAlpha=Math.sin(k*Math.PI)*.8;cx.fillStyle='#ff9a4a';cx.fillRect(x,y,2,2)}cx.globalAlpha=1;
 }
@@ -1465,7 +1531,8 @@ function draw(now){
       const Cq=C,r=13;for(const sd of[-1,1]){if(tile(x+sd,y)!=='#'||solid(x+sd,y-1)&&tile(x+sd,y-1)!=='#')continue;const ex=sd<0?px:px+T,cy=py+T-r;
         cx.fillStyle=Cq.g1;cx.beginPath();cx.moveTo(ex,py+T+1);cx.lineTo(ex,cy);cx.arc(ex-sd*r,cy,r,sd<0?Math.PI:0,Math.PI/2,sd<0);cx.closePath();cx.fill();
         cx.strokeStyle=Cq.top;cx.lineWidth=5;cx.lineCap='round';cx.beginPath();cx.arc(ex-sd*r,cy,r-2,sd<0?Math.PI*.98:Math.PI*.02,Math.PI/2,sd<0);cx.stroke()}}
-    if(c==='#'){
+    if(c==='#'&&mode==='mill'){const wall=x===0||x===W-1,up=solid(x,y-1);charWood(px,py,T+.6,T+.6,wall?'#21160f':'#2e2016',x*13+y*7,wall);cx.fillStyle='rgba(0,0,0,.45)';if(wall)cx.fillRect(px+(x===0?T-3:0),py,3,T+.6);else cx.fillRect(px,py+15,T+.6,2);if(!up&&!wall){cx.fillStyle='#4a3424';cx.fillRect(px,py,T+.6,2.5);if((x*7+y)%5===0)ember(px+10,py+6,t,x)}}
+    else if(c==='#'){
       const up=solid(x,y-1)&&!(mode==='main'&&tile(x,y-1)==='W'&&x>=ROCKZ[0]&&x<=ROCKZ[1]),dn=y+1>=H||solid(x,y+1),lf=solid(x-1,y),rt=solid(x+1,y),R=16;
       const tl=!up&&!lf?R:0,tr=!up&&!rt?R:0,br=!dn&&!rt?R:0,bl=!dn&&!lf?R:0;
       const hs=((x*73856093)^(y*19349663))>>>0;
@@ -1503,6 +1570,7 @@ function draw(now){
           cx.fillStyle='rgba(60,40,10,.22)';cx.fillRect(bx,by+bh-4,bw,4);cx.restore();
           cx.strokeStyle='rgba(95,70,35,.6)';cx.lineWidth=1.1;cx.beginPath();for(const f of pair?[.24,.76]:[.5]){cx.moveTo(bx+bw*f,by+.5);cx.lineTo(bx+bw*f+.6,by+bh-.5)}cx.stroke();
           if(!up){cx.strokeStyle='rgba(225,195,110,.8)';cx.lineWidth=.8;cx.beginPath();for(let n=0;n<5;n++){const hx=bx+3+rn()*(bw-6);cx.moveTo(hx,by+1);cx.lineTo(hx+(rn()-.5)*5,by-2-rn()*3)}cx.stroke()}}}
+      else if(mode==='mill'){charWood(px+1,py+(up?1:0),T-2,T-(up?1:0),'#3a281b',x*31+y,true);cx.strokeStyle='#1a120c';cx.lineWidth=2.5;cx.strokeRect(px+2.5,py+(up?2.5:1),T-5,T-(up?4:2));cx.beginPath();cx.moveTo(px+4,py+(up?4:2));cx.lineTo(px+T-4,py+T-3);cx.stroke();ember(px+7,py+T-7,t,x+y)}
       else{ // Stein: zusammenhängender Fels mit Schichten, Rissen und Moos
         const r2=R+4,TL=!up&&!lf?r2:0,TR=!up&&!rt?r2:0,BR=!dn&&!rt?r2*.7:0,BL=!dn&&!lf?r2*.7:0;
         cx.fillStyle=C.blk;rr(px-(lf?.8:0),py-(up?.8:0),T+(lf?.8:0)+(rt?.8:0),T+(up?.8:0)+(dn?.8:0),TL,TR,BR,BL);
