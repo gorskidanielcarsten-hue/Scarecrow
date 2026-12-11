@@ -376,6 +376,22 @@ function sPath(pts,close=true){const P=pts.map(([x,y])=>[x*T,y*T]);cx.beginPath(
 // Felswand: Überhang mit natürlichem Felsvorsprung links, darunter der Höhlenmund
 const CLIFF=[[280.6,11.6],[276.9,11.6],[276.95,10.2],[276.85,9.3],[276.55,8.6],[275.9,8.3],[275.1,8.38],[274.2,8.25],[273.3,8.36],[272.4,8.22],[271.6,8.34],[271.1,8.42],
   [270.3,8.45],[269.5,8.34],[268.7,8.24],[268.1,8.16],[267.88,8.07],[268.0,7.97],[268.6,7.96],[269.4,7.97],[270.25,7.95],[270.5,7.6],[270.42,7.1],[270.6,6.6],[270.85,6.28],[271.3,6.03],[272.2,5.95],[274,5.98],[276,5.93],[278,5.96],[279.3,5.95],[279.75,5.6],[280.05,5.0],[280.6,4.95]];
+// Felsfuß: die Felswand läuft unregelmäßig in die Erde aus (über der Bodenebene gezeichnet)
+const FOOT=[[276.93,9.95],[276.75,10.35],[276.9,10.75],[277.25,11.05],[277.5,11.45],[278.1,11.6],[278.6,11.95],[279.2,11.75],[279.7,12.1],[280.3,11.8],[280.8,11.3],[281.25,10.9],[281.1,10.2],[281.5,9.6],[281.3,8.9],[281.65,8.2],[281.35,7.4],[281.55,6.7],[281.2,6.1],[280.75,5.8],[280.3,5.85],[279.6,6.4],[278.6,8.2],[277.6,9.4]];
+function cliffFoot(t){
+  cx.save();cx.fillStyle='#4d4943';sPath(FOOT);cx.fill();sPath(FOOT);cx.clip();
+  let gr=cx.createLinearGradient(0,6*T,0,11*T);gr.addColorStop(0,'rgba(255,244,222,.07)');gr.addColorStop(.5,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.35)');cx.fillStyle=gr;cx.fillRect(276*T,4.5*T,7*T,6.5*T);
+  cx.fillStyle='rgba(0,0,0,.35)';cx.fillRect(276*T,11*T,7*T,2*T);gr=cx.createLinearGradient(0,11*T,0,12.2*T);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.3)');cx.fillStyle=gr;cx.fillRect(276*T,11*T,7*T,1.3*T);
+  let sd=11;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  for(let k=0;k<12;k++){const x=276.8*T+r()*4.8*T,y=10.2*T+r()*1.8*T,w=14+r()*26,h=8+r()*14,sk=(r()-.5)*8;cx.fillStyle=r()<.5?'rgba(255,240,220,.05)':'rgba(0,0,0,.1)';cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+w,y+sk*.4);cx.lineTo(x+w+sk,y+h);cx.lineTo(x+sk*.3,y+h+2);cx.closePath();cx.fill()}
+  cx.strokeStyle='rgba(22,19,17,.45)';cx.lineWidth=1.1;for(let yy=10.4*T;yy<12*T;yy+=11){cx.beginPath();for(let x=276.7*T;x<281.8*T;x+=7){const y=yy+Math.sin(x*.045+yy)*1.6+Math.sin(x*.013)*3;x===276.7*T?cx.moveTo(x,y):cx.lineTo(x,y)}cx.stroke()}
+  // Erde greift in den Fels
+  cx.fillStyle=colP[279].g1;for(let k=0;k<14;k++){const i=Math.floor(r()*12)+2,[ax,ay]=FOOT[i];cx.beginPath();cx.ellipse(ax*T+(r()-.5)*10,ay*T+(r()-.5)*8,6+r()*8,4+r()*6,r()*3,0,7);cx.fill()}
+  cx.restore();
+  // abgebrochene Steine im Erdreich rund um den Fuß, nach außen kleiner und seltener
+  for(let k=0;k<22;k++){const i=1+Math.floor(r()*17),[ax,ay]=FOOT[i],[bx,by]=FOOT[i+1],u=r(),ex=(ax+(bx-ax)*u)*T,ey=(ay+(by-ay)*u)*T,nx=(by-ay),ny=-(bx-ax),nl=Math.hypot(nx,ny)||1,d=4+r()*r()*40,w=Math.max(2.2,9-d*.17)*(.6+r()*.5);
+    rockBlob(ex+nx/nl*d,ey+ny/nl*d,w,w*.68,'#4d4943',k*97+5,.12)}
+}
 function drawPile(t){
   cx.save();
   // Höhlenmund: Rückwand und Tiefe
@@ -1590,7 +1606,7 @@ function draw(now){
         cx.strokeStyle=Cq.top;cx.lineWidth=5;cx.lineCap='round';cx.beginPath();cx.arc(ex-sd*r,cy,r-2,sd<0?Math.PI*.98:Math.PI*.02,Math.PI/2,sd<0);cx.stroke()}}
     if(c==='#'&&mode==='mill'){const wall=x===0||x===W-1,up=solid(x,y-1);charWood(px,py,T+.6,T+.6,wall?'#21160f':'#2e2016',x*13+y*7,wall);cx.fillStyle='rgba(0,0,0,.45)';if(wall)cx.fillRect(px+(x===0?T-3:0),py,3,T+.6);else cx.fillRect(px,py+15,T+.6,2);if(!up&&!wall){cx.fillStyle='#4a3424';cx.fillRect(px,py,T+.6,2.5);if((x*7+y)%5===0)ember(px+10,py+6,t,x)}}
     else if(c==='#'){
-      const up=solid(x,y-1)&&!(mode==='main'&&tile(x,y-1)==='W'&&x>=ROCKZ[0]&&x<=ROCKZ[1]),dn=y+1>=H||solid(x,y+1),lf=solid(x-1,y),rt=solid(x+1,y),R=16;
+      const up=solid(x,y-1)&&!(mode==='main'&&(tile(x,y-1)==='W'&&x>=ROCKZ[0]&&x<=ROCKZ[1]||tile(x,y-1)==='B')),dn=y+1>=H||solid(x,y+1),lf=solid(x-1,y),rt=solid(x+1,y),R=16;
       const tl=!up&&!lf?R:0,tr=!up&&!rt?R:0,br=!dn&&!rt?R:0,bl=!dn&&!lf?R:0;
       const hs=((x*73856093)^(y*19349663))>>>0;
       if(!up){
@@ -1669,6 +1685,21 @@ function draw(now){
       if(on){glow(px+16,py+20,50,'#ffc56077');cx.fillStyle='#ffd98a'}else cx.fillStyle='#1c2628';cx.fillRect(px+13,py+17,6,8);
     }
   }
+  // Materialübergänge: Fels/Stein läuft in die Erde aus, Heu und Geröll am Fuß von Ballen und Steinen
+  if(mode==='main')for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){if(g[y][x]!=='#')continue;const C=colP[x],sc=Math.round(C.s),px=x*T,py=y*T;
+    const rk=(xx,yy)=>{const c=tile(xx,yy);if(c==='B'&&Math.round(colP[Math.max(0,Math.min(W-1,xx))].s)>1)return colP[Math.max(0,Math.min(W-1,xx))].blk;return null};
+    let hs=((x*2654435761)^(y*40503))>>>0;const rn=()=>(hs=(hs*1103515245+12345)>>>0)/4294967296;
+    for(const sd of[-1,1]){const col=rk(x+sd,y);if(!col)continue;const ex=sd<0?px:px+T;
+      cx.fillStyle=C.g1;for(let k=0;k<3;k++){cx.beginPath();cx.ellipse(ex+sd*(2+rn()*4),py+5+k*10+rn()*5,3+rn()*3,4+rn()*3,0,0,7);cx.fill()}
+      for(let k=0;k<6;k++){const d=rn()*rn()*26,w=Math.max(2,8-d*.25)*(.6+rn()*.5);rockBlob(ex-sd*(d+w*.4),py+3+rn()*(T-6),w,w*.7,col,hs+k,.1)}}
+    const ca=rk(x,y-1);
+    if(ca){const tb=tile(x,y-1)==='B';
+      for(let k=0;k<6;k++){const d=rn()*rn()*22,w=Math.max(2,8-d*.28)*(.6+rn()*.5);rockBlob(px+2+rn()*(T-4),py+(tb?6:2)+d,w,w*.7,ca,hs+9+k,.1)}
+      if(tb)for(const sd of[-1,1]){if(tile(x+sd,y-1)==='B'||solid(x+sd,y-1))continue;const ex=sd<0?px:px+T;for(let k=0;k<3;k++){const w=3+rn()*4;rockBlob(ex+sd*(3+k*6+rn()*3),py+2-w*.3,w,w*.65,ca,hs+20+k,.14)}}}
+    else if(tile(x,y-1)==='B'&&sc<=1){ // loses Heu am Fuß der Ballen
+      cx.lineWidth=1;cx.lineCap='round';for(let k=0;k<9;k++){const hx=px-6+rn()*(T+12);if(solid(Math.floor(hx/T),y-1)&&tile(Math.floor(hx/T),y-1)!=='B')continue;const l=4+rn()*7,a=(rn()-.5)*.8;cx.strokeStyle=k%3?'rgba(225,190,105,.9)':'rgba(170,125,50,.8)';cx.beginPath();cx.moveTo(hx,py+1+rn()*2);cx.lineTo(hx+Math.cos(a)*l,py+1+Math.sin(a)*l-1);cx.stroke()}}
+  }
+  if(mode==='main'&&PILE.x1+80>cam.x&&PILE.x0-80<cam.x+VWz)cliffFoot(t);
   // Gruben: unten dunkel auslaufen lassen statt harter Kante
   if(mode==='cave')roomFg(t);
   if(mode==='mill')millFg(t);
