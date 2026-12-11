@@ -213,10 +213,9 @@ function buildRoom(){
   fill(0,RW-1,0,3);fill(0,RW-1,12,13);fill(0,0,0,13);fill(RW-1,RW-1,0,13);
   fill(6,7,10,11,'B');fill(10,11,8,11,'B');fill(1,3,6,6,'B');fill(19,20,6,6,'B');
   fill(15,19,10,11,'X');fill(16,18,9,9,'X');
-  rg[3][17]=rg[3][18]='.';rg[2][17]='.'; // Nische in der Decke über dem Bären
   for(const [x,y] of[[4,10],[2,5],[3,5],[13,8],[14,7],[19,5],[20,4],[8,6]])rg[y][x]='o';
   const ap=(x,row)=>({x:x*T,y:(row+1)*T-5,hang:false,got:false,ph:Math.random()*6});
-  return{g:rg,W:RW,H:14,exitRow:11,enemies:[],apples:[ap(7,9),ap(11,7),ap(17.5,8)],gold:{x:18*T+4,y:4*T+2,got:false,gt:0}};
+  return{g:rg,W:RW,H:14,exitRow:11,enemies:[],apples:[ap(7,9),ap(11,7),ap(17.5,8)],gold:{x:20*T,y:6*T-9,got:false,gt:0}};
 }
 const AF=16; // Arena-Boden (Zeile) in der Mühle
 function buildMill(){
@@ -1112,18 +1111,18 @@ function win(){
   let rec='';
   if(!best||time<best){best=time;rec='Neue Bestzeit!';try{localStorage.setItem('scarecrow-best',time)}catch(e){}}
   // Wertung: Glühwürmchen, Äpfel, Tempo, Neustarts
-  const pF=seeds*10,pA=applesGot*50,pT=Math.max(0,Math.round((300-time)*10)),pD=-deaths*100,pBW=bearWoke?150:0,pBC=bearCalm?250:0,pBO=-bearOut*150,allL=lit.size>=litTotal,pL=allL?300:0,tot=Math.max(0,pF+pA+pT+pD+pBW+pBC+pBO+pL);
+  const pF=seeds*10,pA=applesGot*50,pT=Math.max(0,Math.round((300-time)*10)),pD=-deaths*100,pBW=bearWoke?150:0,pBC=bearCalm?250:0,pBO=-bearOut*150,allL=lit.size>=litTotal,pL=allL?300:0,pG=p.mx>2?200:0,tot=Math.max(0,pF+pA+pT+pD+pBW+pBC+pBO+pL+pG);
   let nS=0;document.getElementById('ovRec').innerHTML='';for(let i=0;i<5;i++)if(tot>=TH[i])nS=i+1;
   let hi=0;try{hi=+localStorage.getItem('scarecrow-score')||0}catch(e){}const newHi=tot>hi;if(newHi)try{localStorage.setItem('scarecrow-score',tot)}catch(e){}
   let hint='';if(nS<5){const need=TH[nS]-tot,fl=Math.ceil(need/10),sec=Math.ceil(need/10),ap=Math.ceil(need/50),opt=[];
-    if(seedsTotal-seeds>=fl)opt.push(`${fl} Glühwürmchen mehr`);if(applesTotal-applesGot>=ap)opt.push(`${ap} Äpfel mehr`);if(time-sec>95)opt.push(`${sec} s schneller`);if(deaths>0&&deaths*100>=need)opt.push('ohne Neustart');if(!allL&&300>=need)opt.push('alle Laternen entzünden');if(!bearCalm&&250>=need)opt.push(bearWoke?'den Bären wieder einschlafen lassen':'den Bären wecken und wieder einschlafen lassen');if(bearOut&&bearOut*150>=need)opt.push('nicht vom Bären vertrieben werden');
+    if(seedsTotal-seeds>=fl)opt.push(`${fl} Glühwürmchen mehr`);if(applesTotal-applesGot>=ap)opt.push(`${ap} Äpfel mehr`);if(time-sec>95)opt.push(`${sec} s schneller`);if(deaths>0&&deaths*100>=need)opt.push('ohne Neustart');if(!allL&&300>=need)opt.push('alle Laternen entzünden');if(!bearCalm&&250>=need)opt.push(bearWoke?'den Bären wieder einschlafen lassen':'den Bären wecken und wieder einschlafen lassen');if(bearOut&&bearOut*150>=need)opt.push('nicht vom Bären vertrieben werden');if(!pG&&200>=need)opt.push('den goldenen Apfel finden');
     hint=`Noch <b>${need}</b> Punkte bis ${'★'.repeat(nS+1)} „${RK[nS]}“${opt.length?' – z. B. '+opt.join(' oder '):''}.`}
   else hint='Die höchste Wertung! Schaffst du noch mehr Punkte?';
   ovT.textContent='Der Rabenkönig ist besiegt';
   ovP.innerHTML=`<span class="intro">Du hast seine Krone an dich genommen, und seine Raben müssen nie wieder für ihn rauben.</span>
     <div class="stars" id="stars">${'<span>★</span>'.repeat(5)}</div><div class="rank" id="rank">&nbsp;</div>
     <table class="sc"><tr><td>Glühwürmchen ${seeds} / ${seedsTotal}</td><td>${pF}</td></tr><tr><td>Äpfel ${applesGot} / ${applesTotal}</td><td>${pA}</td></tr>
-    <tr><td>Tempo ${time.toFixed(1)} s</td><td>${pT}</td></tr>${deaths?`<tr><td>Neustarts an Laternen ${deaths}</td><td>${pD}</td></tr>`:''}<tr><td>Laternen ${Math.min(lit.size,litTotal)} / ${litTotal}${allL?' – alle!':''}</td><td>${pL}</td></tr>${bearWoke?`<tr><td>Bär geweckt</td><td>+${pBW}</td></tr>`:''}${bearCalm?`<tr><td>Bär wieder eingeschlafen</td><td>+${pBC}</td></tr>`:''}${bearOut?`<tr><td>Vom Bären vertrieben ${bearOut>1?bearOut+'×':''}</td><td>${pBO}</td></tr>`:''}
+    <tr><td>Tempo ${time.toFixed(1)} s</td><td>${pT}</td></tr>${deaths?`<tr><td>Neustarts an Laternen ${deaths}</td><td>${pD}</td></tr>`:''}<tr><td>Laternen ${Math.min(lit.size,litTotal)} / ${litTotal}${allL?' – alle!':''}</td><td>${pL}</td></tr>${pG?`<tr><td>Goldener Apfel</td><td>+${pG}</td></tr>`:''}${bearWoke?`<tr><td>Bär geweckt</td><td>+${pBW}</td></tr>`:''}${bearCalm?`<tr><td>Bär wieder eingeschlafen</td><td>+${pBC}</td></tr>`:''}${bearOut?`<tr><td>Vom Bären vertrieben ${bearOut>1?bearOut+'×':''}</td><td>${pBO}</td></tr>`:''}
     <tr class="tot"><td>Punkte</td><td id="tot">0</td></tr></table>
     <div class="hint">${newHi?'<span class="rec">Neuer Rekord!</span> ':hi?`Rekord: ${hi} · `:''}${rec?'<span class="rec">'+rec+'</span> ':'Bestzeit: '+best.toFixed(1)+' s'}<br>${hint}</div>`;
   go.textContent='Nochmal spielen – schaffst du mehr?';ov.classList.remove('hide');
@@ -1919,7 +1918,7 @@ function draw(now){
   cx.font='700 15px Nunito,sans-serif';cx.textBaseline='top';cx.shadowColor='#000a';cx.shadowBlur=4;
   glow(22,20,10,'#efff9a99');cx.fillStyle='#f0ff96';circ(22,20,4);cx.fillStyle='#fff';cx.fillText(`${seeds} / ${seedsTotal}`,34,12);if(!lootSpr('apple',112,19,14)){cx.fillStyle='#d8392c';circ(112,20,5.5);cx.fillStyle='#5aa04a';cx.fillRect(112,12,4,2)}cx.fillStyle='#fff';cx.fillText(`${applesGot} / ${applesTotal}`,123,12);
   for(let i=0;i<p.mx;i++){const hx=24+i*22,hy=46,full=i<p.hp;
-    if(rvnOK){cx.save();if(!full){cx.globalAlpha=.3}lootSpr(i>=2?'gold':'apple',hx,hy-1,17);cx.restore();continue}
+    if(rvnOK){cx.save();if(!full){cx.globalAlpha=.3}lootSpr('apple',hx,hy-1,17);cx.restore();continue}
     if(full){cx.fillStyle='#d8392c';circ(hx-2.6,hy,6.2);circ(hx+2.6,hy,6.2);cx.fillStyle='#f06a50';circ(hx-3.5,hy-2,2.2)}
     else{cx.fillStyle='rgba(0,0,0,.4)';circ(hx-2.6,hy,6.2);circ(hx+2.6,hy,6.2);cx.strokeStyle='rgba(216,57,44,.7)';cx.lineWidth=1.5;cx.beginPath();cx.arc(hx-2.6,hy,6.2,.8,5.5);cx.arc(hx+2.6,hy,6.2,-2.4,2.4);cx.stroke()}
     cx.fillStyle='#5aa04a';cx.beginPath();cx.ellipse(hx+2.5,hy-7.5,3.6,1.6,-.5,0,7);cx.fill();cx.fillStyle='#4a3020';cx.fillRect(hx-.6,hy-9,1.4,4)}
