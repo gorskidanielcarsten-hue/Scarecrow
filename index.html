@@ -195,7 +195,7 @@ const keys={};let st='menu',p,cam={x:0,y:0},parts=[],seeds,deaths,time,check,toa
 let stickAx=0,fx=[],ravens=[],rvT=0,lastCam=0;
 try{best=+localStorage.getItem('scarecrow-best')||null}catch(e){}
 function reset(){
-  mode='main';W=420;H=14;bossReset();trans=0;saved=null;roomSeen=false;shake=0;Object.assign(B,{st:'sleep',x:17.5*T,tm:0,hits:0,eye:0,thrown:false});
+  mode='main';W=420;H=14;bossReset();trans=0;saved=null;roomSeen=false;shake=0;Object.assign(B,{st:'sleep',x:BHX*T,tm:0,hits:0,eye:0,thrown:false});
   build();corpses=[];seeds=0;deaths=0;time=0;bearWoke=false;bearCalm=false;bearOut=0;lit=new Set();check={...start};parts=[];ravens=[];scene=0;farmShown=false;kingShown=false;
   p={x:CROSS.x-9,y:11*T-41-30,intro:1.3,hp:2,mx:2,w:18,h:30,run:0,vx:0,vy:0,ground:false,wall:0,face:1,coyote:0,buf:0,lock:0,dbl:false,used:false,cut:false,sx:1,sy:1,inv:0,dead:false};
   cam.x=0;cam.y=H*T-VH;lastCam=0;
@@ -208,14 +208,14 @@ const RP=Object.assign(pal(3),{g1:'#3b3936',g2:'#3b3936',top:'#4d5a36',topL:'#7c
 const MP=Object.assign(pal(5),{g1:'#2a211c',g2:'#2a211c',top:'#3a2e26',topL:'#5a4a3c',blk:'#4a3a2c',s:5});
 function mkRaven(x,row){return{x:x*T+5,y:(row+1)*T-20,w:22,h:20,vx:0,vy:0,alive:true,sq:0,st:'forage',face:-1,pk:0,tm:Math.random()*2,hop:0,home:x*7.3,ground:false}}
 function buildRoom(){
-  const RW=22,rg=[...Array(14)].map(()=>Array(RW).fill('.'));
+  const RW=27,rg=[...Array(14)].map(()=>Array(RW).fill('.'));
   const fill=(x0,x1,y0,y1,c='#')=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)rg[y][x]=c};
   fill(0,RW-1,0,3);fill(0,RW-1,12,13);fill(0,0,0,13);fill(RW-1,RW-1,0,13);
-  fill(6,7,10,11,'B');fill(10,11,8,11,'B');fill(1,3,6,6,'B');fill(19,20,6,6,'B');
-  fill(15,19,10,11,'X');
-  for(const [x,y] of[[4,10],[2,5],[3,5],[13,8],[14,7],[19,5],[20,4],[8,6]])rg[y][x]='o';
+  fill(6,7,10,11,'B');fill(10,11,8,11,'B');fill(1,3,6,6,'B');fill(24,25,6,6,'B');
+  fill(20,24,10,11,'X');
+  for(const [x,y] of[[4,10],[2,5],[3,5],[13,8],[14,7],[16,9],[18,8],[24,5],[25,4],[8,6]])rg[y][x]='o';
   const ap=(x,row)=>({x:x*T,y:(row+1)*T-5,hang:false,got:false,ph:Math.random()*6});
-  return{g:rg,W:RW,H:14,exitRow:11,enemies:[],apples:[ap(7,9),ap(11,7),ap(17.5,9)],gold:{x:20*T,y:6*T-9,got:false,gt:0}};
+  return{g:rg,W:RW,H:14,exitRow:11,enemies:[],apples:[ap(7,9),ap(11,7),ap(22.5,9)],gold:{x:25*T,y:6*T-9,got:false,gt:0}};
 }
 const AF=16; // Arena-Boden (Zeile) in der Mühle
 function buildMill(){
@@ -305,22 +305,23 @@ function millFg(t){
   if(K.crown){const c=K.crown;let cy=c.y,sc=1.6;sc=3.2;if(c.got){const k=Math.min(1,c.gt*2);cy=p.y-4-k*10;c.x=p.x+p.w/2;sc=3.2-k*1.4}else if(c.rest){cy=c.y-3+Math.sin(t*3)*2;glow(c.x,c.y-16,56+8*Math.sin(t*4),'#ffd24a55')}
     if(kgOK){if(!(c.got&&sprOK))crownSpr(c.x,cy,sc/3.2*1.25,c.r,0,c.rest?70:40)}else if(!(c.got&&sprOK)){cx.save();cx.translate(c.x,cy);cx.rotate(c.r);drawCrown(0,0,sc);cx.restore()}}
 }
-const B={st:'sleep',x:17.5*T,tm:0,hits:0,eye:0,thrown:false};let shake=0;
-function setX(on){const c=on?'X':'.';for(let x=15;x<=19;x++)for(let y=10;y<=11;y++)room.g[y][x]=c;}
-function bearReset(){Object.assign(B,{st:'sleep',x:17.5*T,tm:0,hits:0,eye:0});if(room)setX(true)}
+const BHX=22.5; // Schlafplatz des Bären (Kachel)
+const B={st:'sleep',x:BHX*T,tm:0,hits:0,eye:0,thrown:false};let shake=0;
+function setX(on){const c=on?'X':'.';for(let x=20;x<=24;x++)for(let y=10;y<=11;y++)room.g[y][x]=c;}
+function bearReset(){Object.assign(B,{st:'sleep',x:BHX*T,tm:0,hits:0,eye:0});if(room)setX(true)}
 function bearLand(){
   B.hits++;bearTw=.5;
   if(B.hits===1)sfx(85,.35,'sine',65,.09);
   else if(B.hits===2){sfx(70,.6,'sawtooth',50,.07);B.eye=1.4;say('Vorsicht! Der Bär wird unruhig …')}
   else{B.st='wake';B.tm=0;setX(false);shake=1;sfx(130,.9,'sawtooth',55,.12);sfx(95,1.1,'square',45,.06);say('Der Bär ist aufgewacht!');bearWoke=true;
     p.vy=-520;p.vx=-300;p.lock=.45;p.ground=false;
-    for(const a of room.apples)if(!a.got&&a.x>15*T&&a.x<20*T&&a.y<11*T)a.y=12*T-5}
+    for(const a of room.apples)if(!a.got&&a.x>20*T&&a.x<25*T&&a.y<11*T)a.y=12*T-5}
 }
 function updateBear(){
   B.eye=Math.max(0,B.eye-dt);
   if(B.st==='wake'){B.tm+=dt;if(B.tm>1.3){B.st='chase';B.tm=0;sfx(110,.5,'sawtooth',70,.07)}}
-  else if(B.st==='chase'){B.tm+=dt;const bmn=brOK?12*T+BRE:13.8*T;B.x=Math.max(bmn,B.x-130*dt);B.stop=B.x<=bmn;if((!brOK&&B.x<=bmn)||B.tm>(brOK?1.9:4)){B.st='back';B.tm=0}}
-  else if(B.st==='back'){B.x+=80*dt;if(B.x>=17.5*T){B.x=17.5*T;B.st='settle';B.tm=0;say('Der Bär gähnt …')}}
+  else if(B.st==='chase'){B.tm+=dt;const bmn=brOK?12*T+BRE:13.8*T;B.x=Math.max(bmn,B.x-130*dt);B.stop=B.x<=bmn;if((!brOK&&B.x<=bmn)||B.tm>(brOK?3.4:4)){B.st='back';B.tm=0}}
+  else if(B.st==='back'){B.x+=80*dt;if(B.x>=BHX*T){B.x=BHX*T;B.st='settle';B.tm=0;say('Der Bär gähnt …')}}
   else if(B.st==='settle'){B.tm+=dt;if(B.tm>1.4){bearReset();bearCalm=true;say('Der Bär schläft wieder ein.')}}
   if(B.st==='chase'&&!p.dead&&trans===0){
     const px_=p.x+p.w/2,py_=p.y+p.h;
@@ -387,7 +388,7 @@ function roomFg(t){
   glow(dx+T,dy+T,70,'#9fd6c033');
   // Bär
   if(B.st!=='sleep'){awakeBear(t);return}
-  const bx=17.5*T,by=12*T,br=1+.035*Math.sin(t*1.3);bearTw=Math.max(0,bearTw-1/60);
+  const bx=BHX*T,by=12*T,br=1+.035*Math.sin(t*1.3);bearTw=Math.max(0,bearTw-1/60);
   if(brOK){if(B.eye>0)bSpr('bsleep',3,bx-12,by+2,-1);else if(bearTw>0)bSpr('bsleep',2,bx-12,by+2,-1);else{bSpr('bsleep',0,bx-12,by+2,-1);bSpr('bsleep',1,bx-12,by+2,-1,.5-.5*Math.sin(t*1.3))}}else{
   cx.save();cx.translate(bx,by);
   cx.fillStyle='#4a2f1f';cx.save();cx.scale(1,br);cx.beginPath();cx.ellipse(0,-50,96,52,0,Math.PI,0);cx.lineTo(96,0);cx.lineTo(-96,0);cx.fill();cx.restore();
