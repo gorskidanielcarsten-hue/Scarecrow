@@ -555,6 +555,19 @@ function surfPass(x0,x1,y0,y1,t){
 }
 function surfMix(x){const s=colP[x].s,i=Math.min(5,Math.floor(s)),f=s-i,o=[[SURF[i],1]];if(f>.02&&i<5)o.push([SURF[i+1],f]);
   const wx=x*T+16,w=wx<PATHX[0]||wx>PATHX[3]?0:wx<PATHX[1]?(wx-PATHX[0])/(PATHX[1]-PATHX[0]):wx>PATHX[2]?(PATHX[3]-wx)/(PATHX[3]-PATHX[2]):1;if(w>0)o.push(['path',w]);return o}
+// ---------- Hof: Hofplatz, gemalte Hügel, gepflügtes Feld, Pferde ----------
+const HF=new Image(),HFM={"mid":[0,0,1718,184],"far":[0,188,1718,117],"hb0":[1722,188,126,116],"hb3":[1852,188,142,116],"hw0":[0,309,153,116],"hw6":[157,309,128,116],"hw1":[289,309,150,112],"hw2":[443,309,147,107],"hw5":[594,309,148,107],"hw4":[746,309,147,105],"hw3":[897,309,149,104],"hw7":[1050,309,138,97],"plow":[0,429,1080,92],"hb1":[1084,429,128,91],"hw8":[1216,429,135,87],"hb2":[1355,429,122,83],"yardM":[1481,429,451,72],"yardL":[1936,429,76,72],"yardR":[0,525,74,72]},HFI={"yard":{"top":39,"bot":197,"h":240,"K":0.3,"Mw":447},"far":{"Mw":1714,"h":117},"mid":{"Mw":1714,"h":184},"hb0":{"ax":49.9},"hb1":{"ax":50.1},"hb2":{"ax":63.0},"hb3":{"ax":68.9},"hw0":{"ax":78.7},"hw1":{"ax":79.2},"hw2":{"ax":78.5},"hw3":{"ax":78.9},"hw4":{"ax":77.6},"hw5":{"ax":78.2},"hw6":{"ax":53.4},"hw7":{"ax":55.6},"hw8":{"ax":71.9}};let hfOK=false;HF.onload=()=>{hfOK=true};HF.src='sprites/hof.webp';
+function hfDraw(n,x,y,w,h){const f=HFM[n];cx.drawImage(HF,f[0],f[1],f[2],f[3],x,y,w,h)}
+// gemaltes Panorama, nahtlos wiederholt; tint: Zonenfarbe, Stärke
+function panoStrip(n,off,bot,sc,col,mix,al,botCol){const f=HFM[n],Pw=HFI[n].Mw*sc,h=f[3]*sc,y=bot-h;if(al<=.01)return;
+  const src=mix>.02?tinted(HF,f,col,Math.round(mix*20)/20):null;cx.globalAlpha=al;
+  for(let sx=-(((off%Pw)+Pw)%Pw);sx<VW;sx+=Pw-.5){if(src)cx.drawImage(src,0,0,f[2],f[3],sx,y,f[2]*sc,h);else cx.drawImage(HF,f[0],f[1],f[2],f[3],sx,y,f[2]*sc,h)}
+  const [r,g,b]=qCol(col),m=Math.round(mix*20)/20;cx.fillStyle=`rgb(${botCol.map((v,i)=>Math.round(v*(1-m)+[r,g,b][i]*m)).join(',')})`;cx.fillRect(0,bot-.5,VW,VH-bot+1);cx.globalAlpha=1}
+function hofYard(b){const Y=HFI.yard,yb=b-FARM.yard,ws=22/(Y.bot-Y.top)/Y.K,top=yb-3-Y.top*Y.K*ws,M=HFM.yardM,h=M[3]*ws,Pw=Y.Mw*ws;
+  const x0=FARM.silo-56,x1=FARM.house+FARM.hw+86;cx.save();cx.beginPath();cx.rect(x0,top-20,x1-x0,h+40);cx.clip();
+  for(let x=x0-((x0%Pw)+Pw)%Pw;x<x1;x+=Pw-.5)cx.drawImage(HF,M[0],M[1],M[2]-4,M[3],x,top,(M[2]-4)*ws,h);cx.restore();
+  const L=HFM.yardL,R=HFM.yardR;cx.drawImage(HF,L[0],L[1],L[2],L[3],x0-L[2]*ws*.45,top,L[2]*ws,h);cx.drawImage(HF,R[0],R[1],R[2],R[3],x1-R[2]*ws*.55,top,R[2]*ws,h)}
+function horseSpr(n,x,b,dir){const f=HFM[n],s=.5,ax=HFI[n].ax;cx.save();cx.translate(x,b);cx.scale(dir,1);cx.drawImage(HF,f[0],f[1],f[2],f[3],-ax*s,-f[3]*s,f[2]*s,f[3]*s);cx.restore()}
 const CROSS_UP=42;
 const HAYB={hay0:[6,331,6,300],hay1:[7,585,6,298],hay2:[7,338,53,347],hay3:[7,600,6,295]};
 function hayBale(bx,by,bw,bh,pair,up,x,y){const n=pair?((x+y)%2?'hay1':'hay3'):(up?'hay0':((x*3+y)%2?'hay2':'hay0')),[x0,x1,y0,y1]=HAYB[n],sx=(bw+3)/(x1-x0),sy=(bh+2)/(y1-y0);
@@ -714,8 +727,10 @@ function drawPaddock(b,t){
   const {x0,x1}=PAD,mid=(x0+x1)/2,range=(x1-x0)/2-70,hx=mid+40+Math.sin(t*.18)*range,hd=Math.cos(t*.18)>=0?1:-1;
   cx.strokeStyle=faOK?'#6a4a2e':'#7a5636';cx.lineCap='round';cx.lineWidth=faOK?3:4;cx.beginPath();cx.moveTo(x0,b-30);cx.lineTo(x1,b-30);cx.moveTo(x0,b-16);cx.lineTo(x1,b-16);cx.stroke();
   const gzA=Math.min(1,Math.max(0,.5+Math.sin(t*.32)*1.6)),mv=Math.abs(Math.cos(t*.18))>.12;
-  horse(x0+80,b-4,t,{col:'#8a5a36',dark:'#6a4329',mane:'#2e1c10',ph:0,dir:1,lp:0,moving:false,gz:gzA});
-  horse(hx,b-4,t,{col:'#e9e2d4',dark:'#c4bbab',mane:'#a39a8c',ph:2,dir:hd,lp:hx*.12,moving:mv,gz:mv?.12:Math.min(1,Math.max(0,.5+Math.sin(t*.5+2)*1.6))});
+  if(hfOK){const bn=gzA<.3?(Math.sin(t*.7)>.8?'hb3':'hb0'):gzA<.75?'hb1':'hb2';cx.fillStyle='rgba(40,30,15,.2)';cx.beginPath();cx.ellipse(x0+80,b-3,24,3,0,0,7);cx.ellipse(hx,b-3,24,3,0,0,7);cx.fill();horseSpr(bn,x0+80,b-2,1);
+    const gz2=mv?0:Math.min(1,Math.max(0,.5+Math.sin(t*.5+2)*1.6)),wn=mv?'hw'+(Math.floor(((hx*.12/(Math.PI*2))%1+1)%1*6)):gz2<.3?'hw6':gz2<.75?'hw7':'hw8';horseSpr(wn,hx,b-2,hd)}
+  else{horse(x0+80,b-4,t,{col:'#8a5a36',dark:'#6a4329',mane:'#2e1c10',ph:0,dir:1,lp:0,moving:false,gz:gzA});
+  horse(hx,b-4,t,{col:'#e9e2d4',dark:'#c4bbab',mane:'#a39a8c',ph:2,dir:hd,lp:hx*.12,moving:mv,gz:mv?.12:Math.min(1,Math.max(0,.5+Math.sin(t*.5+2)*1.6))})}
   if(faOK){for(let x=x0;x<x1-4;x+=60)fSpr('paddock',x-12,b+2-FAM.paddock[3]/FAD);return}
   cx.strokeStyle='#8a6440';cx.lineWidth=4;cx.beginPath();cx.moveTo(x0,b-26);cx.lineTo(x1,b-26);cx.moveTo(x0,b-10);cx.lineTo(x1,b-10);cx.stroke();
   cx.fillStyle='#6b4a2f';for(let x=x0;x<=x1+1;x+=52)rr(x-4,b-42,8,44,3,3,0,0);
@@ -733,9 +748,10 @@ function farField(yg,off,t){
   const x0=560-off,x1=x0+24*T;
   if(x1<-50||x0>VW+50)return;
   const Y=u=>yg-14-52*Math.pow(Math.sin(Math.PI*Math.max(0,Math.min(1,u))),.7);
-  cx.fillStyle='#9c6e3c';cx.beginPath();cx.moveTo(x0,yg);for(let u=0;u<=1.001;u+=.02)cx.lineTo(x0+(x1-x0)*u,Y(u));cx.lineTo(x1,yg);cx.fill();
+  if(hfOK){cx.save();cx.beginPath();cx.moveTo(x0,yg+2);for(let u=0;u<=1.001;u+=.02)cx.lineTo(x0+(x1-x0)*u,Y(u));cx.lineTo(x1,yg+2);cx.clip();hfDraw('plow',x0,yg-70,x1-x0,74);cx.restore()}
+  else{cx.fillStyle='#9c6e3c';cx.beginPath();cx.moveTo(x0,yg);for(let u=0;u<=1.001;u+=.02)cx.lineTo(x0+(x1-x0)*u,Y(u));cx.lineTo(x1,yg);cx.fill();}
   cx.fillStyle='#7fa050';cx.beginPath();for(let u=0;u<=1.001;u+=.02)cx.lineTo(x0+(x1-x0)*u,Y(u)-2);for(let u=1;u>=-.001;u-=.02)cx.lineTo(x0+(x1-x0)*u,Y(u)+2);cx.fill();
-  cx.strokeStyle='#7e5428';cx.lineWidth=1.3;cx.beginPath();for(let r=1;r<7;r++){for(let u=.04;u<=.96;u+=.02){const xx=x0+(x1-x0)*u,yy=Y(u)+r*6.5;if(yy>yg-2)continue;u<.05?cx.moveTo(xx,yy):cx.lineTo(xx,yy)}}cx.stroke();
+  if(!hfOK){cx.strokeStyle='#7e5428';cx.lineWidth=1.3;cx.beginPath();for(let r=1;r<7;r++){for(let u=.04;u<=.96;u+=.02){const xx=x0+(x1-x0)*u,yy=Y(u)+r*6.5;if(yy>yg-2)continue;u<.05?cx.moveTo(xx,yy):cx.lineTo(xx,yy)}}cx.stroke()}
   // Bauer läuft auf der Kuppe hin und her und sät
   const ph=(t*.05)%2,uu=ph<1?ph:2-ph,dir=ph<1?1:-1,u=.18+uu*.64,fx=x0+(x1-x0)*u,fy=Y(u)+1,st=t*5.5;
   cx.save();cx.translate(fx,fy);cx.scale(dir*.5,.5);
@@ -897,7 +913,7 @@ function drawFarm(b,t){
   // warmes Hoflicht
   glow(FARM.house+FARM.hw/2,yb-80,260,'#ffcf8022');
   // Hofplatz (festgetretene Erde) hinter dem Gras
-  cx.fillStyle='#c9a46a';cx.beginPath();cx.moveTo(FARM.silo-60,b+2);cx.quadraticCurveTo(FARM.silo-40,yb-4,FARM.silo,yb);cx.lineTo(FARM.house+FARM.hw+30,yb);cx.quadraticCurveTo(FARM.house+FARM.hw+70,yb+2,FARM.house+FARM.hw+90,b+2);cx.fill();
+  if(hfOK)hofYard(b);else{cx.fillStyle='#c9a46a';cx.beginPath();cx.moveTo(FARM.silo-60,b+2);cx.quadraticCurveTo(FARM.silo-40,yb-4,FARM.silo,yb);cx.lineTo(FARM.house+FARM.hw+30,yb);cx.quadraticCurveTo(FARM.house+FARM.hw+70,yb+2,FARM.house+FARM.hw+90,b+2);cx.fill()}
   if(faOK){drawFarmSpr(b,t);return}
   drawSilo(b,t);
   const door=drawFarmhouse(b,t);
@@ -1997,16 +2013,19 @@ function draw(now){
   if(P.glow>0){const fl=.85+.15*Math.sin(t*7)*Math.sin(t*3.1);const g2=cx.createLinearGradient(0,VH,0,VH*.2);g2.addColorStop(0,`rgba(255,110,30,${.55*P.glow*fl})`);g2.addColorStop(1,'rgba(255,110,30,0)');cx.fillStyle=g2;cx.fillRect(0,0,VW,VH)}
   drawClouds(P,t);
   // ===== Ebene 2: Landschaft (Hügel und Wälder, Parallaxe) =====
-  const fb=256+(88-cam.y)*.15;cx.fillStyle=P.far;cx.beginPath();cx.moveTo(0,VH);
+  const fb=256+(88-cam.y)*.15,pa=hfOK?Math.max(0,Math.min(1,(2-P.s)/.6)):0;
+  if(pa<1){cx.globalAlpha=1-pa;cx.fillStyle=P.far;cx.beginPath();cx.moveTo(0,VH);
   for(let sx=0;sx<=VW;sx+=4){const lx=sx+cam.x*.15;let y=fb-40-24*Math.sin(lx*.006)-14*Math.sin(lx*.017+1);if(P.jag>0)y-=P.jag*(Math.sin(lx*.055)**2*22+Math.sin(lx*.019+2)**2*14);cx.lineTo(sx,y)}
-  cx.lineTo(VW,VH);cx.fill();
+  cx.lineTo(VW,VH);cx.fill();cx.globalAlpha=1}
+  if(pa>0)panoStrip('far',cam.x*.15,fb-8,.5,P.far,Math.min(.6,.08+P.s*.3),pa,[114,160,122]);
   if(P.jag>.05&&bgtOK){const zs=Math.round(colP[Math.min(W-1,Math.max(0,Math.floor((cam.x+VWz/2)/T)))].s),st=22,o0=(cam.x*.15)%st;
     for(let sx=-o0-st;sx<=VW+st;sx+=st){const lx=sx+cam.x*.15,i=Math.floor(lx/st+.5),hs=((i*2654435761)>>>0)%1000/1000;let y=fb-40-24*Math.sin(lx*.006)-14*Math.sin(lx*.017+1)-P.jag*(Math.sin(lx*.055)**2*22+Math.sin(lx*.019+2)**2*14)*.55;
       const n=zs>=5?'d0':hs<.5?'f0':'f1';bgTree(n,sx+(hs-.5)*8,y+6,(zs>=5?34:30+hs*22)*P.jag,P.far,1)}}
   for(const L of LAY){const b=L.base+(88-cam.y)*L.f,off=cam.x*L.f,und=lx=>5*Math.sin(lx*.009+L.f*7)+3.5*Math.sin(lx*.023+L.f*3);
+    const pm=L.key==='mid'?pa:0;if(pm>0)panoStrip('mid',off,b+12,.5,P.mid,Math.min(.6,.05+P.s*.3),pm,[95,126,23]);
     for(const e of L.els){const x=e.lx-off;if(x>-140&&x<VW+60)el(e,x,b+und(e.lx),L.z,t)}
     // durchgehender Hügelboden, auf dem Bäume und Felder stehen
-    cx.fillStyle=P[L.key];cx.beginPath();cx.moveTo(0,VH);for(let sx=0;sx<=VW+6;sx+=6)cx.lineTo(sx,b+4+und(sx+off));cx.lineTo(VW,VH);cx.fill();
+    if(pm<1){cx.globalAlpha=1-pm;cx.fillStyle=P[L.key];cx.beginPath();cx.moveTo(0,VH);for(let sx=0;sx<=VW+6;sx+=6)cx.lineTo(sx,b+4+und(sx+off));cx.lineTo(VW,VH);cx.fill();cx.globalAlpha=1}
     if(L.key==='near')farField(b+4,off,t)}
   if(P.dk>0){cx.fillStyle=`rgba(0,0,0,${P.dk})`;cx.fillRect(0,0,VW,VH)}
   }
