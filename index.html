@@ -745,7 +745,7 @@ function drawMillScene(t){
 // ---------- Obstplantage am Anfang ----------
 // Reihen kleiner Obstbäume (Apfel, Birne, Kirsche, Pflaume), Blumenwiese, Leiter und Obstkisten
 const ORCH=(()=>{let sd=31;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,back=[],front=[],fl=[];
-  const kinds=['apfel','birne','kirsche','pflaume','apfel'];
+  const kinds=['apfel','birne','apfel','pflaume','apfel'];
   for(let x=-20;x<23*T;x+=58+r()*30)back.push({x,k:kinds[Math.floor(r()*kinds.length)],s:.55+r()*.12,ph:r()*6});
   for(let x=40;x<22*T;x+=120+r()*50){if(x>CROSS.x-70&&x<ATREE.x+120)continue;front.push({x,k:kinds[Math.floor(r()*kinds.length)],s:.78+r()*.14,ph:r()*6})}
   for(let x=4;x<23*T;x+=5+r()*9)fl.push({x,h:7+r()*15,c:Math.floor(r()*5),ph:r()*6,big:r()<.25});
