@@ -786,13 +786,17 @@ function fwin(x,y,w,h,lit){cx.fillStyle=TIMD;cx.fillRect(x-2,y-2,w+4,h+4);cx.fil
 // Bauer als gemalte Figur (Atlas in doppelter Weltauflösung: Rahmen x,y,w,h,Ankerx)
 const BA=new Image(),BAM={"i0":[46,0,63,105,36.0],"i1":[111,0,64,105,35.9],"i2":[802,0,61,104,35.9],"i3":[865,0,57,104,34.1],"i4":[93,107,60,103,35.4],"i5":[924,0,60,104,33.7],"m0":[207,107,53,102,25.4],"m1":[319,107,62,99,30.0],"m2":[446,107,66,94,30.3],"m3":[514,107,73,93,38.4],"m4":[383,107,61,96,30.4],"m5":[262,107,55,101,26.9],"s0":[382,0,46,104,22.7],"s1":[430,0,51,104,21.8],"s2":[483,0,51,104,20.7],"s3":[536,0,44,104,20.6],"s4":[582,0,53,104,24.7],"s5":[637,0,56,104,25.5],"s6":[695,0,53,104,24.7],"s7":[750,0,50,104,26.6],"w0":[0,0,44,105,22.0],"w1":[177,0,54,104,27.8],"w2":[233,0,58,104,28.4],"w3":[155,107,50,102,21.7],"w4":[0,107,47,103,22.6],"w5":[49,107,42,103,21.0],"w6":[293,0,42,104,21.1],"w7":[337,0,43,104,21.2]};let baOK=false;BA.onload=()=>{baOK=true};BA.src='sprites/bauer.webp';
 function bauer(n,x,y,s=1,dir=1){const f=BAM[n];if(!f)return;const k=s/2;cx.save();cx.translate(x,y);cx.scale(dir*k,k);cx.drawImage(BA,f[0],f[1],f[2],f[3],-f[4],-f[3],f[2],f[3]);cx.restore()}
-// Bauer am Haus: steht mit der Sense, wischt sich die Stirn, mäht dann ein Stück
-function hofBauer(x,y,t){if(!baOK)return;const P=16,u=t%P;let n;
-  if(u<9){const w=u-4;n=w>0&&w<2.6?'i'+Math.min(5,1+Math.floor(w/2.6*5)):'i0'}else n='m'+Math.floor((u-9)*7)%6;
-  cx.fillStyle='rgba(50,34,18,.28)';cx.beginPath();cx.ellipse(x+2,y,15,3,0,0,7);cx.fill();bauer(n,x,y+1,1.08,1)}
+// Bauer auf dem Feld: wechselt zufällig zwischen Laufen, Säen, Verschnaufen (Stirn wischen) und Mähen; jede Partie anders
+const FBR={act:'sow',t0:0,dur:9,u:.12,dir:1,lt:0};
+function fbNext(t){const r=Math.random(),prev=FBR.act;let a=r<.38?'sow':r<.6?'walk':r<.8?'idle':'mow';if(a===prev&&a!=='sow')a='sow';
+  FBR.act=a;FBR.t0=t;FBR.dur=a==='idle'?4.5+Math.random()*2:a==='mow'?4+Math.random()*4:a==='walk'?3+Math.random()*4:6+Math.random()*6;if(Math.random()<.3&&a!=='idle')FBR.dir*=-1}
+function fieldBauer(t){if(t<FBR.lt||t-FBR.lt>1)FBR.t0=t,FBR.lt=t;const dt=t-FBR.lt;FBR.lt=t;const e=t-FBR.t0;if(e>FBR.dur)fbNext(t);
+  const a=FBR.act,v=a==='walk'?.028:a==='sow'?.017:a==='mow'?.004:0;FBR.u+=v*FBR.dir*dt;if(FBR.u>.2){FBR.u=.2;FBR.dir=-1}if(FBR.u<.02){FBR.u=.02;FBR.dir=1}
+  let n;if(a==='walk')n='w'+Math.floor(t*8)%8;else if(a==='sow')n='s'+Math.floor(t*7)%8;else if(a==='mow')n='m'+Math.floor(t*7)%6;
+  else{const w=(t-FBR.t0)-1.2;n=w>0&&w<2.6?'i'+Math.min(5,1+Math.floor(w/2.6*5)):'i0'}return n}
 // Bauer im Hintergrund, der das Feld bestellt (eigene Parallaxe: wandert langsamer mit)
 function farField(yg,off,t){
-  const x0=560-off,x1=x0+24*T;
+  const x0=470-off,x1=x0+24*T;
   if(x1<-50||x0>VW+50)return;
   const Y=hfOK?u=>yg-42-2*Math.sin(u*9):u=>yg-14-52*Math.pow(Math.sin(Math.PI*Math.max(0,Math.min(1,u))),.7);
   if(hfOK){cx.drawImage(plowCanvas(),x0-40,yg-64,x1-x0+80,68);if(bgtOK){bgTree('g1',x0-30,yg-6,78,'#000',0);bgTree('b1',x0-50,yg-2,44,'#000',0);bgTree('b0',x0-8,yg+1,38,'#000',0);bgTree('g0',x1+30,yg-6,84,'#000',0);bgTree('b3',x1+6,yg+1,40,'#000',0);bgTree('b1',x1+50,yg-2,46,'#000',0)}}
@@ -801,7 +805,7 @@ function farField(yg,off,t){
   if(!hfOK){cx.strokeStyle='#7e5428';cx.lineWidth=1.3;cx.beginPath();for(let r=1;r<7;r++){for(let u=.04;u<=.96;u+=.02){const xx=x0+(x1-x0)*u,yy=Y(u)+r*6.5;if(yy>yg-2)continue;u<.05?cx.moveTo(xx,yy):cx.lineTo(xx,yy)}}cx.stroke()}
   // Bauer läuft auf der Kuppe hin und her und sät
   const ph=(t*.05)%2,uu=ph<1?ph:2-ph,dir=ph<1?1:-1,u=.18+uu*.64,fx=x0+(x1-x0)*u,fy=Y(u)+1,st=t*5.5;
-  if(baOK){const fa=Math.min(1,Math.max(0,(Math.abs(cam.x+VWz/2-(FS.hx+166))-VWz/2-60)/140));if(fa>.01){cx.globalAlpha=fa;bauer('s'+Math.floor(t*7)%8,fx,fy+1,.52,dir);cx.globalAlpha=1}}else{
+  if(baOK){const n=fieldBauer(t),bu=FBR.u,bx=x0+(x1-x0)*bu;FBR.sx=bx;bauer(n,bx,Y(bu)+2,.56,FBR.dir)}else{
   cx.save();cx.translate(fx,fy);cx.scale(dir*.5,.5);
   const sw=Math.sin(st);cx.strokeStyle='#4a3a2a';cx.lineWidth=5;cx.lineCap='round';cx.beginPath();cx.moveTo(-3,-14);cx.lineTo(-3-sw*5,0);cx.moveTo(4,-14);cx.lineTo(4+sw*5,0);cx.stroke(); // Beine
   cx.fillStyle='#3a2a1e';cx.beginPath();cx.ellipse(-3-sw*5,0,4,2,0,0,7);cx.ellipse(4+sw*5,0,4,2,0,0,7);cx.fill();
@@ -946,7 +950,6 @@ function drawFarmSpr(b,t){
   // Weg zur Haustür
   cx.fillStyle='#dcc08a';cx.beginPath();cx.moveTo(door-14,yb+1);cx.lineTo(door+14,yb+1);cx.lineTo(door0+26,b+2);cx.lineTo(door0-26,b+2);cx.fill();
   cx.fillStyle='#b8a07a';for(const [sx_,sy,r] of[[-4,yb+4,4],[5,yb+8,4.5],[-6,yb+13,5]]){const f=(sy-yb)/(b+2-yb),dx=door+(door0-door)*f;cx.beginPath();cx.ellipse(dx+sx_,sy,r*1.4,r*.55,0,0,7);cx.fill()}
-  hofBauer(door+48,yb+3,t);
   // Strohballen, Schubkarre, Kisten
   balePair(FARM.silo-50,b);balePair(FS.bx-6,b,-1);fShadow(bx+bn[2]/FAD+4,b,20);
   // Bauerngarten
@@ -2368,7 +2371,7 @@ function loop(now){
   last=now;draw(now);requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__dbg={col:(a,b)=>{const o=[];for(let x=a;x<=b;x++){let r='';for(let y=0;y<H;y++)r+=g[y][x];o.push(x+' '+r)}return o.join('\n')},W:()=>W,props:()=>(PROPS||[]).map(q=>[q.k,q.x/T|0,q.b/T]),trs:()=>trees.map(t=>[t.cx,t.top,t.tx,t.tb,t.sd,t.x0,t.x1,t.bot,t.rooted,Math.round(colP[Math.floor(t.cx/T)].s)]),aps:()=>apples.filter(a=>a.hang).map(a=>[Math.round(a.x),Math.round(a.y)]),rvs:a=>{ravens=a},scr:o=>{if(o){bearWoke=o.w;bearCalm=o.c;bearOut=o.o}return {lit:lit.size,litTotal,bearWoke,bearCalm,bearOut}},rv:()=>ravens.map(r=>[r.vx,r.loot]),en:()=>enemies.filter(e=>e.alive).map(e=>[e.x,e.y,e.w]),st:()=>({seeds,seedsTotal}),ap:()=>({left:dropsLeft,list:apples.filter(a=>!a.got).map(a=>[Math.round(a.x/32),Math.round(a.y),!!a.fall,a.got])}),map:()=>g.map(r=>r.join?r.join(""):r),lvl:()=>{if(!AU.an){AU.an=ac.createAnalyser();AU.an.fftSize=2048;AU.lim.connect(AU.an);AU.pk=0;AU.sum=0;AU.n=0;setInterval(()=>{const d=new Float32Array(2048);AU.an.getFloatTimeDomainData(d);for(const v of d){AU.pk=Math.max(AU.pk,Math.abs(v));AU.sum+=v*v;AU.n++}},40)}const r={peak:+AU.pk.toFixed(3),rms:+Math.sqrt(AU.sum/Math.max(1,AU.n)).toFixed(4)};AU.pk=0;AU.sum=0;AU.n=0;return r},au:()=>({mood:AU.mood,step:AU.step,on:AU.on,st:ac&&ac.state}),boss2:()=>({st:K.st,tm:K.tm}),crown:()=>K.crown&&{x:K.crown.x,y:K.crown.y,rest:K.crown.rest},warpPx:(x,y)=>{p.x=x-p.w/2;p.y=y-p.h;p.vx=p.vy=0},kill:()=>{p.hp=1;p.inv=0;hurt(K.x)},K:()=>({x:K.x/T,y:K.y/T,g:K.ground,inv:K.inv,py:p.y/T,pvy:p.vy}),hp:()=>p.hp,boss:()=>({st:K.st,hp:K.hp,y:K.y,h:K.h,glide:K.glide}),stomp:()=>{K.inv=0;K.st='walk';p.x=K.x+K.w/2-9;p.y=K.y-p.h-4;p.vy=200;p.vx=0},get:()=>({x:p.x/T,y:p.y/T,deaths,seeds,dbl:p.dbl,st,mode,applesGot,applesTotal}),warp:(x,y)=>{p.x=x*T+6;p.y=(y+1)*T-p.h;p.vx=p.vy=0;cam.x=Math.max(0,p.x-VW/2);p.dbl=x>210||p.dbl}};
+window.__dbg={fb:()=>({...FBR,cx:cam.x}),col:(a,b)=>{const o=[];for(let x=a;x<=b;x++){let r='';for(let y=0;y<H;y++)r+=g[y][x];o.push(x+' '+r)}return o.join('\n')},W:()=>W,props:()=>(PROPS||[]).map(q=>[q.k,q.x/T|0,q.b/T]),trs:()=>trees.map(t=>[t.cx,t.top,t.tx,t.tb,t.sd,t.x0,t.x1,t.bot,t.rooted,Math.round(colP[Math.floor(t.cx/T)].s)]),aps:()=>apples.filter(a=>a.hang).map(a=>[Math.round(a.x),Math.round(a.y)]),rvs:a=>{ravens=a},scr:o=>{if(o){bearWoke=o.w;bearCalm=o.c;bearOut=o.o}return {lit:lit.size,litTotal,bearWoke,bearCalm,bearOut}},rv:()=>ravens.map(r=>[r.vx,r.loot]),en:()=>enemies.filter(e=>e.alive).map(e=>[e.x,e.y,e.w]),st:()=>({seeds,seedsTotal}),ap:()=>({left:dropsLeft,list:apples.filter(a=>!a.got).map(a=>[Math.round(a.x/32),Math.round(a.y),!!a.fall,a.got])}),map:()=>g.map(r=>r.join?r.join(""):r),lvl:()=>{if(!AU.an){AU.an=ac.createAnalyser();AU.an.fftSize=2048;AU.lim.connect(AU.an);AU.pk=0;AU.sum=0;AU.n=0;setInterval(()=>{const d=new Float32Array(2048);AU.an.getFloatTimeDomainData(d);for(const v of d){AU.pk=Math.max(AU.pk,Math.abs(v));AU.sum+=v*v;AU.n++}},40)}const r={peak:+AU.pk.toFixed(3),rms:+Math.sqrt(AU.sum/Math.max(1,AU.n)).toFixed(4)};AU.pk=0;AU.sum=0;AU.n=0;return r},au:()=>({mood:AU.mood,step:AU.step,on:AU.on,st:ac&&ac.state}),boss2:()=>({st:K.st,tm:K.tm}),crown:()=>K.crown&&{x:K.crown.x,y:K.crown.y,rest:K.crown.rest},warpPx:(x,y)=>{p.x=x-p.w/2;p.y=y-p.h;p.vx=p.vy=0},kill:()=>{p.hp=1;p.inv=0;hurt(K.x)},K:()=>({x:K.x/T,y:K.y/T,g:K.ground,inv:K.inv,py:p.y/T,pvy:p.vy}),hp:()=>p.hp,boss:()=>({st:K.st,hp:K.hp,y:K.y,h:K.h,glide:K.glide}),stomp:()=>{K.inv=0;K.st='walk';p.x=K.x+K.w/2-9;p.y=K.y-p.h-4;p.vy=200;p.vx=0},get:()=>({x:p.x/T,y:p.y/T,deaths,seeds,dbl:p.dbl,st,mode,applesGot,applesTotal}),warp:(x,y)=>{p.x=x*T+6;p.y=(y+1)*T-p.h;p.vx=p.vy=0;cam.x=Math.max(0,p.x-VW/2);p.dbl=x>210||p.dbl}};
 }
 </script>
 </body>
