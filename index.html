@@ -172,7 +172,7 @@ function build(){
     const tc=Math.floor((x+e)/2);let by=y+1;while(by<H&&!['#','B'].includes(g[by][tc]))by++;
     // dicker Baum im nahen Hintergrund neben der Plattform (auf festem Boden), Seitenast wächst nach vorn als Plattform
     const gr=c=>{for(let yy=y+1;yy<H;yy++)if(['#','B'].includes(g[yy][c]))return yy;return -1};const pref=(x*7)%2?1:-1;let tx=null,tb=0,sd=0;
-    for(const s_ of[1,2,3].flatMap(o=>[[pref,o],[-pref,o]])){if(tx!==null)break;const [sv,o]=s_,c=sv<0?x-o:e+o;if(c<1||c>=W-1)continue;const r=gr(c);if(r>0&&r-y<=6&&gr(c+sv)===r&&(o>1||gr(c-sv)===r||gr(c-sv)<0)){tx=(c+.5)*T;tb=r*T;sd=sv<0?1:-1;}}
+    for(const s_ of[1,2,3].flatMap(o=>[[pref,o],[-pref,o]])){if(tx!==null)break;const [sv,o]=s_,c=sv<0?x-o:e+o;if(c<1||c>=W-1)continue;const r=gr(c);if(r>0&&r-y<=6&&gr(c+sv)===r&&gr(c-sv)===r){tx=(c+.5)*T;tb=r*T;sd=sv<0?1:-1;}}
     let xs=x;const ee=e;if(tx!==null&&e-x>=3){if(sd>0){g[y][e]='.';e--}else{g[y][x]='.';xs++}}
     trees.push({cx:(xs+e+1)/2*T,top:y*T,bot:by<H?by*T:H*T+40,rooted:by<H,x0:xs*T,x1:(e+1)*T,tx,tb,sd});for(let q=xs;q<=e;q++)TREEPL.add(y*1000+q);x=ee;
   }
