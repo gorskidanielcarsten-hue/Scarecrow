@@ -422,7 +422,7 @@ function leaveRoom(){if(mode==='main')return;if(mode==='cave')bearReset();if(mod
 const HO=new Image(),HOM={"wall":[0,0,1187,397],"arch":[0,401,280,420],"root":[284,401,173,144],"st0":[461,401,79,124],"st1":[544,401,47,84],"nest":[595,401,384,80],"rock":[983,401,130,72],"mush":[1117,401,86,60],"drip":[1207,401,102,60],"st2":[0,825,34,48],"bone":[38,825,128,48],"pud":[170,825,129,36]};let hoOK=false;HO.onload=()=>{hoOK=true};HO.src='sprites/hoehle.webp';
 const hoD=(n,x,y,s=.5)=>{const f=HOM[n];cx.drawImage(HO,f[0],f[1],f[2],f[3],x,y,f[2]*s,f[3]*s)};
 // Deko im Bärenraum: [Bild, Mitte x in Kacheln, hängt von der Decke (1) oder steht am Boden (0)]
-const HODECO=[['st0',5,1],['st2',8.6,1],['st1',12.6,1],['root',16.2,1],['drip',14.6,1],['st0',19,1],['st2',24.2,1],['pud',14.6,0],['mush',8.9,0],['rock',13,0],['bone',18.1,0]];
+const HODECO=[['st0',5,1],['st2',8.6,1],['st1',12.6,1],['root',16.2,1],['drip',14.6,1],['st0',19,1],['st2',24.2,1],['pud',14.6,0],['mush',8.9,0],['rock',13,0],['bone',16.9,0]];
 function roomBg(t){
   if(hoOK){const f=HOM.wall,s=300/f[3],w=1183*s,o=((cam.x*.5)%w+w)%w,y=100-cam.y;for(let x=-o;x<VW;x+=w-.5)cx.drawImage(HO,f[0],f[1],1183,f[3],x,y,w+.5,300);
     cx.fillStyle='rgba(8,6,10,.28)';cx.fillRect(0,0,VW,VH);
@@ -434,6 +434,8 @@ function roomBg(t){
   for(let i=0;i<5;i++){const k=(t*.5+i*.37)%1,x=20+i*130+18+ox_*.7,y=128-cam.y+40+k*220;cx.globalAlpha=1-k;cx.fillStyle='#9fc6d8';cx.fillRect(x,y,1.5,4)}cx.globalAlpha=1;
   for(let i=0;i<6;i++){const mx=60+i*115+ox_*.8,my=300-(i%2)*8,pu=.6+.4*Math.sin(t*1.5+i*2);glow(mx,my,26*pu,'#7fe0c055');cx.fillStyle='#bff2df';cx.beginPath();cx.ellipse(mx,my,7,3.5,0,Math.PI,0);cx.fill();cx.fillRect(mx-1,my,2,6)}
 }
+// vorderer Rand des Bärenlagers: unteres Drittel des Nests vor dem Bären, damit er darin liegt
+function nestFront(){if(!hoOK)return;const f=HOM.nest,s=.72,k=.42,x=BHX*T-6-f[2]*s/2,y=12*T+12-f[3]*s*k;cx.drawImage(HO,f[0],f[1]+f[3]*(1-k),f[2],f[3]*k,x,y,f[2]*s,f[3]*s*k)}
 function roomFg(t){
   if(hoOK){const A=HOM.arch,s=.41,hx=2*T-(32+236)/2*s,hy=12*T-338*s;
     const gr=cx.createLinearGradient(0,hy+98*s,0,12*T);gr.addColorStop(0,'#f6c46a');gr.addColorStop(.6,'#c9874a');gr.addColorStop(1,'#6a4a2a');cx.fillStyle=gr;cx.beginPath();cx.ellipse(2*T,hy+(98+338)/2*s,104*s,124*s,0,0,7);cx.fill();
@@ -442,14 +444,14 @@ function roomFg(t){
     for(const [n,x,top] of HODECO){const f=HOM[n],w=f[2]/2,h=f[3]/2;hoD(n,x*T-w/2,top?4*T-5:12*T+3-h)}
     {const k=(t*.6)%1,dx=14.6*T,y0=4*T+24,y1=12*T-7;if(k<.8){const y=y0+(y1-y0)*(k/.8)**2;cx.fillStyle='rgba(170,220,235,.8)';cx.beginPath();cx.ellipse(dx,y,1.6,2.4,0,0,7);cx.fill()}else{const r=(k-.8)/.2;cx.strokeStyle=`rgba(170,220,235,${.6*(1-r)})`;cx.lineWidth=1;cx.beginPath();cx.ellipse(dx,y1+1,3+r*12,1+r*2.5,0,0,7);cx.stroke()}}
     for(const mx of[8.9*T]){const pu=.6+.4*Math.sin(t*1.5);cx.save();cx.globalCompositeOperation='lighter';glow(mx,12*T-14,26*pu,'rgba(90,230,200,.25)');cx.restore()}
-    {const f=HOM.nest;hoD('nest',BHX*T-12-f[2]/4,12*T+6-f[3]/2)}}
+    {const f=HOM.nest,s=.72;hoD('nest',BHX*T-6-f[2]*s/2,12*T+12-f[3]*s,s)}}
   else{
   // Ausgang
   const dx=1*T,dy=10*T;cx.fillStyle='#55514d';cx.beginPath();cx.moveTo(dx-4,dy+2*T);cx.lineTo(dx-4,dy+14);cx.quadraticCurveTo(dx+T,dy-26,dx+2*T+4,dy+14);cx.lineTo(dx+2*T+4,dy+2*T);cx.fill();
   const og=cx.createLinearGradient(dx,dy,dx,dy+2*T);og.addColorStop(0,'#5d8a8f');og.addColorStop(1,'#2f5a4a');cx.fillStyle=og;cx.globalAlpha=.85;cx.beginPath();cx.moveTo(dx+4,dy+2*T);cx.lineTo(dx+4,dy+16);cx.quadraticCurveTo(dx+T,dy-14,dx+2*T-4,dy+16);cx.lineTo(dx+2*T-4,dy+2*T);cx.fill();cx.globalAlpha=1;
   glow(dx+T,dy+T,70,'#9fd6c033');}
   // Bär
-  if(B.st!=='sleep'){awakeBear(t);return}
+  if(B.st!=='sleep'){awakeBear(t);nestFront();return}
   const bx=BHX*T,by=12*T,br=1+.035*Math.sin(t*1.3);bearTw=Math.max(0,bearTw-1/60);
   if(brOK){if(B.eye>0)bSpr('bsleep',3,bx-12,by+2,-1);else if(bearTw>0)bSpr('bsleep',2,bx-12,by+2,-1);else{bAnim('bsleep',Math.min(.999,.5-.5*Math.sin(t*1.3)),bx-12,by+2,-1,false)}}else{
   cx.save();cx.translate(bx,by);
@@ -464,6 +466,7 @@ function roomFg(t){
   cx.strokeStyle='#1a0f0a';cx.lineWidth=2;cx.lineCap='round';cx.beginPath();if(B.eye>0){cx.stroke();cx.fillStyle='#fff3e0';circ(hx-4,hy-5,4.5);cx.fillStyle='#1a0f0a';circ(hx-6,hy-5,2.3);cx.beginPath()}else cx.arc(hx-4,hy-6,5,.2,Math.PI-.2);cx.moveTo(hx-22,hy+16);cx.quadraticCurveTo(hx-16,hy+19,hx-10,hy+15);cx.stroke();
   cx.fillStyle='#3d2618';cx.beginPath();cx.ellipse(hx-6,hy+26,22,9,0,0,7);cx.fill();
   cx.restore();}
+  nestFront();
   cx.font='600 16px Fraunces,Georgia,serif';cx.fillStyle='#e9dcc0';
   for(let i=0;i<3;i++){const k=(t*.35+i/3)%1;cx.globalAlpha=Math.sin(k*Math.PI)*.8;cx.font=`600 ${11+k*12}px Fraunces,Georgia,serif`;cx.fillText('z',bx-150-k*20+Math.sin(k*6)*6,by-70-k*70)}
   cx.globalAlpha=1;
@@ -562,7 +565,7 @@ function gCap(k,side,ex,py,al){const m=GRM[k+side];if(!m||al<=.01)return;const P
 const PATHX=[905,960,1090,1140];
 function rockMul(C){if(C===RP)return "rgb(112,106,100)";const v=C.blk.match(/\d+/g).map(Number),k=Math.min(1,.3+C.s*.05),f=Math.max(.06,.45-Math.max(0,C.s-2)*.25),m=v.map(c=>Math.round(c+(255-c)*f));return `rgb(${m.join(',')})`}
 function surfPass(x0,x1,y0,y1,t){
-  const isTop=(x,y)=>tile(x,y)==='#'&&!(mode==='mill'&&(x===0||x===W-1))&&!(solid(x,y-1)&&!(mode==='main'&&(tile(x,y-1)==='W'&&x>=ROCKZ[0]&&x<=ROCKZ[1]||tile(x,y-1)==='B')));
+  const isTop=(x,y)=>tile(x,y)==='#'&&(tile(x,y-1)==='X'||!(mode==='mill'&&(x===0||x===W-1))&&!(solid(x,y-1)&&!(mode==='main'&&(tile(x,y-1)==='W'&&x>=ROCKZ[0]&&x<=ROCKZ[1]||tile(x,y-1)==='B'))));
   const mixAt=x=>mode==='main'?surfMix(x):mode==='cave'?[['rock',1]]:[['mill',1]];
   const rkTop=(x,y)=>tile(x,y)==='B'&&tile(x,y-1)!=='B'&&!solid(x,y-1)&&(mode==='cave'||mode==='main'&&colP[x].s>1.5&&colP[x].s<3.7);
   for(let y=y0;y<=y1;y++){const py=y*T;
