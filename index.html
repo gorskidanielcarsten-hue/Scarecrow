@@ -290,7 +290,14 @@ function drawCrown(x,y,s){cx.fillStyle='#d9a73a';cx.beginPath();cx.moveTo(x-6*s,
 const DKC=document.createElement('canvas');DKC.width=320;DKC.height=180;const dkx=DKC.getContext('2d');
 function millDark(t){roomDark(t,.74*Math.max(0,1-millSailA*2))}
 // gleiche Dunkelheit in der Bärenhöhle: Licht vom Ausgang, von Pilzen, Glühwürmchen und um die Vogelscheuche – der Bär liegt im Dunkeln
-function caveDark(t){roomDark(t,.8,hole=>{hole(2*T,12*T-46,92,.8);hole(8.9*T,12*T-8,30,.45);if(room&&room.gold&&!room.gold.got)hole(room.gold.x,room.gold.y,34,.5)})}
+// Leuchtpilze in der gemalten Höhlenwand (Positionen im Bild) – sanft pulsierender türkiser Schimmer
+const SHR=[[1059,148,1],[216,160,.9],[555,262,.7],[1029,164,.45]];
+function shroomPos(fn){if(!hoOK)return;const f=HOM.wall,s=300/f[3],w=1183*s,o=((cam.x*.5)%w+w)%w,y=100-cam.y;for(let x=-o;x<VW;x+=w-.5)for(const [mx,my,k] of SHR){const sx=x+mx*s,sy=y+my*s;if(sx>-60&&sx<VW+60&&sy>-60&&sy<VH+60)fn(sx,sy,k,mx)}}
+function caveShrooms(t){cx.save();cx.globalCompositeOperation='lighter';shroomPos((sx,sy,k,mx)=>{const pu=.65+.35*Math.sin(t*1.7+mx*.01)*Math.sin(t*.9+mx);
+  glow(sx,sy,44*k,`rgba(70,225,215,${.3*pu})`);glow(sx,sy-2,14*k,`rgba(170,255,240,${.55*pu})`);
+  for(let i=0;i<3;i++){const a=(t*.25+i/3+mx*.001)%1;cx.fillStyle=`rgba(170,255,235,${.7*(1-a)*pu})`;circ(sx+Math.sin(t+i*2+mx)*10*k,sy-4-a*26*k,1.1)}});
+  {const sx=(8.9*T-cam.x)*zoom,sy=(12*T-10-cam.y)*zoom,pu=.65+.35*Math.sin(t*1.3);glow(sx,sy,40,`rgba(70,225,215,${.26*pu})`);glow(sx,sy-4,14,`rgba(170,255,240,${.4*pu})`)}cx.restore()}
+function caveDark(t){roomDark(t,.8,hole=>{shroomPos((sx,sy,k)=>hole(cam.x+sx/zoom,cam.y+sy/zoom,40*k,.5));hole(2*T,12*T-46,92,.8);hole(8.9*T,12*T-8,30,.45);if(room&&room.gold&&!room.gold.got)hole(room.gold.x,room.gold.y,34,.5)})}
 function roomDark(t,a,extra){if(a<.02)return;const z=zoom/2;
   dkx.globalCompositeOperation='source-over';dkx.clearRect(0,0,320,180);dkx.fillStyle=`rgba(6,4,10,${a})`;dkx.fillRect(0,0,320,180);dkx.globalCompositeOperation='destination-out';
   const hole=(wx,wy,r,s=1)=>{const x=(wx-cam.x)*z,y=(wy-cam.y)*z,R=r*z,gr=dkx.createRadialGradient(x,y,0,x,y,R);gr.addColorStop(0,`rgba(0,0,0,${s})`);gr.addColorStop(.45,`rgba(0,0,0,${s*.8})`);gr.addColorStop(1,'rgba(0,0,0,0)');dkx.fillStyle=gr;dkx.fillRect(x-R,y-R,2*R,2*R)};
@@ -649,6 +656,10 @@ function tTrunk(K,x,yb,ytop){const n=K.tr,h=tH(n),w=tW(n),g=K.tg,b0=h*K.band[0],
   let y=yb+(h-K.tb)*g-(h-b1)*g;tImg(n,0,b1,w,h-b1,L,y,w*g,(h-b1)*g);
   let need=(y-ytop)/g-b0,guard=0;while(need>0&&guard++<12){const pc=Math.min(b1-b0,need);tImg(n,0,b1-pc,w,pc+.5,L,y-pc*g,w*g,(pc+.5)*g);y-=pc*g;need-=pc}
   tImg(n,0,0,w,b0+.5,L,y-b0*g,w*g,(b0+.5)*g)}
+// Stammstück mit fester Oberkante (Schnitt genau auf der Trittfläche); was länger ist, steckt im Boden
+function pillarTrunk(K,x,yb,ytop){const n=K.tr,h=tH(n),w=tW(n),g=K.tg,b0=h*K.band[0],b1=h*K.band[1],L=x-K.tc*g,root=(K.tb-b1)*g,mid=Math.max(0,(yb-ytop)-b0*g-root);
+  tImg(n,0,0,w,b0+.5,L,ytop,w*g,(b0+.5)*g);let y=ytop+b0*g,need=mid/g,guard=0;while(need>0&&guard++<12){const pc=Math.min(b1-b0,need);tImg(n,0,b0,w,pc+.5,L,y,w*g,(pc+.5)*g);y+=pc*g;need-=pc}
+  tImg(n,0,b1,w,h-b1,L,y,w*g,(h-b1)*g)}
 // Ast: Schnittende im Stamm, Mittelstück so oft wie nötig, Spitze mit Zweig. Oberkante liegt genau auf y.
 function tBranch(K,which,x,y,dir,L,g,rot){const n=K[which],P=K[which+'_'],w=tW(n),h=tH(n),nat=P.xend-P.xin,need=L/g;
   cx.save();cx.translate(x,y);cx.scale(dir,1);if(rot)cx.rotate(rot);cx.scale(g,g);cx.translate(-P.xin,-P.top);
@@ -2136,8 +2147,8 @@ function draw(now){
   if(mode==='main'){const top=c=>{for(let y=0;y<H;y++)if(solid(c,y))return y;return H};
     for(let x=Math.max(1,x0-6);x<=x1;x++){if(solid(x,H-1)||solid(x-1,H-1)===false)continue;let e=x;while(e+1<W&&!solid(e+1,H-1))e++;
       // oben durchsichtig (Hintergrund bleibt sichtbar), nach unten in Schwarz auslaufend – kein dunkler Schein über die Kante
-      const lip=Math.max(top(x-1),top(e+1))*T-4,X0=x*T-2,X1=(e+1)*T+2,D=2.6*T,gr=cx.createLinearGradient(0,lip,0,lip+D);
-      gr.addColorStop(0,'rgba(5,3,2,0)');gr.addColorStop(.2,'rgba(5,3,2,.72)');gr.addColorStop(.6,'rgba(4,2,2,.93)');gr.addColorStop(1,'rgba(3,2,1,1)');
+      const lip=Math.max(top(x-1),top(e+1))*T+2,X0=x*T-2,X1=(e+1)*T+2,D=3.6*T,gr=cx.createLinearGradient(0,lip,0,lip+D);
+      gr.addColorStop(0,'rgba(5,3,2,0)');gr.addColorStop(.3,'rgba(5,3,2,.18)');gr.addColorStop(.55,'rgba(5,3,2,.55)');gr.addColorStop(.8,'rgba(4,2,2,.9)');gr.addColorStop(1,'rgba(3,2,1,1)');
       cx.fillStyle=gr;cx.fillRect(X0,lip,X1-X0,D);cx.fillStyle='rgb(3,2,1)';cx.fillRect(X0,lip+D-.5,X1-X0,H*T+80-lip-D);
       x=e}}
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
@@ -2187,7 +2198,7 @@ function draw(now){
       let hb=((x*92837111)^(y*689287499))>>>0;const rn=()=>(hb=(hb*1103515245+12345)>>>0)/4294967296;
       if(mode==='main'&&sc>=4&&trOK){ // im Brandgebiet: abgebrochener, verkohlter Baumstamm statt Steinblock
         if(!up&&!lf){let w=1;while(tile(x+w,y)==='B')w++;let hh=1;while(tile(x,y+hh)==='B')hh++;
-          const K=Object.assign({},sc>=5?TKIT.c:TKIT.b),cxp=px+w*T/2;K.tg=.25*w;tTrunk(K,cxp,py+hh*T+4,py-5);
+          const K=Object.assign({},sc>=5?TKIT.c:TKIT.b),cxp=px+w*T/2;K.tg=.25*w;pillarTrunk(K,cxp,py+hh*T+4,py-3);
           const fl=.6+.4*Math.sin(t*2.1+x);cx.save();cx.globalCompositeOperation='lighter';glow(cxp,py+hh*T-6,w*T*.7,`rgba(255,110,40,${.18*fl})`);cx.restore()}}
       else if(sc<=1){ // Heu: Quaderballen (zwei Kacheln breit), Halme, Bindegarn
         let s0=x;while(tile(s0-1,y)==='B')s0--;const k=x-s0,odd=k%2===1;
@@ -2360,7 +2371,7 @@ function draw(now){
   for(const r of ravens)drawRaven(r,t);
   }
   if(mode==='mill')millDark(t);
-  if(mode==='cave')caveDark(t);
+  if(mode==='cave'){caveDark(t);caveShrooms(t)}
   // Vignette
   const v=cx.createRadialGradient(VW/2,VH/2,VH*.35,VW/2,VH/2,VH);v.addColorStop(0,'#0000');v.addColorStop(1,`rgba(0,0,0,${.35+P.dk*.8})`);cx.fillStyle=v;cx.fillRect(0,0,VW,VH);
   // HUD
