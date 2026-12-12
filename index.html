@@ -558,6 +558,13 @@ function surfMix(x){const s=colP[x].s,i=Math.min(5,Math.floor(s)),f=s-i,o=[[SURF
 // ---------- Hof: Hofplatz, gemalte Hügel, gepflügtes Feld, Pferde ----------
 const HF=new Image(),HFM={"mid":[0,0,1718,184],"far":[0,188,1718,117],"hb0":[1722,188,126,116],"hb3":[1852,188,142,116],"hw0":[0,309,153,116],"hw6":[157,309,128,116],"hw1":[289,309,150,112],"hw2":[443,309,147,107],"hw5":[594,309,148,107],"hw4":[746,309,147,105],"hw3":[897,309,149,104],"hw7":[1050,309,138,97],"plow":[0,429,1080,92],"hb1":[1084,429,128,91],"hw8":[1216,429,135,87],"hb2":[1355,429,122,83],"yardM":[1481,429,451,72],"yardL":[1936,429,76,72],"yardR":[0,525,74,72]},HFI={"yard":{"top":39,"bot":197,"h":240,"K":0.3,"Mw":447},"far":{"Mw":1714,"h":117},"mid":{"Mw":1714,"h":184},"hb0":{"ax":49.9},"hb1":{"ax":50.1},"hb2":{"ax":63.0},"hb3":{"ax":68.9},"hw0":{"ax":78.7},"hw1":{"ax":79.2},"hw2":{"ax":78.5},"hw3":{"ax":78.9},"hw4":{"ax":77.6},"hw5":{"ax":78.2},"hw6":{"ax":53.4},"hw7":{"ax":55.6},"hw8":{"ax":71.9}};let hfOK=false;HF.onload=()=>{hfOK=true};HF.src='sprites/hof.webp';
 const FE=new Image(),FEM={"fmid":[0,0,1718,263],"ffar":[0,267,1718,158],"l3":[1722,267,159,76],"l2":[1885,267,79,52],"l0":[0,429,152,48],"l1":[156,429,76,40],"l4":[236,429,45,34],"l5":[285,429,59,22]},FEI={"ffar":{"Mw":1714,"h":158,"bot":[121,126,31]},"fmid":{"Mw":1714,"h":263,"bot":[131,125,22]},"l0":{"h":24},"l1":{"h":20},"l2":{"h":26},"l3":{"h":38},"l4":{"h":17},"l5":{"h":11}};let feOK=false;FE.onload=()=>{feOK=true};FE.src='sprites/feld.webp';
+const SK=new Image(),SKM={"b4":[0,0,1672,941],"b1":[0,945,1024,576],"b2":[1028,945,1024,576],"b3":[0,1525,1024,576],"sun":[1028,1525,256,256],"moon":[1288,1525,256,256]};let skOK=false;SK.onload=()=>{skOK=true};SK.src='sprites/sky.webp';
+// gemalter Himmel: vier Stimmungen über den Weg, je zwei benachbarte überblendet
+const SKYA=[['b1',0],['b2',1.4],['b3',3.4],['b4',4.8]];
+function skyPaint(s){let i=0;while(i<SKYA.length-2&&s>SKYA[i+1][1])i++;const [a,sa]=SKYA[i],[b,sb]=SKYA[i+1],u=Math.max(0,Math.min(1,(s-sa)/(sb-sa)));
+  const one=(n,al)=>{if(al<=.01)return;const f=SKM[n],k=Math.max(VW/f[2],VH/f[3]),w=f[2]*k,h=f[3]*k;cx.globalAlpha=al;cx.drawImage(SK,f[0],f[1],f[2],f[3],(VW-w)/2,VH-h,w,h)};
+  one(a,1);one(b,u);cx.globalAlpha=1}
+function skyBody(n,x,y,r,al,gc){if(al<=.01)return;const f=SKM[n];cx.globalAlpha=al;glow(x,y,r*5,gc);cx.drawImage(SK,f[0],f[1],f[2],f[3],x-r,y-r,r*2,r*2);cx.globalAlpha=1}
 const atlOf=n=>FEM[n]?[FE,FEM[n],FEI[n]]:[HF,HFM[n],HFI[n]];
 const MEADC={};function meadowCanvas(n='mid'){if(MEADC[n])return MEADC[n];const [im,f]=atlOf(n),h=Math.round(f[3]*.4),c=document.createElement('canvas');c.width=f[2];c.height=h;const q=c.getContext('2d');
   q.drawImage(im,f[0],f[1]+f[3]-h,f[2],h,0,0,f[2],h);q.globalCompositeOperation='destination-in';const g=q.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.35,'#000');q.fillStyle=g;q.fillRect(0,0,f[2],h);return MEADC[n]=c}
@@ -2022,8 +2029,10 @@ function draw(now){
   cx.setTransform(scale,0,0,scale,ox,oy);cx.save();cx.beginPath();cx.rect(0,0,VW,VH);cx.clip();
   if(mode==='cave')roomBg(t);else if(mode==='mill')millBg(t);else{
   // ===== Ebene 1: Himmel (Verlauf, Sonne, Wolken) =====
-  const gr=cx.createLinearGradient(0,0,0,VH);gr.addColorStop(0,P.skyT);gr.addColorStop(.75,P.skyB);cx.fillStyle=gr;cx.fillRect(0,0,VW,VH);
-  if(P.sun>0){const sy=60+(1-P.sun)*190;cx.globalAlpha=P.sun;glow(480,sy,150,'#fff2c066');cx.fillStyle='#fff6d8';circ(480,sy,18);cx.globalAlpha=1}
+  if(skOK){skyPaint(P.s);if(P.sun>0)skyBody('sun',VW*.75,60+(1-P.sun)*190,20,Math.min(1,P.sun*1.4),'#fff2c055');
+    skyBody('moon',VW*.22,72+(88-cam.y)*.02,17,Math.max(0,Math.min(1,(P.s-4.1)/.5)),'#c8dcff40')}
+  else{const gr=cx.createLinearGradient(0,0,0,VH);gr.addColorStop(0,P.skyT);gr.addColorStop(.75,P.skyB);cx.fillStyle=gr;cx.fillRect(0,0,VW,VH);
+  if(P.sun>0){const sy=60+(1-P.sun)*190;cx.globalAlpha=P.sun;glow(480,sy,150,'#fff2c066');cx.fillStyle='#fff6d8';circ(480,sy,18);cx.globalAlpha=1}}
   if(P.glow>0){const fl=.85+.15*Math.sin(t*7)*Math.sin(t*3.1);const g2=cx.createLinearGradient(0,VH,0,VH*.2);g2.addColorStop(0,`rgba(255,110,30,${.55*P.glow*fl})`);g2.addColorStop(1,'rgba(255,110,30,0)');cx.fillStyle=g2;cx.fillRect(0,0,VW,VH)}
   drawClouds(P,t);
   // ===== Ebene 2: Landschaft (Hügel und Wälder, Parallaxe) =====
