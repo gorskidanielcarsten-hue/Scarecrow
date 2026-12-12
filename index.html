@@ -720,7 +720,10 @@ function farField(yg,off,t){
   cx.restore();
   if(Math.sin(st*.5)>.6){for(let i=0;i<5;i++){const a=(t*3+i*.7)%1;cx.fillStyle=`rgba(240,220,160,${1-a})`;circ(fx+dir*(12+a*22+i*2),fy-20+a*16+i,1)}}
   // ein paar Krähen picken im Feld
-  for(let i=0;i<3;i++){const bu=.3+i*.18+Math.sin(t*.3+i)*.02,bx=x0+(x1-x0)*bu,by=Y(bu)+8+i*3;cx.fillStyle='#1a1a1e';cx.beginPath();cx.ellipse(bx,by,3.5,2.2,0,0,7);cx.fill();circ(bx+3,by-2+Math.max(0,Math.sin(t*4+i*2))*2,1.5)}
+  for(let i=0;i<3;i++){const bu=.3+i*.18+Math.sin(t*.3+i)*.02,bx=x0+(x1-x0)*bu,by=Y(bu)+8+i*3,v=Math.cos(t*.3+i);
+    if(crwOK){const fc=v>=0?1:-1,walk=Math.abs(v)>.55;cx.save();cx.translate(bx,by+2);cx.scale(.32,.32);cx.globalAlpha*=.92;
+      if(walk)drawCrw('cwalk',Math.floor(t*9+i*3)%8,0,0,fc);else drawCrw('cwalk',0,0,0,fc,Math.max(0,Math.sin(t*4+i*2))*.38);cx.restore();continue}
+    cx.fillStyle='#1a1a1e';cx.beginPath();cx.ellipse(bx,by,3.5,2.2,0,0,7);cx.fill();circ(bx+3,by-2+Math.max(0,Math.sin(t*4+i*2))*2,1.5)}
 }
 function drawSilo(b,t){
   const x=FARM.silo,yb=b-FARM.yard,w=64,h=120,top=yb-h;
