@@ -705,19 +705,55 @@ function roundBale(x,b,r){cx.fillStyle='#c99a3a';cx.beginPath();cx.ellipse(x,b-r
 // Hof aus gemalten Bögen: Turm mit drehendem Wetterhahn, Fachwerkhaus, Scheune, Staketenzaun mit Tor
 const FS={hx:877,bx:1150};
 function picketRun(xa,xe,b){const st=31,n=Math.max(1,Math.round((xe-xa)/st));for(let i=0;i<n;i++)fSpr('picket',xa+i*st-16/FAD,b+1-FAM.picket[3]/FAD)}
+// Leichter 3D-Effekt: Seitenwände und Dachflächen, die beim Vorbeilaufen sichtbar werden (Fluchtpunkt = Bildmitte)
+const BG3={
+ house:{L:16,R:228,top:84,bot:186,base:[170,15,231],apex:[124,2],eL:[0,82],eR:[249.6,82],beams:[88,105,163],dep:130,st:'fach',chim:[205,8,50]},
+ tower:{L:11.6,R:49.6,top:50,bot:184,base:[167,6,55],apex:[30.4,6],eL:[0,48],eR:[60.8,48],beams:[60,100,130],dep:40,st:'fach',pyr:1},
+ barn:{L:16.8,R:198,top:56,bot:104,apex:[107.5,1],eL:[0,56],eR:[214.8,56],beams:[64],dep:150,st:'barn'}};
+const SIDEC={fach:[['#f2e2c0','#c9b48e'],['#b9a37e','#8e7a5c']],barn:[['#b4483a','#8a3428'],['#7a2e24','#5a2219']],roofT:[['#c86440','#9a4630'],['#8a3e2a','#6a2e20']],roofW:[['#9a7650','#7a5a3c'],['#5e4630','#463424']],tim:['#5e3c22','#3e2716'],stone:['#b8aa94','#7e7262']};
+function bSides(k,ox,oy){
+  const G=BG3[k],vc=cam.x+VWz/2,cl=v=>Math.max(-20,Math.min(20,v));
+  for(const side of[1,-1]){
+    const ex=side>0?G.R:G.L,d=cl((vc-(ox+ex))*G.dep/900);if(side>0?d<.6:d>-.6)continue;
+    const sh=side>0?0:1,X=x=>ox+x,Y=y=>oy+y,[c1,c2]=SIDEC[G.st][sh],eave=side>0?G.eR:G.eL,wx=X(ex);
+    // Wand
+    const gr=cx.createLinearGradient(wx,0,wx+d,0);gr.addColorStop(0,c1);gr.addColorStop(1,c2);cx.fillStyle=gr;
+    cx.beginPath();cx.moveTo(wx,Y(G.top));cx.lineTo(wx+d,Y(G.top));cx.lineTo(wx+d,Y(G.bot));cx.lineTo(wx,Y(G.bot));cx.fill();
+    const tc=SIDEC.tim[sh];cx.strokeStyle=tc;cx.lineCap='butt';
+    if(G.st==='fach'){cx.lineWidth=2.2;cx.beginPath();for(const y of G.beams){cx.moveTo(wx,Y(y));cx.lineTo(wx+d,Y(y))}cx.stroke();
+      cx.lineWidth=1.6;cx.beginPath();cx.moveTo(wx+d*.5,Y(G.top));cx.lineTo(wx+d*.5,Y(G.base?G.base[0]:G.bot));cx.moveTo(wx+d,Y(G.top));cx.lineTo(wx+d,Y(G.bot));
+        for(let i=0;i<G.beams.length;i++){const ya=G.beams[i],yb=i+1<G.beams.length?G.beams[i+1]:(G.base?G.base[0]:G.bot);if(yb-ya<12)continue;cx.moveTo(wx,Y(yb));cx.lineTo(wx+d*.5,Y(ya));cx.moveTo(wx+d,Y(yb));cx.lineTo(wx+d*.5,Y(ya))}cx.stroke()}
+    else{cx.lineWidth=.8;cx.strokeStyle='rgba(40,14,10,.55)';cx.beginPath();for(let f=.2;f<.99;f+=.2){cx.moveTo(wx+d*f,Y(G.top));cx.lineTo(wx+d*f,Y(G.bot))}cx.stroke();
+      cx.strokeStyle=tc;cx.lineWidth=2.4;cx.beginPath();for(const y of G.beams){cx.moveTo(wx,Y(y));cx.lineTo(wx+d,Y(y))}cx.moveTo(wx+d,Y(G.top));cx.lineTo(wx+d,Y(G.bot));cx.stroke()}
+    if(G.base){const bx=X(side>0?G.base[2]:G.base[1]),[s1,s2]=[SIDEC.stone[sh],sh?'#5e5448':'#958872'],g2=cx.createLinearGradient(bx,0,bx+d,0);g2.addColorStop(0,s1);g2.addColorStop(1,s2);cx.fillStyle=g2;
+      cx.beginPath();cx.moveTo(bx,Y(G.base[0]));cx.lineTo(bx+d,Y(G.base[0]));cx.lineTo(bx+d,Y(G.bot));cx.lineTo(bx,Y(G.bot));cx.fill();
+      cx.strokeStyle='rgba(60,50,40,.5)';cx.lineWidth=.8;cx.beginPath();for(let y=G.base[0]+5;y<G.bot;y+=5){cx.moveTo(bx,Y(y));cx.lineTo(bx+d,Y(y))}cx.stroke()}
+    // Schatten unter dem Dachüberstand und an der Hauskante
+    const g3=cx.createLinearGradient(0,Y(G.top),0,Y(G.top)+9);g3.addColorStop(0,'rgba(30,15,5,.45)');g3.addColorStop(1,'rgba(30,15,5,0)');cx.fillStyle=g3;cx.fillRect(Math.min(wx,wx+d),Y(G.top),Math.abs(d),9);
+    // Kamin
+    if(G.chim&&side>0){const [hx,y0,y1]=G.chim,w=d*.28;cx.fillStyle='#8a3e2c';cx.fillRect(X(hx),Y(y0),w,y1-y0);cx.fillStyle='#6e2e20';cx.fillRect(X(hx),Y(y0),w,2.5)}
+    // Dachfläche
+    const [ax,ay]=G.apex,[ex2,ey]=eave,da=G.pyr?d/2:d,rc=SIDEC[G.st==='barn'?'roofW':'roofT'][sh];
+    const g4=cx.createLinearGradient(X(ex2),Y(ey),X(ax),Y(ay));g4.addColorStop(0,rc[0]);g4.addColorStop(1,rc[1]);cx.fillStyle=g4;
+    cx.beginPath();cx.moveTo(X(ax),Y(ay));cx.lineTo(X(ex2),Y(ey));cx.lineTo(X(ex2)+d,Y(ey));cx.lineTo(X(ax)+da,Y(ay));cx.closePath();cx.fill();
+    cx.strokeStyle='rgba(50,20,10,.45)';cx.lineWidth=.9;cx.beginPath();
+    for(let f=.08;f<1;f+=.085){const px=X(ex2+(ax-ex2)*f),py=Y(ey+(ay-ey)*f);cx.moveTo(px,py);cx.lineTo(px+d+(da-d)*f,py)}cx.stroke();
+    cx.strokeStyle='rgba(30,12,5,.5)';cx.lineWidth=1.2;cx.beginPath();cx.moveTo(X(ex2)+d,Y(ey));cx.lineTo(X(ex2)+d,Y(ey)+2.5);cx.lineTo(X(ex2),Y(ey)+2.5);cx.stroke();
+  }
+}
 function drawFarmSpr(b,t){
   const yb=b-FARM.yard;
   // Turm (Körper) + Wetterhahn, der sich im Wind dreht (Drehung um die Stange = Stauchung in x)
-  const tw=FAM.tower,tl=FARM.silo-tw[2]/FAD/2,tt=yb+2-tw[3]/FAD;fSpr('tower',tl,tt);
+  const tw=FAM.tower,tl=FARM.silo-tw[2]/FAD/2,tt=yb+2-tw[3]/FAD;bSides('tower',tl,tt);fSpr('tower',tl,tt);
   const vn=FAM.vane,px=tl+76.6/FAD,ang=Math.sin(t*.45)*.9+Math.sin(t*1.7)*.15,sx=Math.cos(ang);
   cx.save();cx.translate(px,tt);cx.scale(Math.abs(sx)<.12?.12*Math.sign(sx||1):sx,1);cx.drawImage(FA,vn[0],vn[1],vn[2],vn[3],-76.6/FAD,-vn[3]/FAD+1,vn[2]/FAD,vn[3]/FAD);cx.restore();
   // Scheune
-  const bn=FAM.barn,bt=yb+2-bn[3]/FAD;fSpr('barn',FS.bx,bt);
+  const bn=FAM.barn,bt=yb+2-bn[3]/FAD;bSides('barn',FS.bx,bt);fSpr('barn',FS.bx,bt);
   // Haus
   const hs=FAM.house,hx=FS.hx,ht=yb+2-hs[3]/FAD,door=hx+117.6;
   // Kaminrauch
   for(let i=0;i<7;i++){const k=(t*.13+i/7)%1;cx.fillStyle=`rgba(236,230,222,${.42*(1-k)*Math.min(1,k*10)})`;circ(hx+193+k*30+Math.sin(t*.8+i)*4,ht+12-k*80,4+k*13)}
-  fSpr('house',hx,ht);
+  bSides('house',hx,ht);fSpr('house',hx,ht);
   // warmes Licht: Laterne neben der Tür flackert, ein Fenster oben glimmt
   const fl=.8+.2*Math.sin(t*9.1)*Math.sin(t*5.3);cx.save();cx.globalCompositeOperation='lighter';
   glow(hx+146,ht+127.6,26*fl,'rgba(255,190,90,.35)');glow(hx+146,ht+127.6,7,`rgba(255,235,170,${.5*fl})`);
