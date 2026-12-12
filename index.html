@@ -2224,6 +2224,8 @@ function draw(now){
       cx.lineWidth=1;cx.lineCap='round';for(let k=0;k<9;k++){const hx=px-6+rn()*(T+12);if(solid(Math.floor(hx/T),y-1)&&tile(Math.floor(hx/T),y-1)!=='B')continue;const l=4+rn()*7,a=(rn()-.5)*.8;cx.strokeStyle=k%3?'rgba(225,190,105,.9)':'rgba(170,125,50,.8)';cx.beginPath();cx.moveTo(hx,py+1+rn()*2);cx.lineTo(hx+Math.cos(a)*l,py+1+Math.sin(a)*l-1);cx.stroke()}}
   }
   if(mode==='main'&&PILE.x1+80>cam.x&&PILE.x0-80<cam.x+VWz)cliffFoot(t);
+  // Felsblock der Höhle vor der Erdkante des Hügels (gleiches Bild, nur der rechte Teil)
+  if(mode==='main'&&cvOK&&PILE.x1+80>cam.x&&PILE.x0-80<cam.x+VWz){cx.save();cx.beginPath();cx.rect(279.7*T,0,4*T,13*T);cx.clip();caveImg(t);cx.restore()}
   // Gruben: unten dunkel auslaufen lassen statt harter Kante
   if(mode==='cave'){roomFg(t);bearFlies(t,fdt)}
   if(mode==='mill')millFg(t);
