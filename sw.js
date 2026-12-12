@@ -1,7 +1,7 @@
 // Offline-Cache: erst Netz (damit Updates sofort ankommen), sonst gespeicherte Version.
-const CACHE = 'scarecrow-v45';
+const CACHE = 'scarecrow-v46';
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'index.html', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'sprites/scarecrow.webp', 'sprites/crow.webp','sprites/raven.webp','sprites/king.webp','sprites/bear.webp','sprites/fly.webp','sprites/hedge.webp','sprites/pumpkin.webp','sprites/farm.webp','sprites/trees.webp','sprites/bgtrees.webp','sprites/start.webp','sprites/ground.webp','sprites/soil.webp','sprites/hof.webp','sprites/feld.webp','sprites/sky.webp','sprites/zone2.webp','sprites/zone3.webp','sprites/clouds.webp'])));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'index.html', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'sprites/scarecrow.webp', 'sprites/crow.webp','sprites/raven.webp','sprites/king.webp','sprites/bear.webp','sprites/fly.webp','sprites/hedge.webp','sprites/pumpkin.webp','sprites/farm.webp','sprites/trees.webp','sprites/bgtrees.webp','sprites/start.webp','sprites/ground.webp','sprites/soil.webp','sprites/hof.webp','sprites/feld.webp','sprites/sky.webp','sprites/zone2.webp','sprites/zone3.webp','sprites/clouds.webp','sprites/cave.webp'])));
   self.skipWaiting();
 });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));

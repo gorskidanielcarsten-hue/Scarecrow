@@ -156,7 +156,7 @@ function build(){
   ground(170,185,11);put(172,10,'C');row(176,178,9,'o');row(180,183,8,'-');row(181,182,7,'o');ground(186,192,8);row(187,191,7,'o');row(194,196,6,'o');
   // Höhle in der Ecke: Felswand mit Überhang über dem Eingang; hinauf geht es über Stein und Felsbank
   ground(198,210,10);row(208,210,8,'-');
-  ground(211,216,10);fill(211,216,6,7,'W');fill(211,216,8,9,'h');ground(217,219,11);fill(217,219,6,10,'W');put(213,3,'o');put(215,2,'o');
+  ground(211,216,10);fill(211,216,6,7,'W');fill(211,216,8,9,'h');ground(217,219,10);fill(217,219,5,9,'W');put(213,3,'o');put(215,2,'o');
   ground(220,229,5);row(221,222,3,'o');row(225,226,4,'^');row(227,228,3,'o');
   ground(230,233,7);row(231,232,5,'o');ground(234,239,9);row(235,237,7,'o');
   // Brennender Wald
@@ -456,9 +456,14 @@ function roomFg(t){
 // ---------- Apfelwiese & Hof: Dekoration ----------
 // Steinhaufen mit Höhleneingang
 // Felswand an der Höhle (Welt-Spalten): Stein 266–267, Felsbank 268–270, Überhang 271–276 über dem Eingang, Wand 277–279
-const ROCKZ=[268,270];
+const ROCKZ=[268,279];
 const PILE={x0:265*T,x1:281*T};
-const CAVE={L:271.5*T,R:276.6*T,top:8*T};
+const CAVE={L:273.3*T,R:277*T,top:8*T};
+// gemalte Bärenhöhle: Bildzeilen stückweise auf die Kachelhöhen gelegt (Boden, Felsbank, Überhang, Felsblock)
+const CV=new Image();let cvOK=false;CV.onload=()=>{cvOK=true};CV.src='sprites/cave.webp';
+const CVY=[[0,128],[115,160],[230,192],[535,256],[725,320],[828,354.7]],CVK=.264,CVX=268*T-60*CVK,CVS=1003/1900;
+function caveImg(t){for(let i=0;i<CVY.length-1;i++){const [y0,w0]=CVY[i],[y1,w1]=CVY[i+1];cx.drawImage(CV,0,y0*CVS,1003,(y1-y0)*CVS,CVX,w0,1900*CVK,w1-w0+.4)}
+  for(let i=0;i<2;i++){const mx=274.7*T+i*22,pu=.6+.4*Math.sin(t*1.5+i*2);glow(mx,9.15*T,12*pu,'#ffb04a22');cx.fillStyle=`rgba(255,190,110,${.55*pu})`;cx.beginPath();cx.ellipse(mx,9.15*T,2.6,1.4,0,0,7);cx.fill()}}
 // glatte, leicht unregelmäßige Kontur durch Punkte (in Kachel-Einheiten)
 function sPath(pts,close=true){const P=pts.map(([x,y])=>[x*T,y*T]);cx.beginPath();cx.moveTo((P[0][0]+P[1][0])/2,(P[0][1]+P[1][1])/2);
   for(let i=1;i<P.length+(close?1:-1);i++){const a=P[i%P.length],b=P[(i+1)%P.length];cx.quadraticCurveTo(a[0],a[1],(a[0]+b[0])/2,(a[1]+b[1])/2)}if(close)cx.closePath()}
@@ -467,7 +472,7 @@ const CLIFF=[[280.6,11.6],[276.9,11.6],[276.95,10.2],[276.85,9.3],[276.55,8.6],[
   [270.3,8.45],[269.5,8.34],[268.7,8.24],[268.1,8.16],[267.88,8.07],[268.0,7.97],[268.6,7.96],[269.4,7.97],[270.25,7.95],[270.5,7.6],[270.42,7.1],[270.6,6.6],[270.85,6.28],[271.3,6.03],[272.2,5.95],[274,5.98],[276,5.93],[278,5.96],[279.3,5.95],[279.75,5.6],[280.05,5.0],[280.6,4.95]];
 // Felsfuß: die Felswand läuft unregelmäßig in die Erde aus (über der Bodenebene gezeichnet)
 const FOOT=[[276.93,9.95],[276.75,10.35],[276.9,10.75],[277.25,11.05],[277.5,11.45],[278.1,11.6],[278.6,11.95],[279.2,11.75],[279.7,12.1],[280.3,11.8],[280.8,11.3],[281.25,10.9],[281.1,10.2],[281.5,9.6],[281.3,8.9],[281.65,8.2],[281.35,7.4],[281.55,6.7],[281.2,6.1],[280.75,5.8],[280.3,5.85],[279.6,6.4],[278.6,8.2],[277.6,9.4]];
-function cliffFoot(t){
+function cliffFoot(t){if(cvOK)return;
   cx.save();cx.fillStyle='#4d4943';sPath(FOOT);cx.fill();sPath(FOOT);cx.clip();
   let gr=cx.createLinearGradient(0,6*T,0,11*T);gr.addColorStop(0,'rgba(255,244,222,.07)');gr.addColorStop(.5,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.35)');cx.fillStyle=gr;cx.fillRect(276*T,4.5*T,7*T,6.5*T);
   cx.fillStyle='rgba(0,0,0,.35)';cx.fillRect(276*T,11*T,7*T,2*T);gr=cx.createLinearGradient(0,11*T,0,12.2*T);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.3)');cx.fillStyle=gr;cx.fillRect(276*T,11*T,7*T,1.3*T);
@@ -481,7 +486,7 @@ function cliffFoot(t){
   for(let k=0;k<22;k++){const i=1+Math.floor(r()*17),[ax,ay]=FOOT[i],[bx,by]=FOOT[i+1],u=r(),ex=(ax+(bx-ax)*u)*T,ey=(ay+(by-ay)*u)*T,nx=(by-ay),ny=-(bx-ax),nl=Math.hypot(nx,ny)||1,d=4+r()*r()*40,w=Math.max(2.2,9-d*.17)*(.6+r()*.5);
     rockBlob(ex+nx/nl*d,ey+ny/nl*d,w,w*.68,'#4d4943',k*97+5,.12)}
 }
-function drawPile(t){
+function drawPile(t){if(cvOK){caveImg(t);return}
   cx.save();
   // Höhlenmund: Rückwand und Tiefe
   const L=271*T,R=277*T,ov=8*T,b=10*T;let gr=cx.createLinearGradient(L,0,R,0);gr.addColorStop(0,'#2a2622');gr.addColorStop(.4,'#141210');gr.addColorStop(1,'#080707');
