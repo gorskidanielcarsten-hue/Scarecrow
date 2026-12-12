@@ -225,7 +225,7 @@ function buildMill(){
   let l=1;for(let r=51;r>=19;r-=3){l?fill(1,7,r,r,'-'):fill(10,16,r,r,'-');l^=1}
   fill(10,16,AF+2,AF+2,'-');      // letzte Stufe zur Plattform
   fill(1,16,AF,AF,'-');           // Arena
-  fill(1,3,AF-4,AF-4,'-');fill(14,16,AF-4,AF-4,'-'); // Seitenbalken zum Raufspringen
+  fill(1,4,AF-4,AF-4,'-');fill(13,16,AF-4,AF-4,'-'); // Seitenbalken zum Raufspringen
   fill(6,6,52,53,'B');
   for(const [x,y] of[[4,50],[13,47],[3,44],[14,41],[5,38],[12,35],[4,32],[13,29],[3,26],[14,23],[2,10],[15,10],[8,9],[9,9]])mg[y][x]='o';
   const ap=(x,row)=>({x:x*T,y:(row+1)*T-5,hang:false,got:false,ph:Math.random()*6});
@@ -288,7 +288,7 @@ function kPose(t){
 function drawCrown(x,y,s){cx.fillStyle='#d9a73a';cx.beginPath();cx.moveTo(x-6*s,y);cx.lineTo(x-6*s,y-7*s);cx.lineTo(x-3*s,y-3*s);cx.lineTo(x,y-10*s);cx.lineTo(x+3*s,y-3*s);cx.lineTo(x+6*s,y-7*s);cx.lineTo(x+6*s,y);cx.closePath();cx.fill();cx.fillStyle='#b8323a';circ(x,y-2.5*s,1.6*s)}
 // Dunkelheit in der Mühle: Licht nur um die Vogelscheuche (wächst mit den Glühwürmchen), um Glühwürmchen und Laternen
 const DKC=document.createElement('canvas');DKC.width=320;DKC.height=180;const dkx=DKC.getContext('2d');
-function millDark(t){roomDark(t,.74*Math.max(0,1-millSailA*2))}
+function millDark(t){roomDark(t,.74*Math.max(0,1-millSailA*2),millLights)}
 // gleiche Dunkelheit in der Bärenhöhle: Licht vom Ausgang, von Pilzen, Glühwürmchen und um die Vogelscheuche – der Bär liegt im Dunkeln
 // Leuchtpilze in der gemalten Höhlenwand (Positionen im Bild) – sanft pulsierender türkiser Schimmer
 const SHR=[[1059,148,1],[216,160,.9],[555,262,.7],[1029,164,.45]];
@@ -1052,10 +1052,10 @@ function drawMillScene(t){
   if(mode==='main'&&mx>cam.x-400&&mx<cam.x+VWz+400){
     cx.save();cx.translate(mx,mb);cx.scale(2,2);cx.translate(-mx,-mb);
     glow(mx,mb-100,180,'#ff6a2a26');
-    const orb=[];for(let i=0;i<7;i++){const ang=t*(.45+i*.04)*(i%2?1:-1)+i*.9,ox_=mx+Math.cos(ang)*(110+i*9),oy_=mb-235+Math.sin(ang)*(34+i*4)-i*6;orb.push([ox_,oy_,Math.sin(ang),-Math.sin(ang)*(i%2?1:-1),i])}
+    const orb=[];for(let i=0;i<7;i++){const ang=t*(.45+i*.04)*(i%2?1:-1)+i*.9,ox_=mx+Math.cos(ang)*(110+i*9),oy_=mb-MXN-30+Math.sin(ang)*(34+i*4)-i*6;orb.push([ox_,oy_,Math.sin(ang),-Math.sin(ang)*(i%2?1:-1),i])}
     for(const [ox_,oy_,z,vd,i] of orb)if(z<0){cx.save();cx.translate(ox_,oy_);cx.scale((vd>0?1:-1)*.45,.45);cx.globalAlpha=.75;ravenBody(t,i*1.7,8,null,0);cx.restore();cx.globalAlpha=1}
     drawMillExt(mx,mb,t);
-    const cawNow=Math.sin(t*.7)>.93;if(kgOK)kSpr('kcaw',cawNow?1:0,mx-4,mb-169,-1,.62,true);else ravenKing(mx-4,mb-175,t,cawNow,-1,.75);millExtSails(mx,mb,t);
+    const cawNow=Math.sin(t*.7)>.93;if(kgOK)kSpr('kcaw',cawNow?1:0,mx-2,mb-MXN,-1,.36,true);else ravenKing(mx-2,mb-MXN-4,t,cawNow,-1,.55);millExtSails(mx,mb,t);
     if(cawNow&&!kingCaw&&Math.abs(p.x-mx)<14*T&&ac&&AU.master)ravenCaw(ac.currentTime,.16,0,3,.5);kingCaw=cawNow;
     for(const [ox_,oy_,z,vd,i] of orb)if(z>=0){cx.save();cx.translate(ox_,oy_);cx.scale((vd>0?1:-1)*.55,.55);ravenBody(t,i*1.7,8,i%3===0?'coin':null,0);cx.restore()}
     cx.restore();
@@ -1492,12 +1492,12 @@ function step(){
   parts=parts.filter(q=>q.l>0);
   toast.t-=dt;
   // nahe der Mühle zoomt die Kamera heraus, damit die große Mühle samt König ins Bild passt
-  const md=mode==='main'?(goal.x*T-p.x)/T:99,zu=Math.max(0,Math.min(1,(24-md)/14)),zt=1-.42*zu*zu*(3-2*zu);
+  const md=mode==='main'?(goal.x*T-p.x)/T:99,zu=Math.max(0,Math.min(1,(24-md)/14)),zt=1-.5*zu*zu*(3-2*zu);
   zoom+=(zt-zoom)*Math.min(1,2.5*dt);VWz=VW/zoom;VHz=VH/zoom;
   cam.x+=((p.x-VWz/2+p.face*50)-cam.x)*Math.min(1,4*dt);
   const nearMill=zu>0;
   const arena=mode==='mill'&&p.y<(AF+1)*T;
-  const ty=arena?AF*T+76-VH:nearMill?p.y+p.h+24-VHz*(1-.22*(1-zu)):p.y-VHz*.55;
+  const ty=arena?ART-4:nearMill?p.y+p.h+24-VHz*(1-.22*(1-zu)):p.y-VHz*.55;
   cam.y+=(ty-cam.y)*Math.min(1,(nearMill?2:3)*dt);
   cam.x=W*T<VWz?(W*T-VWz)/2:Math.max(0,Math.min(W*T-VWz,cam.x));cam.y=nearMill?Math.max(-460,Math.min(H*T-VHz*.85,cam.y)):Math.max(0,Math.min(H*T-VHz,cam.y));
 }
@@ -1856,92 +1856,88 @@ function sail(L,dmg,seed){
   if(seed%2===0&&dmg<.5){cx.fillStyle='rgba(70,52,40,.55)';cx.beginPath();cx.moveTo(1,from+4);cx.lineTo(w,from+2);cx.lineTo(w*.8,from+26);cx.lineTo(w*.3,from+34);cx.lineTo(2,from+20);cx.fill()} // Segelfetzen
   if(dmg>.3){cx.fillStyle='#ff6a2a';{const ga=cx.globalAlpha;cx.globalAlpha=ga*.45;circ(w*.6,to,1.8);cx.globalAlpha=ga}}
 }
+// ===== Mühle aus den Vorlagen: Außenruine, Flügelkreuz, Innenwand, Balken, Brandschutt, Arena =====
+const MU=new Image(),MUM={"ext":[0,0,354,1100],"sail":[356,0,627,627],"ladder":[985,0,184,184],"chain":[1171,0,44,183],"gear":[1217,0,193,182],"hopper":[1412,0,210,150],"lantern":[1624,0,85,146],"sacks":[1711,0,202,144],"stone":[0,1102,249,136],"crate":[251,1102,260,127],"sack":[513,1102,210,108],"brL":[725,1102,348,90],"brR":[1075,1102,337,89],"fL":[1414,1102,341,88],"fR":[0,1240,351,86],"brk":[353,1240,143,74],"bricks":[498,1240,236,70],"bL0":[736,1240,372,68],"bR0":[1110,1240,366,68],"embers":[1478,1240,254,68],"sl0":[0,1328,356,64],"bR2":[358,1328,278,60],"sl1":[638,1328,264,59],"bL1":[904,1328,320,58],"bL2":[1226,1328,261,54],"bR1":[1489,1328,326,54],"ash":[0,1394,271,38]};let muOK=false;MU.onload=()=>{muOK=true};MU.src='sprites/muehle.webp';
+const MWL=new Image();let mwOK=false;MWL.onload=()=>{mwOK=true};MWL.src='sprites/mwall.webp';
+const MAR=new Image();let maOK=false;MAR.onload=()=>{maOK=true};MAR.src='sprites/arena.webp';
+// Arena-Bild: 576 px breit, Bodenlinie (Bild-y 740 von 941) auf AF*T, Seitenbalken (Bild-y 368) genau 4 Kacheln darüber
+const ARS=576/1672,ART=AF*T-740*ARS,ARB=ART+941*ARS;
+function muD(k,x,y,w,h,fl){const f=MUM[k];if(!f)return;if(fl){cx.save();cx.translate(x+w,y);cx.scale(-1,1);cx.drawImage(MU,f[0],f[1],f[2],f[3],0,0,w,h);cx.restore()}else cx.drawImage(MU,f[0],f[1],f[2],f[3],x,y,w,h)}
+// Prop mit Fußpunkt (x Mitte, b Boden) und Breite in Weltpixeln
+function muP(k,x,b,w,fl){const f=MUM[k];const h=f[3]*w/f[2];muD(k,x-w/2,b-h,w,h,fl);return h}
+// Flügelkreuz aus der Vorlage, Mitte = Nabe, r = Flügellänge
+function muSail(x,y,r,rot){const f=MUM.sail;cx.save();cx.translate(x,y);cx.rotate(rot);const s=r/(f[2]*.5);cx.drawImage(MU,f[0],f[1],f[2],f[3],-f[2]*s/2,-f[3]*s/2,f[2]*s,f[3]*s);cx.restore()}
+// Außen: gemalte Ruine (Einheiten wie vorher: das Ganze wird um (mx,mb) doppelt skaliert)
+const MXS=290/1100,MXH=(1088-250)*MXS,MXN=(1088-186)*MXS;   // Maßstab, Nabe und Nest über dem Boden
 function drawMillExt(mx,mb,t){
-  const fl=.5+.3*Math.sin(t*3)+.15*Math.sin(t*7.3);
-  // Rauch über der Kappe
-  for(let i=0;i<6;i++){const k=(t*.12+i/6)%1;cx.fillStyle=`rgba(40,34,32,${.35*(1-k)})`;circ(mx+12+k*40+Math.sin(t+i)*6,mb-178-k*120,8+k*22)}
-  // Steinsockel (Erdgeschoss)
-  cx.fillStyle='#2b2422';cx.beginPath();cx.moveTo(mx-44,mb);cx.lineTo(mx-41,mb-40);cx.lineTo(mx+41,mb-40);cx.lineTo(mx+44,mb);cx.fill();
-  cx.strokeStyle='#1a1514';cx.lineWidth=.8;cx.beginPath();for(let y=mb-5;y>mb-40;y-=5){cx.moveTo(mx-43,y);cx.lineTo(mx+43,y);for(let x=mx-40+((y/5)%2)*5;x<mx+40;x+=10){cx.moveTo(x,y);cx.lineTo(x,y-5)}}cx.stroke();
-  cx.fillStyle='#120e0d';cx.beginPath();cx.moveTo(mx-10,mb);cx.lineTo(mx-10,mb-22);cx.quadraticCurveTo(mx,mb-30,mx+10,mb-22);cx.lineTo(mx+10,mb);cx.fill();   // Tor
-  glow(mx,mb-12,22,'#ff6a2a55');cx.fillStyle='#3a1a10';cx.globalAlpha=.6+.3*fl;cx.fillRect(mx-8,mb-18,16,18);cx.globalAlpha=1;
-  // Achtkant-Körper: drei sichtbare Seiten, verjüngt, mit Schindeln
-  const yb=mb-40,yt=mb-150,hb=38,ht=21;
-  const X=(u,y)=>mx+u*(hb+(ht-hb)*(yb-y)/(yb-yt));
-  cx.fillStyle='#1e1816';cx.beginPath();cx.moveTo(X(-1,yb),yb);cx.lineTo(X(-1,yt),yt);cx.lineTo(X(1,yt),yt);cx.lineTo(X(1,yb),yb);cx.fill();
-  cx.fillStyle='#151110';cx.beginPath();cx.moveTo(X(-1,yb),yb);cx.lineTo(X(-1,yt),yt);cx.lineTo(X(-.45,yt),yt);cx.lineTo(X(-.45,yb),yb);cx.fill();
-  cx.fillStyle='#241d1a';cx.beginPath();cx.moveTo(X(.45,yb),yb);cx.lineTo(X(.45,yt),yt);cx.lineTo(X(1,yt),yt);cx.lineTo(X(1,yb),yb);cx.fill();
-  cx.strokeStyle='#0e0b0a';cx.lineWidth=1;cx.beginPath();for(let y=yb-4;y>yt;y-=4.5){cx.moveTo(X(-1,y),y);cx.lineTo(X(1,y),y)}cx.stroke();          // Reetschindeln
-  cx.strokeStyle='#0a0807';cx.lineWidth=1.6;cx.beginPath();for(const u of[-.45,.45]){cx.moveTo(X(u,yb),yb);cx.lineTo(X(u,yt),yt)}cx.stroke();        // Eckständer
-  // Brandlöcher: Rippen sichtbar, Glut an den Rändern
-  for(const [u,y,w,h] of[[-.25,mb-120,10,16],[.55,mb-84,9,22],[-.6,mb-66,8,12]]){const hx=X(u,y);
-    cx.fillStyle='#050404';cx.beginPath();cx.moveTo(hx-w*.5,y);cx.lineTo(hx-w*.2,y-h*.5);cx.lineTo(hx+w*.4,y-h*.45);cx.lineTo(hx+w*.6,y+h*.1);cx.lineTo(hx+w*.1,y+h*.5);cx.lineTo(hx-w*.4,y+h*.35);cx.fill();
-    cx.strokeStyle='#2a201c';cx.lineWidth=1.3;cx.beginPath();cx.moveTo(hx-w*.1,y-h*.5);cx.lineTo(hx-w*.1,y+h*.5);cx.moveTo(hx+w*.3,y-h*.45);cx.lineTo(hx+w*.3,y+h*.4);cx.stroke();
-    cx.strokeStyle=`rgba(255,110,40,${.35+.4*fl})`;cx.lineWidth=1;cx.beginPath();cx.moveTo(hx-w*.5,y);cx.lineTo(hx-w*.2,y-h*.5);cx.lineTo(hx+w*.4,y-h*.45);cx.stroke();
-    glow(hx,y,12,'#ff6a2a33')}
-  // Fenster
-  cx.fillStyle='#0a0807';cx.fillRect(mx-4,mb-108,8,10);cx.fillStyle='#ff7a30';cx.globalAlpha=.25+.3*fl;cx.fillRect(mx-3,mb-107,6,8);cx.globalAlpha=1;
-  // Umlaufende Galerie (Stelling) mit Geländer und Streben, rechts eingebrochen
-  const gy=mb-42;cx.fillStyle='#231b17';cx.fillRect(mx-66,gy,104,3.5);
-  cx.save();cx.translate(mx+38,gy);cx.rotate(.35);cx.fillRect(0,0,26,3.5);cx.restore();
-  cx.strokeStyle='#231b17';cx.lineWidth=1.6;cx.beginPath();
-  for(let x=mx-64;x<=mx+36;x+=9){cx.moveTo(x,gy);cx.lineTo(x,gy-9)}cx.moveTo(mx-65,gy-9);cx.lineTo(mx+36,gy-9);
-  cx.moveTo(mx-62,gy+3);cx.lineTo(mx-43,mb-14);cx.moveTo(mx+30,gy+3);cx.lineTo(mx+43,mb-14);cx.stroke();
-  // Staartbalken mit Kruirad zur Galerie
-  cx.lineWidth=2.4;cx.beginPath();cx.moveTo(mx+16,mb-160);cx.lineTo(mx+54,gy-2);cx.stroke();
-  cx.lineWidth=1;cx.beginPath();cx.arc(mx+54,gy-8,7,0,7);for(let a=0;a<6;a++){cx.moveTo(mx+54,gy-8);cx.lineTo(mx+54+Math.cos(a+.3)*7,gy-8+Math.sin(a+.3)*7)}cx.stroke();
-  // Kappe: Bootsform mit Baard
-  cx.fillStyle='#1b1615';cx.beginPath();cx.moveTo(mx-27,yt+2);cx.quadraticCurveTo(mx-26,yt-18,mx,yt-24);cx.quadraticCurveTo(mx+26,yt-18,mx+27,yt+2);cx.fill();
-  cx.fillStyle='#2a221f';cx.beginPath();cx.moveTo(mx-24,yt+2);cx.lineTo(mx+24,yt+2);cx.lineTo(mx+20,yt+7);cx.lineTo(mx-20,yt+7);cx.fill();             // Baard
-  cx.strokeStyle='#0d0a09';cx.lineWidth=.8;cx.beginPath();for(let k=-20;k<=20;k+=6){cx.moveTo(mx+k,yt+2);cx.quadraticCurveTo(mx+k*.9,yt-12,mx+k*.4,yt-21)}cx.stroke();
-  cx.fillStyle='#ff6a2a';cx.globalAlpha=.3+.35*fl;cx.fillRect(mx-12,yt+3.5,3,2);cx.fillRect(mx+6,yt+3.5,4,2);cx.globalAlpha=1;
-  // Aussichtsdeck auf der Kappe: hier sitzt der Rabenkönig
-  const dk=yt-25;cx.fillStyle='#1b1615';cx.fillRect(mx-6,dk,12,5);
-  cx.strokeStyle='#231b17';cx.lineWidth=1.6;cx.beginPath();cx.moveTo(mx-22,dk+3);cx.lineTo(mx-8,yt-14);cx.moveTo(mx+22,dk+3);cx.lineTo(mx+8,yt-14);cx.stroke();
-  cx.lineWidth=1.3;cx.beginPath();for(let x=mx-30;x<=mx+30;x+=7.5){if(x>mx+10&&x<mx+20)continue;cx.moveTo(x,dk);cx.lineTo(x,dk-8)}cx.moveTo(mx-31,dk-8);cx.lineTo(mx+9,dk-8);cx.moveTo(mx+21,dk-8);cx.lineTo(mx+31,dk-8);cx.stroke();
-  cx.fillStyle='#2e2420';cx.fillRect(mx-33,dk,66,3.5);cx.fillStyle='#43352d';cx.fillRect(mx-33,dk,66,1);
-  cx.fillStyle='#ff6a2a';cx.globalAlpha=.25+.3*fl;cx.fillRect(mx-20,dk+1.5,6,1.2);cx.globalAlpha=1;
+  if(!muOK)return;const f=MUM.ext,w=f[2]*MXS,h=f[3]*MXS;
+  for(let i=0;i<6;i++){const k=(t*.12+i/6)%1;cx.fillStyle=`rgba(40,34,32,${.3*(1-k)})`;circ(mx+10+k*40+Math.sin(t+i)*6,mb-MXN-40-k*120,8+k*22)}
+  cx.drawImage(MU,f[0],f[1],f[2],f[3],mx-176*MXS,mb-1088*MXS,w,h);
+  const fl=.5+.3*Math.sin(t*3)+.15*Math.sin(t*7.3);glow(mx,mb-14,26,`rgba(255,120,50,${.12+.1*fl})`);
 }
-// Flügelkreuz außen: vor dem Deck und vor dem König
-function millExtSails(mx,mb,t){const hy=mb-156;cx.save();cx.translate(mx,hy);cx.rotate(t*.22+.4);
-  const D=[.15,.55,.95,.35];for(let i=0;i<4;i++){cx.rotate(Math.PI/2);sail([104,96,100,98][i],D[i],i)}
-  cx.restore();cx.fillStyle='#2e2725';circ(mx,hy,6);cx.fillStyle='#3e3532';circ(mx,hy,3)}
-// Innenansicht: Achtkant mit Ständern, Böden, Königswelle, Kammrad, Mühlsteinen und Sackaufzug (Welt-Koordinaten)
-// Oberste Ebene der Mühle: offene Plattform unter freiem Himmel
-const STARS=(()=>{let sd=5;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,a=[];for(let i=0;i<70;i++)a.push([r()*36*T,r()*(AF-1)*T-200,r()*1.3+.3,r()*6]);return a})();
+function millExtSails(mx,mb,t){if(muOK)muSail(mx,mb-MXH,98,t*.22+.4)}
+// Innen: gemalte Schachtwand, Bodenlinie der Vorlage (Bild-y 2120) auf dem Mühlenboden
+const MWS=576/724;
+// Plattform-Sprites je Reihe (links: Ziegelanker an der linken Wand, rechts gespiegelt)
+const MPL={51:'bL0',45:'brL',39:'bL1',33:'bL2',27:'brL',21:'bL0'},MPR={48:'bR0',42:'bR1',36:'brR',30:'bR2',24:'bR0',18:'brR'};
+const MTOP={bL0:20,bL1:16,bL2:17,bR0:20,bR1:16,bR2:19,brL:16,brR:10};
+// Brandschutt: [Sprite, x (Kacheln), Boden-Reihe, Breite px, gespiegelt]
+const MPROPS=[['fR',13.2,54,190,0],['stone',9.6,54,120,0],['sacks',4.3,54,92,0],['bricks',11.3,54,92,1],['embers',7.6,54,92,0],['gear',15.6,54,84,0],
+  ['ash',3.2,51,90,0],['sack',5.6,51,70,0],['crate',14,48,96,1],['embers',12,48,70,1],['hopper',3.6,45,74,0],['ash',13.4,42,96,1],['ladder',2.5,39,70,0],['bricks',5.6,39,64,0],
+  ['sacks',14.6,36,72,1],['ash',4,33,80,0],['crate',2.6,27,84,0],['embers',13.8,30,64,0],['ash',14,24,90,1],['stone',4.2,21,82,1],['embers',13.8,18,60,1]];
+// Laternen an Wandhaken, Ketten an Balken: [x px, y px]
+const MLANT=[[20,46.6*T,1],[556,40.2*T,-1],[20,34.6*T,1],[556,22.4*T,-1]],MCHAIN=[[6.2*T,51*T],[11.2*T,42*T],[6.4*T,33*T],[11.5*T,24*T]];
+function millLights(hole){for(const [x,y,d] of MLANT)hole(x+d*22,y+44,70,.7)}
+function millInside(t){
+  const x0=cam.x-40,x1=cam.x+VW+40,y0=cam.y-40,y1=cam.y+VH+40,Wd=W*T;
+  cx.fillStyle='#0d0907';cx.fillRect(x0,y0,x1-x0,y1-y0);
+  if(mwOK){const s=MWS,top=54*T-2120*s;
+    const sy=Math.max(0,(y0-top)/s),ey=Math.min(2172,(y1-top)/s);if(ey>sy)cx.drawImage(MWL,0,sy,724,ey-sy,0,top+sy*s,Wd,(ey-sy)*s)}
+  // Ränder außerhalb des Schachts abdunkeln
+  for(const [a,b,dir] of[[x0,0,1],[Wd,x1,-1]]){cx.fillStyle='#070504';cx.fillRect(a,y0,b-a,y1-y0)}
+  for(const [x,d] of[[0,1],[Wd,-1]]){const gr=cx.createLinearGradient(x,0,x+d*40,0);gr.addColorStop(0,'rgba(6,4,3,.85)');gr.addColorStop(1,'rgba(6,4,3,0)');cx.fillStyle=gr;cx.fillRect(Math.min(x,x+d*40),y0,40,y1-y0)}
+  if(!muOK)return;
+  const vis=(a,b)=>b>y0&&a<y1;
+  // Ketten hängen von den Balken
+  for(const [x,y] of MCHAIN){if(!vis(y,y+120))continue;const sw=Math.sin(t*.8+x)*.04;cx.save();cx.translate(x,y+4);cx.rotate(sw);muP('chain',0,96,20);cx.restore()}
+  // Laternen an Wandhaken
+  for(const [x,y,d] of MLANT){if(!vis(y-20,y+90))continue;muP('brk',x+d*30,y+26,64,d<0);const sw=Math.sin(t*1.1+y)*.06;cx.save();cx.translate(x+d*44,y+18);cx.rotate(sw);muP('lantern',0,58,30);cx.restore();
+    const fl=.75+.25*Math.sin(t*7+y)*Math.sin(t*3.1);cx.save();cx.globalCompositeOperation='lighter';glow(x+d*44,y+52,46,`rgba(255,170,70,${.28*fl})`);cx.restore()}
+}
+function millPlats(t){if(!muOK)return;const y0=cam.y-40,y1=cam.y+VH+40,Wd=W*T,vis=(a,b)=>b>y0&&a<y1;
+  // Brandschutt
+  for(const [k,x,r,w,fl] of MPROPS){if(!vis(r*T-120,r*T+10))continue;muP(k,x*T,r*T+3,w,fl)}
+  // Plattformen aus Balken und Brücken
+  for(const [M,L] of[[MPL,1],[MPR,0]])for(const r in M){const y=r*T;if(!vis(y-40,y+60))continue;const k=M[r],f=MUM[k],w=7*T+14,s=w/f[2],h=f[3]*s;
+    muD(k,L?-6:Wd-w+6,y-MTOP[k]*s+2,w,h,false)}
+  // Glut, die nach oben treibt
+  for(let i=0;i<16;i++){const k=(t*.05+i*.0625)%1,x=(i*131)%Wd,y=y1-k*(y1-y0);cx.globalAlpha=Math.sin(k*Math.PI)*.6;cx.fillStyle='#ff9a4a';cx.fillRect(x+Math.sin(t+i)*8,y,2,2)}cx.globalAlpha=1;
+}
+function millTop(t){
+  const Wd=W*T,x0=cam.x-40,x1=cam.x+VW+40,y0=cam.y-40,dk=AF*T;
+  const gr=cx.createLinearGradient(0,y0,0,ART+60);gr.addColorStop(0,'#070b1c');gr.addColorStop(1,'#14244a');cx.fillStyle=gr;cx.fillRect(x0,y0,x1-x0,ARB-y0);
+  for(const [sx,sy,r,ph] of STARS){if(sy<y0||sy>ART+30)continue;cx.globalAlpha=.4+.4*Math.sin(t*1.5+ph);cx.fillStyle='#fff3d8';cx.fillRect(sx,sy,r,r)}cx.globalAlpha=1;
+  if(maOK){cx.drawImage(MAR,0,ART,Wd,ARB-ART);
+    const fg=cx.createLinearGradient(0,ART,0,ART+26);fg.addColorStop(0,'#0a1024');fg.addColorStop(1,'rgba(10,16,36,0)');cx.fillStyle=fg;cx.fillRect(0,ART,Wd,26)}
+  // Ränder außerhalb der Kuppel
+  cx.fillStyle='#07060a';cx.fillRect(x0,y0,-x0,ARB-y0);cx.fillRect(Wd,y0,x1-Wd,ARB-y0);
+  for(const [x,d] of[[0,1],[Wd,-1]]){const g2=cx.createLinearGradient(x,0,x+d*30,0);g2.addColorStop(0,'rgba(7,6,10,.9)');g2.addColorStop(1,'rgba(7,6,10,0)');cx.fillStyle=g2;cx.fillRect(Math.min(x,x+d*30),y0,30,ARB-y0)}
+  // Mondschein und Glut im Nest
+  cx.save();cx.globalCompositeOperation='lighter';const mx=Wd*.648,my=ART+102*ARS*1.5;glow(mx,my,70,'rgba(170,200,255,.12)');
+  const fl=.6+.4*Math.sin(t*2.3);glow(Wd*.5,dk-40,120,`rgba(255,190,80,${.07*fl})`);
+  for(let i=0;i<5;i++){const a=(t*.6+i*1.3)%6.28,k=(Math.sin(a*3+i)*.5+.5);glow(Wd*(.42+i*.04),dk-44-Math.sin(i*2.1)*12,6+4*k,`rgba(255,225,140,${.35*k})`)}cx.restore();
+  for(let i=0;i<14;i++){const k=(t*.07+i*.071)%1,x=cam.x+(i*113)%VW,y=dk-k*260;cx.globalAlpha=Math.sin(k*Math.PI)*.6;cx.fillStyle='#ff9a4a';cx.fillRect(x,y,2,2)}cx.globalAlpha=1;
+}
 function millInterior(t){
   const dy=AF*T+12;
   cx.save();cx.beginPath();cx.rect(cam.x-40,dy,VW+80,H*T-dy+40);cx.clip();millInside(t);cx.restore();
-  if(cam.y<dy){cx.save();cx.beginPath();cx.rect(cam.x-40,cam.y-40,VW+80,dy+16-(cam.y-40));cx.clip();millTop(t);cx.restore()}
+  if(cam.y<ARB){cx.save();cx.beginPath();cx.rect(cam.x-40,cam.y-40,VW+80,ARB-(cam.y-40));cx.clip();millTop(t);cx.restore();
+    const g2=cx.createLinearGradient(0,ARB-14,0,ARB+10);g2.addColorStop(0,'rgba(8,5,4,0)');g2.addColorStop(.6,'rgba(8,5,4,.7)');g2.addColorStop(1,'rgba(8,5,4,0)');cx.fillStyle=g2;cx.fillRect(cam.x-40,ARB-14,VW+80,24)}
+  millPlats(t);
 }
-function millTop(t){
-  const Wd=W*T,x0=cam.x-40,x1=cam.x+VW+40,y0=cam.y-40,dk=AF*T,mid=Wd/2;
-  // Himmel
-  const gr=cx.createLinearGradient(0,y0,0,dk+12);gr.addColorStop(0,'#0b0912');gr.addColorStop(.6,'#24121a');gr.addColorStop(1,'#5a2412');cx.fillStyle=gr;cx.fillRect(x0,y0,x1-x0,dk+12-y0);
-  for(const [sx,sy,r,ph] of STARS){if(sy<y0||sy>dk)continue;cx.globalAlpha=.4+.4*Math.sin(t*1.5+ph);cx.fillStyle='#fff3d8';cx.fillRect(sx,sy,r,r)}cx.globalAlpha=1;
-  const mx=mid+cam.x*.2-120,my=4*T;glow(mx,my,60,'#ffd9a022');cx.fillStyle='#e9d6b0';circ(mx,my,20);cx.fillStyle='#24121a';circ(mx+8,my-5,17);
-  // weit unten: verbranntes Land mit Bränden und Rauchsäulen
-  const hz=dk-30;cx.fillStyle='#1a0e0c';cx.beginPath();cx.moveTo(x0,dk+12);for(let x=x0;x<=x1;x+=8){const lx=x+cam.x*.0;cx.lineTo(x,hz+10*Math.sin(lx*.008)+6*Math.sin(lx*.021))}cx.lineTo(x1,dk+12);cx.fill();
-  for(let i=0;i<5;i++){const fx=i*8*T+3*T,fl=.6+.4*Math.sin(t*5+i*2);glow(fx,hz+12,30*fl,'#ff6a2a55');
-    for(let k=0;k<5;k++){const q=(t*.08+k/5+i*.13)%1;cx.fillStyle=`rgba(30,22,22,${.5*(1-q)})`;circ(fx+q*60+Math.sin(t+k)*5,hz-q*220,6+q*26)}}
-  // riesiges verbranntes Flügelkreuz hinter der Plattform
-  // Hort auf dem Deck
-  for(const [hx,s] of[[2.4*T,1.15],[15.6*T,1.05]]){cx.save();cx.translate(hx,dk);cx.scale(s,s);hoard(0,0,t);cx.restore()}
-  // Pfosten unter den Seitenbalken
-  cx.fillStyle='#3a281a';for(const px of[1.3*T,3.7*T,14.3*T,16.7*T])cx.fillRect(px-4,(AF-4)*T+6,8,4*T-6);
-  // Geländer am hinteren Rand, stellenweise eingebrochen
-  cx.strokeStyle='#4a3322';cx.lineWidth=5;cx.lineCap='round';cx.beginPath();
-  for(let x=T;x<Wd-T/2;x+=2*T){if(x>7*T&&x<9*T)continue;cx.moveTo(x,dk);cx.lineTo(x,dk-26)}
-  cx.moveTo(.6*T,dk-24);cx.lineTo(7*T,dk-24);cx.moveTo(9*T,dk-24);cx.lineTo(Wd-.6*T,dk-24);cx.moveTo(7*T,dk-24);cx.lineTo(7.6*T,dk-12);cx.stroke();
-  // Deck aus dicken Planken, darunter die Kappe
-  cx.fillStyle='#2a1c12';cx.fillRect(0,dk+8,Wd,20);
-  cx.fillStyle='#5e432b';rr(.2*T,dk,Wd-.4*T,12,4,4,2,2);cx.strokeStyle='#3a281a';cx.lineWidth=1.2;cx.beginPath();
-  for(let x=.2*T+40;x<Wd-.2*T;x+=44){cx.moveTo(x,dk+1);cx.lineTo(x,dk+11)}cx.moveTo(.2*T,dk+5);cx.lineTo(Wd-.2*T,dk+5);cx.stroke();
-  cx.fillStyle='#7a5a3a';cx.fillRect(.2*T,dk,Wd-.4*T,2);
-  cx.fillStyle='#ff6a2a';for(const bx of[4.5*T,10.5*T,13.5*T]){cx.globalAlpha=.35+.3*Math.sin(t*4+bx);cx.fillRect(bx,dk+3,14,2)}cx.globalAlpha=1;
-  // Glut steigt auf
-  for(let i=0;i<20;i++){const k=(t*.07+i*.05)%1,x=cam.x+(i*113)%VW,y=dk-k*300;cx.globalAlpha=Math.sin(k*Math.PI)*.7;cx.fillStyle='#ff9a4a';cx.fillRect(x,y,2,2)}cx.globalAlpha=1;
-}
+// Innenansicht: Achtkant mit Ständern, Böden, Königswelle, Kammrad, Mühlsteinen und Sackaufzug (Welt-Koordinaten)
+// Oberste Ebene der Mühle: offene Plattform unter freiem Himmel
+const STARS=(()=>{let sd=5;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,a=[];for(let i=0;i<70;i++)a.push([r()*36*T,r()*(AF-1)*T-200,r()*1.3+.3,r()*6]);return a})();
 // ===== Mühle innen: klassischer Aufbau (Mehlboden, Steinboden, Stirnrad, Aufzugsboden, Kappboden), verkohlt =====
 function charWood(x,y,w,h,base,seed,vert){let sd=seed%2147483646+1;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
   cx.fillStyle=base;cx.fillRect(x,y,w,h);cx.save();cx.beginPath();cx.rect(x,y,w,h);cx.clip();
@@ -1969,102 +1965,6 @@ function gearFace(x,y,r,rot,t){cx.save();cx.translate(x,y);
   cx.strokeStyle='#1a120c';cx.lineWidth=7;cx.beginPath();cx.arc(x,y,r+12,Math.PI*1.08,Math.PI*1.92);cx.stroke();
   cx.fillStyle='#3a2a1e';for(let k=0;k<7;k++){const a=Math.PI*(1.12+k*.12);cx.save();cx.translate(x+Math.cos(a)*(r+12),y+Math.sin(a)*(r+12));cx.rotate(a+Math.PI/2);cx.fillRect(-7,-4,14,8);cx.restore()}
   cx.fillStyle='#20180f';circ(x,y,13);cx.fillStyle='#5e442d';circ(x,y,5)}
-function millInside(t){
-  const Wd=W*T,Hd=H*T,cxm=Wd/2,fl=.5+.3*Math.sin(t*3)+.15*Math.sin(t*7.3);
-  const x0=cam.x-20,x1=cam.x+VW+20,y0=cam.y-20,y1=cam.y+VH+20,vis=(a,b)=>b>y0-40&&a<y1+40;
-  const FB=54*T,FS=46*T,FA=35*T,FK=24*T,TOP=AF*T+12;           // Böden: Mehl-, Stein-, Aufzugs-, Kappboden
-  const wx=y=>22+(FB-y)/(FB-TOP)*58;                            // Innenkante der schrägen Eckständer
-  // Grund: verrußte Wandbretter
-  cx.fillStyle='#120c09';cx.fillRect(x0,y0,x1-x0,y1-y0);
-  for(let x=Math.floor(x0/24)*24;x<x1;x+=24){const k=(x/24)&7;cx.fillStyle=k%2?'#1f150f':'#1b120d';cx.fillRect(x,y0,24,y1-y0);cx.fillStyle='#0c0806';cx.fillRect(x,y0,1.5,y1-y0);
-    if(k===3||k===6){cx.fillStyle='rgba(0,0,0,.45)';for(let y=Math.floor(y0/90)*90;y<y1;y+=90)cx.fillRect(x+4,y+((x*7)%60),16,30)}}
-  // verkohlte Stellen in den Wandbrettern: Holzkohle-Schollen mit glimmenden Rissen
-  for(let x=Math.floor(x0/24)*24;x<x1;x+=24)for(let y=Math.floor(y0/70)*70;y<y1;y+=70){const h=((x*73856093)^(y*19349663))>>>0;if(h%3)continue;const ph=22+h%40,py_=y+(h>>4)%30;
-    cx.fillStyle='#0a0705';cx.fillRect(x+1,py_,23,ph);cx.strokeStyle='#2a1c13';cx.lineWidth=1;cx.beginPath();for(let v=py_+6;v<py_+ph;v+=7){cx.moveTo(x+1,v+(h>>v%5&1));cx.lineTo(x+24,v)}for(let u=x+6;u<x+24;u+=8){cx.moveTo(u,py_);cx.lineTo(u+1,py_+ph)}cx.stroke();
-    if(h%7===0){const f2=.5+.5*Math.sin(t*2.2+h);cx.strokeStyle=`rgba(255,110,40,${.25+.35*f2})`;cx.lineWidth=.9;cx.beginPath();cx.moveTo(x+4,py_+ph*.4);cx.lineTo(x+12,py_+ph*.45);cx.lineTo(x+20,py_+ph*.38);cx.stroke()}}
-  // Ruß nach oben dichter
-  let gr=cx.createLinearGradient(0,TOP,0,FB);gr.addColorStop(0,'rgba(0,0,0,.55)');gr.addColorStop(.5,'rgba(0,0,0,.2)');gr.addColorStop(1,'rgba(40,20,10,.1)');cx.fillStyle=gr;cx.fillRect(x0,Math.max(y0,TOP),x1-x0,y1-Math.max(y0,TOP));
-  // Brandlöcher in der Wand mit Blick in die glühende Nacht
-  for(const [hx,hy,w,h] of[[5.2*T,50*T,40,26],[12.6*T,41*T,34,46],[4.4*T,29*T,30,22],[13.4*T,20*T,40,28],[9*T,31.5*T,24,18]]){if(!vis(hy-h,hy+h))continue;
-    const g=cx.createLinearGradient(0,hy-h,0,hy+h);g.addColorStop(0,'#2a1410');g.addColorStop(1,'#6a2a12');cx.fillStyle=g;
-    cx.beginPath();cx.moveTo(hx-w*.5,hy);cx.lineTo(hx-w*.25,hy-h*.5);cx.lineTo(hx+w*.3,hy-h*.45);cx.lineTo(hx+w*.5,hy+h*.05);cx.lineTo(hx+w*.15,hy+h*.5);cx.lineTo(hx-w*.35,hy+h*.4);cx.fill();
-    cx.strokeStyle='#0c0806';cx.lineWidth=3;cx.beginPath();cx.moveTo(hx-w*.1,hy-h*.5);cx.lineTo(hx-w*.05,hy+h*.5);cx.moveTo(hx+w*.22,hy-h*.45);cx.lineTo(hx+w*.25,hy+h*.4);cx.stroke();
-    cx.strokeStyle=`rgba(255,110,40,${.4+.4*fl})`;cx.lineWidth=1.5;cx.beginPath();cx.moveTo(hx-w*.5,hy);cx.lineTo(hx-w*.25,hy-h*.5);cx.lineTo(hx+w*.3,hy-h*.45);cx.lineTo(hx+w*.5,hy+h*.05);cx.stroke();
-    glow(hx,hy,w*1.3,'#ff6a2a22');cx.save();cx.globalCompositeOperation='lighter';cx.fillStyle=`rgba(255,140,60,${.04+.02*fl})`;cx.beginPath();cx.moveTo(hx-w*.3,hy);cx.lineTo(hx+w*.3,hy);cx.lineTo(hx+w*1.4,hy+4*T);cx.lineTo(hx+w*.4,hy+4*T);cx.fill();cx.restore()}
-  // Fenster mit Bogen (zerbrochen)
-  for(const [fx,fy] of[[cxm-40,50.4*T],[cxm+150,41.5*T],[cxm-170,29.5*T]]){if(!vis(fy-30,fy+30))continue;cx.fillStyle='#2a140e';rr(fx-12,fy-20,24,34,12,12,0,0);cx.fillStyle=`rgba(255,120,50,${.12+.12*fl})`;rr(fx-10,fy-18,20,30,10,10,0,0);
-    cx.strokeStyle='#3c2a1b';cx.lineWidth=2;cx.beginPath();cx.moveTo(fx,fy-18);cx.lineTo(fx,fy+12);cx.moveTo(fx-10,fy-2);cx.lineTo(fx+10,fy-2);cx.stroke();cx.fillStyle='#2a1c13';cx.fillRect(fx-15,fy+14,30,4)}
-  // schräge Eckständer mit Kreuzstreben
-  for(const s2 of[-1,1]){const P=y=>s2<0?wx(y):Wd-wx(y);
-    cx.fillStyle='#0d0907';cx.beginPath();cx.moveTo(s2<0?x0:x1,TOP);cx.lineTo(P(TOP),TOP);cx.lineTo(P(FB),FB);cx.lineTo(s2<0?x0:x1,FB);cx.fill();
-    cx.fillStyle='#2e2016';cx.beginPath();cx.moveTo(P(TOP)-s2*16,TOP);cx.lineTo(P(TOP)+s2*6,TOP);cx.lineTo(P(FB)+s2*6,FB);cx.lineTo(P(FB)-s2*22,FB);cx.fill();
-    cx.fillStyle='rgba(255,230,200,.06)';cx.beginPath();cx.moveTo(P(TOP)+s2*3,TOP);cx.lineTo(P(TOP)+s2*6,TOP);cx.lineTo(P(FB)+s2*6,FB);cx.lineTo(P(FB)+s2*3,FB);cx.fill();
-    for(let y=TOP+20;y<FB;y+=46){if(!vis(y,y+6))continue;cx.fillStyle='rgba(0,0,0,.5)';cx.fillRect(P(y)-s2*12,y,10,4+((y*3)%5))}
-    for(const [ya,yb] of[[FS,FB],[FA,FS],[FK,FA]]){if(!vis(ya,yb))continue;cx.strokeStyle='#22170f';cx.lineWidth=7;cx.beginPath();cx.moveTo(P(yb)+s2*4,yb-6);cx.lineTo(P(ya)+s2*40,ya+8);cx.stroke()}}
-  // Böden: dicke Balkenlagen, teils durchgebrannt
-  for(const [fy,brk] of[[FS,[cxm+30,cxm+92]],[FA,[cxm-120,cxm-70]],[FK,[cxm+60,cxm+130]]]){if(!vis(fy-14,fy+20))continue;const a=wx(fy)-4,b=Wd-wx(fy)+4;
-    for(const [u,v] of[[a,brk[0]],[brk[1],b]]){charWood(u,fy-8,v-u,14,'#2e2016',fy+u,false);cx.fillStyle='#120c08';cx.fillRect(u,fy+6,v-u,4)}
-    brokenEnd(brk[0],fy-8,14,1,'#2e2016');brokenEnd(brk[1],fy-8,14,-1,'#2e2016');ember(brk[0]+4,fy-2,t,fy);ember(brk[1]-6,fy+2,t,fy+3);
-    cx.fillStyle='#3a281a';for(let x=a+20;x<b-10;x+=58){if(x>brk[0]-8&&x<brk[1]+8)continue;cx.fillRect(x,fy-10,11,18);cx.fillStyle='rgba(0,0,0,.4)';cx.fillRect(x+7,fy-10,4,18);cx.fillStyle='#3a281a'}
-    // herabhängende, abgebrochene Bretter
-    cx.save();cx.translate(brk[0]+2,fy+6);cx.rotate(.5);charWood(0,0,6,26,'#2a1c13',fy,true);cx.restore()}
-  // umgestürzte, verkohlte Balken und Brandschutt auf den Böden
-  for(const [ax,ay,bx2,by2,w] of[[cxm-250,FB-4,cxm-120,FB-120,12],[cxm+250,FS-4,cxm+150,FS-150,10],[cxm-60,FA-6,cxm-230,FA-100,11],[cxm+240,FK-4,cxm+170,FK-110,9]]){if(!vis(Math.min(ay,by2),Math.max(ay,by2)))continue;
-    const L=Math.hypot(bx2-ax,by2-ay),a=Math.atan2(by2-ay,bx2-ax);cx.save();cx.translate(ax,ay);cx.rotate(a);charWood(0,-w/2,L,w,'#22170f',ax+ay,false);brokenEnd(L,-w/2,w,1,'#22170f');cx.restore();ember(bx2-6,by2+2,t,ax)}
-  for(const [dx,fy] of[[cxm-90,FB],[cxm+20,FS],[cxm-200,FA],[cxm+200,FK]]){if(!vis(fy-30,fy))continue;
-    for(let k=0;k<7;k++){const h=(dx*31+k*977)>>>0,len=18+h%26,ang=((h>>3)%60-30)/100;cx.save();cx.translate(dx+(k-3)*9,fy-8-(k%3)*4);cx.rotate(ang);charWood(-len/2,-2.5,len,5,'#1c130d',h,false);cx.restore()}
-    cx.fillStyle='rgba(60,55,50,.35)';cx.beginPath();cx.ellipse(dx,fy-8,40,5,0,0,7);cx.fill();for(let k=0;k<3;k++)ember(dx-20+k*18,fy-11,t,dx+k)}
-  // ---- Mehlboden: Beutelkiste, Schrotrohre, Säcke, Leiter ----
-  if(vis(FS,FB)){
-    const bx=cxm+70,by=FB-86;charWood(bx,by,104,86,'#3a281b',11,true);cx.fillStyle='#22170f';cx.fillRect(bx-4,by-6,112,8);cx.fillRect(bx-4,by,8,86);cx.fillRect(bx+100,by,8,86);cx.fillRect(bx,by+40,104,6);
-    cx.fillStyle='#0d0907';cx.fillRect(bx+16,by+50,72,30);cx.fillStyle='rgba(190,175,150,.18)';cx.beginPath();cx.moveTo(bx+20,by+80);cx.quadraticCurveTo(bx+52,by+62,bx+84,by+80);cx.fill();   // verrußtes Mehl
-    brokenEnd(bx+104,by+12,30,1,'#3a281b');
-    for(const sx of[cxm-150,cxm+150]){cx.strokeStyle='#3c2a1b';cx.lineWidth=7;cx.beginPath();cx.moveTo(sx,FS+6);cx.lineTo(sx+(sx<cxm?14:-6),FB-60);cx.stroke();cx.strokeStyle='rgba(0,0,0,.4)';cx.lineWidth=2;cx.stroke()}
-    const sk=(x,y,s3)=>{cx.fillStyle='#4a3e2c';cx.beginPath();cx.moveTo(x-12*s3,y);cx.quadraticCurveTo(x-15*s3,y-24*s3,x-6*s3,y-30*s3);cx.lineTo(x+6*s3,y-30*s3);cx.quadraticCurveTo(x+15*s3,y-24*s3,x+12*s3,y);cx.fill();cx.fillStyle='rgba(0,0,0,.35)';cx.fillRect(x-12*s3,y-8*s3,24*s3,8*s3);cx.fillStyle='#2a2218';cx.fillRect(x-5*s3,y-33*s3,10*s3,4*s3)};
-    const sw=Math.sin(t*.9)*2;cx.strokeStyle='#2a221a';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(cxm-136,FB-60);cx.lineTo(cxm-136+sw,FB-44);cx.stroke();sk(cxm-136+sw,FB-12,.9);
-    sk(cxm-196,FB,.8);sk(cxm-176,FB,.95);sk(cxm+196,FB,.85);
-    // Leiter nach oben, Sprossen fehlen
-    cx.strokeStyle='#3a281a';cx.lineWidth=4;cx.beginPath();cx.moveTo(cxm-232,FB);cx.lineTo(cxm-214,FS);cx.moveTo(cxm-200,FB);cx.lineTo(cxm-182,FS);for(let k=1;k<11;k++){if(k===4||k===7)continue;const u=k/11;cx.moveTo(cxm-232+18*u,FB-u*(FB-FS));cx.lineTo(cxm-200+18*u,FB-u*(FB-FS))}cx.stroke();
-    for(let k=0;k<6;k++)ember(cxm-210+k*80,FB-3-(k%2)*2,t,k)}
-  // ---- Steinboden: zwei Mahlgänge mit Bütte, Trichter und Spindel ----
-  if(vis(FA,FS)){for(const sx of[cxm-150,cxm+150]){const by=FS-8;
-      cx.fillStyle='#4a4641';rr(sx-56,by-12,112,12,3,3,0,0);cx.fillStyle='#5c5751';cx.fillRect(sx-56,by-12,112,3);         // Lieger
-      charWood(sx-52,by-44,104,34,'#3a281b',sx,true);cx.fillStyle='#22170f';cx.fillRect(sx-54,by-46,108,5);cx.fillRect(sx-54,by-24,108,3);
-      if(sx>cxm){cx.fillStyle='#0b0806';cx.beginPath();cx.moveTo(sx+14,by-44);cx.lineTo(sx+36,by-44);cx.lineTo(sx+30,by-26);cx.lineTo(sx+20,by-30);cx.fill();cx.fillStyle='#57524c';cx.fillRect(sx+18,by-24,16,6)} // Läufer sichtbar
-      cx.fillStyle='#2e2016';cx.beginPath();cx.moveTo(sx-26,by-82);cx.lineTo(sx+26,by-82);cx.lineTo(sx+8,by-54);cx.lineTo(sx-8,by-54);cx.fill();       // Trichter
-      cx.strokeStyle='#22170f';cx.lineWidth=3;cx.beginPath();cx.moveTo(sx-24,by-82);cx.lineTo(sx-30,by-46);cx.moveTo(sx+24,by-82);cx.lineTo(sx+30,by-46);cx.moveTo(sx-8,by-54);cx.lineTo(sx+12,by-48);cx.stroke();
-      cx.fillStyle='#43301f';cx.fillRect(sx-5,37.6*T,10,by-82-37.6*T);cx.fillStyle='rgba(255,230,200,.07)';cx.fillRect(sx+2,37.6*T,3,by-82-37.6*T)}       // Spindel
-    // Stirnrad auf der Königsspindel, Korbräder auf den Spindeln
-    gearEdge(cxm,37.3*T,124,14,t*.5,40,'#3c2a1b');
-    for(const sx of[cxm-150,cxm+150]){gearEdge(sx,37.3*T+2,24,12,-t*2.6,10,'#33241a');cx.fillStyle='#22170f';cx.fillRect(sx-3,37.3*T-14,6,14)}
-    cx.fillStyle='#2a1c13';cx.fillRect(cxm-160,37.3*T+30,320,9);cx.fillStyle='rgba(0,0,0,.4)';cx.fillRect(cxm-160,37.3*T+36,320,3);brokenEnd(cxm+160,37.3*T+30,9,1,'#2a1c13')}
-  // ---- Aufzugsboden: Sackaufzug mit Welle, Trommel, Kette und Luke ----
-  if(vis(FK,FA)){const sy=27.4*T;
-    cx.fillStyle='#3c2a1b';cx.fillRect(cxm+8,sy-5,200,10);cx.fillStyle='rgba(0,0,0,.35)';cx.fillRect(cxm+8,sy+2,200,3);
-    cx.fillStyle='#2a1c13';cx.beginPath();cx.ellipse(cxm+150,sy,16,22,0,0,7);cx.fill();cx.fillStyle='#4a3424';cx.fillRect(cxm+134,sy-20,32,40);cx.strokeStyle='#22170f';cx.lineWidth=1.5;cx.beginPath();for(let k=0;k<5;k++){const v=sy-18+((k*8+t*20)%40);cx.moveTo(cxm+134,v);cx.lineTo(cxm+166,v+2)}cx.stroke();
-    cx.fillStyle='#43301f';cx.beginPath();cx.ellipse(cxm+18,sy,8,26,0,0,7);cx.fill();                          // Reibscheibe an der Königsspindel
-    for(const px of[cxm+90,cxm+206]){cx.fillStyle='#2e2016';cx.fillRect(px-5,sy-8,10,FA-sy)}
-    const ky=sy+18+(Math.sin(t*.4)*.5+.5)*(FA-sy+90);cx.strokeStyle='#3a3430';cx.lineWidth=2;cx.setLineDash([4,3]);cx.beginPath();cx.moveTo(cxm+150,sy+18);cx.lineTo(cxm+150,ky);cx.stroke();cx.setLineDash([]);
-    cx.fillStyle='#4a3e2c';cx.beginPath();cx.moveTo(cxm+140,ky+4);cx.quadraticCurveTo(cxm+136,ky+30,cxm+142,ky+34);cx.lineTo(cxm+158,ky+34);cx.quadraticCurveTo(cxm+164,ky+30,cxm+160,ky+4);cx.lineTo(cxm+150,ky);cx.fill();
-    // Lukenklappen im Boden darunter
-    cx.fillStyle='#2a1c13';cx.save();cx.translate(cxm+124,FA-8);cx.rotate(-1.1);cx.fillRect(0,-3,30,6);cx.restore();cx.save();cx.translate(cxm+176,FA-8);cx.rotate(-2.0);cx.fillRect(0,-3,30,6);cx.restore()}
-  // ---- Königsspindel durch die Mühle ----
-  if(vis(22.6*T,37.3*T)){cx.fillStyle='#43301f';cx.fillRect(cxm-11,22.6*T,22,37.3*T-22.6*T);cx.fillStyle='#5e442d';cx.fillRect(cxm+3,22.6*T,5,37.3*T-22.6*T);cx.fillStyle='rgba(0,0,0,.4)';cx.fillRect(cxm-11,22.6*T,6,37.3*T-22.6*T);
-    cx.fillStyle='#1a120c';for(let y=24*T;y<37*T;y+=2.6*T)cx.fillRect(cxm-13,y,26,4);
-    cx.fillStyle='rgba(0,0,0,.5)';for(let y=26*T;y<37*T;y+=4.5*T){cx.beginPath();cx.ellipse(cxm+2,y,9,22,0,0,7);cx.fill()}ember(cxm-8,30*T,t,7);ember(cxm+6,33.5*T,t,9)}
-  // ---- Kappboden: Rollenkranz, Windbalken, schräge Flügelwelle, Kammrad mit Bremse, Bunkler ----
-  if(vis(TOP,FK)){
-    cx.fillStyle='#2a1c13';cx.fillRect(wx(TOP)-6,TOP+2,Wd-2*wx(TOP)+12,12);cx.fillStyle='#1a120c';for(let x=wx(TOP);x<Wd-wx(TOP);x+=22){circ(x,TOP+20,6)}cx.fillStyle='#3a2a1e';for(let x=wx(TOP);x<Wd-wx(TOP);x+=22)circ(x,TOP+20,3); // Rollenkranz
-    charWood(wx(TOP)+4,TOP+28,Wd-2*wx(TOP)-8,12,'#33241a',5,false);                                                 // Windbalken
-    cx.save();cx.translate(Wd-wx(TOP)+20,18.7*T);cx.rotate(Math.PI+.07);charWood(0,-12,Wd*.72,24,'#3c2a1b',9,false);cx.fillStyle='#1a120c';for(let k=1;k<5;k++)cx.fillRect(k*40,-13,5,26);cx.restore();   // Flügelwelle
-    gearFace(cxm-30,20.5*T,76,t*.35,t);
-    gearEdge(cxm,22.6*T,36,12,t*1.2,16,'#3c2a1b');                                                                // Bunkler
-    cx.strokeStyle='#22170f';cx.lineWidth=6;cx.beginPath();cx.moveTo(cxm+56,TOP+46);cx.lineTo(Wd-wx(FK)-10,FK-30);cx.stroke();                            // Bremsbalken
-    cx.strokeStyle='#3a3430';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(Wd-wx(FK)-14,FK-28);cx.lineTo(Wd-wx(FK)-14,FK-6);cx.stroke();
-    for(let k=0;k<5;k++)ember(cxm-110+k*55,TOP+16+(k%2)*12,t,k+20)}
-  // Glutfunken steigen auf
-  for(let i=0;i<26;i++){const k=(t*.06+i*.037)%1,x=cam.x+(i*97)%VW+Math.sin(t+i)*10,y=cam.y+VH-k*VH*1.3;cx.globalAlpha=Math.sin(k*Math.PI)*.8;cx.fillStyle='#ff9a4a';cx.fillRect(x,y,2,2)}cx.globalAlpha=1;
-}
 function treasure(x,b,t){
   const C=[[-22,0,5],[-14,-3,6],[-5,-6,7],[5,-5,6],[14,-2,6],[22,0,4],[-9,-10,5],[2,-12,5],[10,-8,4]];
   for(const [dx,dy,r] of C){cx.fillStyle='#b8862a';circ(x+dx,b+dy,r);cx.fillStyle='#e7b93e';circ(x+dx-1,b+dy-1,r-1.5)}
@@ -2153,7 +2053,7 @@ function draw(now){
       x=e}}
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
     const c=g[y][x],px=x*T,py=y*T,C=mode==='cave'?RP:mode==='mill'?MP:colP[x],sc=Math.round(C.s);
-    if(mode==='mill'&&y===AF&&c==='-')continue;
+    if(mode==='mill'&&c==='-'&&(muOK||y===AF))continue;
     if(mode==='main'&&c==='-'&&(x>=ROCKZ[0]&&x<=ROCKZ[1]||TREEPL.has(y*1000+x)))continue;
     if(!SOL.has(c)&&tile(x,y+1)==='#'){                    // weiche Kehle, wo eine Stufe auf tieferen Boden trifft
       const Cq=C,r=13;for(const sd of[-1,1]){if(tile(x+sd,y)!=='#'||solid(x+sd,y-1)&&tile(x+sd,y-1)!=='#')continue;const ex=sd<0?px:px+T,cy=py+T-r;
@@ -2341,9 +2241,7 @@ function draw(now){
   swarmUpdate(t,fdt);swarmDraw(t);
   if(atDoor()&&st==='play'){const bx=p.x+p.w/2,by=p.y-26+Math.sin(t*4)*2,lab=mode==='main'?'↑ hinein':'↑ hinaus';cx.font='700 11px Nunito,sans-serif';const tw=cx.measureText(lab).width+14;
     cx.fillStyle='#fff8ecdd';rr(bx-tw/2,by-10,tw,18,9,9,9,9);cx.fillStyle='#3a2616';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(lab,bx,by);cx.textAlign='left'}
-  if(mode==='mill'){millSailA+=((p.y<AF*T+8?.5:0)-millSailA)*Math.min(1,fdt*2.5)}if(mode==='mill'&&millSailA>.01){const dk=AF*T,mid=W*T/2;cx.save();cx.globalAlpha=millSailA;
-    // gleiche Proportion wie außen: Deck 66 Einheiten breit = Arena, Nabe 19 Einheiten unter dem Deck
-    const SS=(W-2)*T/66;cx.translate(mid,dk+19*SS);cx.rotate(t*.07+.3);cx.scale(SS,SS);const D=[.15,.55,.95,.35];for(let i=0;i<4;i++){cx.rotate(Math.PI/2);sail([104,96,100,98][i],D[i],i)}cx.fillStyle='#2e2725';circ(0,0,6);cx.fillStyle='#3e3532';circ(0,0,3);cx.restore()}
+  if(mode==='mill'){millSailA+=((p.y<AF*T+8?.5:0)-millSailA)*Math.min(1,fdt*2.5)}if(mode==='mill'&&millSailA>.01&&muOK){cx.save();cx.globalAlpha=millSailA*.5;muSail(W*T/2,ARB+40,300,t*.07+.3);cx.restore()}
   for(const q of parts){cx.globalAlpha=Math.max(0,q.l/q.m);cx.fillStyle=q.c;cx.fillRect(q.x-1.5,q.y-1.5,3,3)}
   cx.globalAlpha=1;cx.restore();
   // Vordergrund
