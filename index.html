@@ -114,8 +114,8 @@ if('serviceWorker' in navigator&&location.hostname.endsWith('github.io'))navigat
 const SC=[
  {name:'Der Hof',x:0,skyT:'#8ab8d6',skyB:'#ffd79c',far:'#b9c48e',mid:'#8fa666',near:'#6c8a4a',fg:'#1d2a18',g1:'#6b4a2f',g2:'#64452c',top:'#62a444',topL:'#a8d86a',blk:'#d9b356',haz:'#6e4a5a',dk:0,glow:0,sun:1,jag:0},
  {name:'Das Weizenfeld',x:110,skyT:'#6e8fc0',skyB:'#f5b77a',far:'#b39f6e',mid:'#c79a4a',near:'#a87c34',fg:'#33240f',g1:'#5e4127',g2:'#583c24',top:'#c99a35',topL:'#f2d27a',blk:'#d9b356',haz:'#6e4a5a',dk:.03,glow:0,sun:.8,jag:0},
- {name:'Die Wiese',x:170,skyT:'#3f5f92',skyB:'#dc8c78',far:'#5f7d70',mid:'#47715a',near:'#355a44',fg:'#122018',g1:'#3e3425',g2:'#393020',top:'#4f9a55',topL:'#8fd47c',blk:'#7d8a86',haz:'#6e3a5a',dk:.1,glow:0,sun:.5,jag:.15},
- {name:'Der Wald',x:230,skyT:'#0b2f3a',skyB:'#123039',far:'#0f2c32',mid:'#0b2328',near:'#081b1f',fg:'#030a0b',g1:'#152a2c',g2:'#132628',top:'#2f8f73',topL:'#5fd3a4',blk:'#3c5552',haz:'#7b3a5e',dk:.25,glow:0,sun:.15,jag:1},
+ {name:'Die Wiese',x:170,skyT:'#4a5a8a',skyB:'#e8946a',far:'#7d7c62',mid:'#6a6e44',near:'#4c5530',fg:'#1c1e10',g1:'#46362a',g2:'#403024',top:'#7f9a40',topL:'#cfd27a',blk:'#7d8a86',haz:'#6e3a5a',dk:.1,glow:0,sun:.5,jag:.15},
+ {name:'Der Wald',x:230,skyT:'#1c1a30',skyB:'#4a2c30',far:'#2e2230',mid:'#221a26',near:'#18121a',fg:'#070508',g1:'#2a2120',g2:'#261e1c',top:'#8a6a2a',topL:'#e0a84a',blk:'#5a4a40',haz:'#7b3a5e',dk:.25,glow:0,sun:.15,jag:1},
  {name:'Der Wald brennt',x:300,skyT:'#2a0d0c',skyB:'#b8481c',far:'#3c1712',mid:'#2a110d',near:'#1c0b08',fg:'#070202',g1:'#2a1a16',g2:'#261714',top:'#6a2410',topL:'#ff7a2a',blk:'#3a1c12',haz:'#ff7a2a',dk:.12,glow:1,sun:0,jag:1},
  {name:'Verbrannte Erde',x:360,skyT:'#111113',skyB:'#3b3633',far:'#262426',mid:'#1c1b1c',near:'#141313',fg:'#050505',g1:'#232121',g2:'#1f1d1d',top:'#3a3634',topL:'#6a625c',blk:'#2c2a2a',haz:'#c2501e',dk:.4,glow:.25,sun:0,jag:.6}];
 const CK=['skyT','skyB','far','mid','near','fg','g1','g2','top','topL','blk','haz'],NK=['dk','glow','sun','jag'];
@@ -1254,7 +1254,7 @@ function leafClump(x,y,r,cols,seed,ls=1){const L=clumpL(r,seed);
 // sich verjüngender Ast als gefüllte Form
 function limb(x0,y0,cx_,cy_,x1,y1,w0,w1){const n=8,P=[],Q=[];for(let i=0;i<=n;i++){const u=i/n,a=(1-u)*(1-u),b=2*u*(1-u),c=u*u,X=a*x0+b*cx_+c*x1,Y=a*y0+b*cy_+c*y1,dx=2*(1-u)*(cx_-x0)+2*u*(x1-cx_),dy=2*(1-u)*(cy_-y0)+2*u*(y1-cy_),l=Math.hypot(dx,dy)||1,w=(w0+(w1-w0)*u)/2;P.push([X-dy/l*w,Y+dx/l*w]);Q.push([X+dy/l*w,Y-dx/l*w])}
   cx.beginPath();P.forEach(([u,v],i)=>i?cx.lineTo(u,v):cx.moveTo(u,v));for(let i=Q.length-1;i>=0;i--)cx.lineTo(Q[i][0],Q[i][1]);cx.closePath();cx.fill()}
-function leafCols(sc){return sc===3?['#0f2b25','#173d33','#235446','rgba(160,220,190,.08)']:sc===1?['#3f5a2a','#58773a','#7b9a4c','rgba(255,240,190,.16)']:['#2f5a2e','#447a3d','#64a052','rgba(255,255,210,.16)']}
+function leafCols(sc){return sc===3?['#4a1a10','#7a3014','#b0581e','rgba(255,200,130,.1)']:sc===2?['#4c5424','#7d7a2c','#b8902e','rgba(255,240,190,.16)']:sc===1?['#3f5a2a','#5e7a38','#8a9a46','rgba(255,240,190,.16)']:['#2f5a2e','#447a3d','#64a052','rgba(255,255,210,.16)']}
 function dkCol(c,f){if(c[0]!=='#')return c.replace(/[\d.]+\)$/,m=>(parseFloat(m)*f).toFixed(3)+')');const n=parseInt(c.slice(1),16),r=n>>16,g_=n>>8&255,b=n&255,k=f,bg=[22,20,24];return `rgb(${Math.round(r*k+bg[0]*(1-k))},${Math.round(g_*k+bg[1]*(1-k))},${Math.round(b*k+bg[2]*(1-k))})`}
 function bigTree(tr,t){
   const sc=Math.round(colP[Math.min(W-1,Math.floor(tr.cx/T))].s),tx=tr.tx,tb=tr.tb,top=tr.top,sd=tr.sd,seed=Math.round(tx);
@@ -1388,8 +1388,9 @@ const FXC=['#e9cf7c','#f2d27a','#f4f1e6','#8fbf5a','#ffb347','#8a8480'];
 function drawFx(q,t){
   cx.save();cx.translate(q.x,q.y);cx.rotate(q.r);
   if(q.sc===4){cx.restore();cx.globalAlpha=.6+.4*Math.sin(t*14+q.ph);glow(q.x,q.y,q.s*3,'#ff9a3acc');cx.fillStyle='#ffe0a0';cx.fillRect(q.x-1,q.y-1,2,2);cx.globalAlpha=1;return}
-  cx.fillStyle=q.sc===3&&q.ph>3?'#c9873a':FXC[q.sc];cx.globalAlpha=.85;
+  const AL=['#c9873a','#b5502a','#d8a440','#8e3a1e','#a8682a'];cx.fillStyle=q.sc===3?AL[Math.floor(q.ph/1.2)%5]:FXC[q.sc];cx.globalAlpha=.85;
   if(q.sc===0||q.sc===1)cx.fillRect(-q.s*1.6,-.8,q.s*3.2,1.6);
+  else if(q.sc===2&&q.ph>4){cx.fillStyle=q.ph>5?'#d8a440':'#c98a3a';cx.beginPath();cx.ellipse(0,0,q.s*1.3,q.s*.6,0,0,7);cx.fill()}
   else if(q.sc===2){cx.globalAlpha=.7;circ(0,0,q.s*.8);cx.fillRect(-.5,0,1,q.s*2)}
   else if(q.sc===3){cx.beginPath();cx.ellipse(0,0,q.s*1.5,q.s*.7,0,0,7);cx.fill()}
   else cx.fillRect(-q.s/2,-q.s/2,q.s,q.s*.7);
