@@ -294,7 +294,7 @@ function millDark(t){const a=.74*Math.max(0,1-millSailA*2);if(a<.02)return;const
   const L=Math.min(40,carried()),pu=1+.03*Math.sin(t*2.2);hole(p.x+p.w/2,p.y+10,(92+L*2.4)*pu);
   for(const f of swarm)hole(f.x,f.y,34,.6);
   const x0=Math.max(0,Math.floor(cam.x/T)-1),x1=Math.min(W-1,Math.ceil((cam.x+VWz)/T)+1),y0=Math.max(0,Math.floor(cam.y/T)-1),y1=Math.min(H-1,Math.ceil((cam.y+VHz)/T)+1);
-  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const c=g[y][x];if(c==='o')hole(x*T+16,y*T+16,30,.55);else if(c==='C')hole(x*T+16,y*T+20,lit.has(mode+x+','+y)?70:22,.7)}
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const c=g[y][x];if(c==='o')hole(x*T+16,y*T+16,30,.55);else if(c==='C'){const G=pumpGeo(x,y);hole(G.fx,G.fy,lit.has(mode+x+','+y)?75:22,.7)}}
   cx.drawImage(DKC,0,0,VW,VH)}
 // Dornenhecken aus der Vorlage (linkes Ende, Mittelstück, rechtes Ende), je Gebiet: Brombeere, Distel, Wald, verkohlt
 const HG=new Image(),HGM={"bb":[[0,0,127,81],[129,0,207,66],[338,0,125,78]],"th":[[465,0,146,77],[613,0,224,66],[839,0,137,87]],"fo":[[0,89,121,83],[123,89,214,66],[339,89,109,56]],"bu":[[450,89,146,70],[598,89,275,66],[875,89,143,81]]};let hgOK=false;HG.onload=()=>{hgOK=true};HG.src='sprites/hedge.webp';const HD=2.4,hedgeHit={};
@@ -311,6 +311,15 @@ function drawHedge(x0,n,yb,sc,t){const k=hedgeKind(sc),P=HGM[k],key=x0+','+yb,TW
   dr(R,left+wl*fx+mw,wr*fx);
   if(k==='bu'){for(let i=0;i<n*2;i++){const ph=(t*.7+i*.37+x0*.13)%1;cx.globalAlpha=1-ph;cx.fillStyle=i%2?'#ffb347':'#ff7a2a';cx.fillRect(left+8+i*(TW-16)/(n*2)+Math.sin(t*3+i)*3,-14-ph*26,2,2)}cx.globalAlpha=1}
   cx.restore()}
+// Kürbislaternen aus der Vorlage: 0-3 auf Stroh, 4-7 aufgespießt (aus, leuchtend, hell, verkohlt)
+const PK=new Image(),PKM=[[0,0,109,96,52.4,96.0,55.1,48.1],[111,0,108,96,52.5,96.0,64.0,57.4],[221,0,108,96,52.3,96.0,63.6,56.5],[331,0,108,96,52.1,96.0,63.0,57.3],[441,0,84,150,14.6,150.0,42.9,57.1],[527,0,83,150,13.6,150.0,48.6,54.9],[612,0,83,149,14.1,149.0,48.9,52.8],[697,0,83,150,14.6,150.0,48.2,54.4]];let pkOK=false;PK.onload=()=>{pkOK=true};PK.src='sprites/pumpkin.webp';const PD=3;
+function pumpGeo(x,y){const stake=Math.round(x/60)%2===0,f=PKM[stake?4:0],ax=stake?f[6]:f[4],sink=stake?7:2;return{stake,ax,sink,fx:x*T+16+(f[6]-ax)/PD,fy:y*T+T+sink/PD*3-(f[5]-f[7])/PD}}
+function drawPump(x,y,on,ln,sc,t){const G=pumpGeo(x,y),k=(G.stake?4:0)+(ln?(sc>=4?3:on?2:1):0),f=PKM[k],bx=x*T+16,by=y*T+T+G.sink/PD*3;
+  if(ln){const pu=.75+.25*Math.sin(t*5.3+x)*Math.sin(t*3.1+y),cx_=G.fx,cy_=G.fy;cx.save();cx.globalCompositeOperation='lighter';glow(cx_,cy_,(on?52:34)*pu,`rgba(255,200,70,${on?.32:.2})`);glow(cx_,cy_,14,`rgba(255,240,150,${.25*pu})`);cx.restore()}
+  cx.fillStyle='rgba(0,0,0,.22)';cx.beginPath();cx.ellipse(bx,y*T+T,G.stake?8:16,3,0,0,7);cx.fill();
+  cx.drawImage(PK,f[0],f[1],f[2],f[3],bx-G.ax/PD,by-f[5]/PD,f[2]/PD,f[3]/PD);
+  if(ln){const pu=.5+.5*Math.sin(t*7+x*1.3);cx.save();cx.globalCompositeOperation='lighter';cx.globalAlpha=.25*pu;cx.drawImage(PK,f[0],f[1],f[2],f[3],bx-G.ax/PD,by-f[5]/PD,f[2]/PD,f[3]/PD);cx.restore();
+    const n=Math.min(3,LF[mode+x+','+y]||0);for(let i=0;i<n;i++){const a=t*1.4+i*2.1;const fx=G.fx+Math.cos(a)*6,fy=G.fy-2+Math.sin(a*1.3)*3;cx.save();cx.globalCompositeOperation='lighter';glow(fx,fy,4,'rgba(230,255,140,.9)');cx.restore()}}}
 function millBg(t){
   const gr=cx.createLinearGradient(0,0,0,VH);gr.addColorStop(0,'#120c09');gr.addColorStop(1,'#26170f');cx.fillStyle=gr;cx.fillRect(0,0,VW,VH);
 }
@@ -1091,7 +1100,7 @@ function swarmUpdate(t,dt){const hx=p.x+p.w/2,hy=p.y+4;
 function swarmDraw(t){const L=Math.min(40,carried());
   if(L){const pu=1+.04*Math.sin(t*2.2);cx.save();cx.globalCompositeOperation='lighter';glow(p.x+p.w/2,p.y+8,(40+L*2.6)*pu,`rgba(255,236,160,${(mode==='cave'?.05:.03)+L*.0045})`);cx.restore()}
   for(const f of swarm)flyDraw(f.x,f.y,f.ph,f.face,.5,t)}
-function lanternFeed(k,x,y){const n=Math.min(2,carried());fedFly+=n;let m=0;for(const f of swarm){if(m>=n)break;if(!f.go){f.go={k,x,y};m++}}for(;m<n;m++)swarm.push({x:p.x+p.w/2+4,y:p.y+p.h*.45,vx:(Math.random()-.5)*60,vy:-60,ph:Math.random()*6.28,face:1,go:{k,x,y}});LF[k]=(LF[k]||0)+(2-n);if(n)say(n>1?'Zwei Glühwürmchen ziehen in die Laterne ein.':'Ein Glühwürmchen zieht in die Laterne ein.')}
+function lanternFeed(k,x,y){const n=Math.min(2,carried());fedFly+=n;let m=0;for(const f of swarm){if(m>=n)break;if(!f.go){f.go={k,x,y};m++}}for(;m<n;m++)swarm.push({x:p.x+p.w/2+4,y:p.y+p.h*.45,vx:(Math.random()-.5)*60,vy:-60,ph:Math.random()*6.28,face:1,go:{k,x,y}});LF[k]=(LF[k]||0)+(2-n);if(n)say(n>1?'Zwei Glühwürmchen ziehen in den Kürbis ein.':'Ein Glühwürmchen zieht in den Kürbis ein.')}
 function bearFlies(t,dt){const hx=BHX*T-14,hy=12*T-84,cw=room.g[0].length*T;if(!bfl)bfl=[0,1,2,3].map(i=>({x:hx+i*10,y:hy,vx:0,vy:0,ph:i*1.6}));const sl=B.st==='sleep';
   bfl.forEach((f,i)=>{if(sl){const a=t*.55+f.ph,tx=hx+Math.cos(a)*(34+i*7),ty=hy+Math.sin(a*1.7)*10-i*6;f.vx+=((tx-f.x)*3-f.vx*2.4)*dt;f.vy+=((ty-f.y)*3-f.vy*2.4)*dt}
     else{const dx=f.x-B.x,dy=f.y-(12*T-60),d=Math.max(20,Math.hypot(dx,dy));f.vx+=(dx/d*300+Math.sin(t*3+i)*60)*dt;f.vy+=(dy/d*200-140+Math.cos(t*2.5+i*2)*60)*dt;f.vx*=1-1.6*dt;f.vy*=1-1.6*dt}
@@ -1138,7 +1147,7 @@ function step(){
       const c=tile(x,y);
       if(c==='o'){g[y][x]='.';gotFly(x*T+16,y*T+16)}
       else if(c==='^'&&p.x+p.w>x*T+5&&p.x<x*T+27&&p.y+p.h>y*T+14){if(p.inv<=0&&!p.dead){let s0=x;while(tile(s0-1,y)==='^')s0--;hedgeHit[s0+','+(y*T+T)]=time;const sc_=Math.round(colP[Math.min(W-1,x)].s);burst(x*T+16,y*T+14,10,sc_>=4?'#ff8a3a':'#5a8a3a',90,.5)}hurt(x*T+16)}
-      else if(c==='C'&&(check.x!==x||check.y!==y)){check={x,y};{const lk=mode+x+','+y;if(!lit.has(lk)){lit.add(lk);lanternFeed(lk,x*T+16,y*T+21)}}sfx(520,.4,'sine',1040,.06);burst(x*T+16,y*T+4,24,'#ffc560',120,.8);say('Laterne entzündet')}
+      else if(c==='C'&&(check.x!==x||check.y!==y)){check={x,y};{const lk=mode+x+','+y;if(!lit.has(lk)){lit.add(lk);const G=pumpGeo(x,y);lanternFeed(lk,G.fx,G.fy)}}sfx(520,.4,'sine',1040,.06);burst(x*T+16,y*T+4,24,'#ffc560',120,.8);say('Kürbislicht entzündet')}
       else if(c==='D'){g[y][x]='.';p.dbl=true;sfx(400,.6,'sine',1600,.08);burst(x*T+16,y*T+16,40,'#ffe7a8',200,1);say('Federlicht! Springe in der Luft ein zweites Mal.')}
     }
     for(const a of apples)if(a.fall&&!a.got){a.vy=Math.min(a.vy+900*dt,600);a.y+=a.vy*dt;const fy=floorY(a.x,a.y+5);if(fy!==null&&a.y+5>=fy&&a.vy>0){a.y=fy-5;if(a.vy>160){a.vy*=-.3}else{a.fall=false;a.vy=0}}if(a.y>H*T+60)a.got=true}
@@ -1198,14 +1207,14 @@ function win(){
   let nS=0;document.getElementById('ovRec').innerHTML='';for(let i=0;i<5;i++)if(tot>=TH[i])nS=i+1;
   let hi=0;try{hi=+localStorage.getItem('scarecrow-score')||0}catch(e){}const newHi=tot>hi;if(newHi)try{localStorage.setItem('scarecrow-score',tot)}catch(e){}
   let hint='';if(nS<5){const need=TH[nS]-tot,fl=Math.ceil(need/10),sec=Math.ceil(need/10),ap=Math.ceil(need/50),opt=[];
-    if(seedsTotal-seeds>=fl)opt.push(`${fl} Glühwürmchen mehr`);if(applesTotal-applesGot>=ap)opt.push(`${ap} Äpfel mehr`);if(time-sec>95)opt.push(`${sec} s schneller`);if(deaths>0&&deaths*100>=need)opt.push('ohne Neustart');if(!allL&&300>=need)opt.push('alle Laternen entzünden');if(!bearCalm&&250>=need)opt.push(bearWoke?'den Bären wieder einschlafen lassen':'den Bären wecken und wieder einschlafen lassen');if(bearOut&&bearOut*150>=need)opt.push('nicht vom Bären vertrieben werden');if(!pG&&200>=need)opt.push('den goldenen Apfel finden');
+    if(seedsTotal-seeds>=fl)opt.push(`${fl} Glühwürmchen mehr`);if(applesTotal-applesGot>=ap)opt.push(`${ap} Äpfel mehr`);if(time-sec>95)opt.push(`${sec} s schneller`);if(deaths>0&&deaths*100>=need)opt.push('ohne Neustart');if(!allL&&300>=need)opt.push('alle Kürbislichter entzünden');if(!bearCalm&&250>=need)opt.push(bearWoke?'den Bären wieder einschlafen lassen':'den Bären wecken und wieder einschlafen lassen');if(bearOut&&bearOut*150>=need)opt.push('nicht vom Bären vertrieben werden');if(!pG&&200>=need)opt.push('den goldenen Apfel finden');
     hint=`Noch <b>${need}</b> Punkte bis ${'★'.repeat(nS+1)} „${RK[nS]}“${opt.length?' – z. B. '+opt.join(' oder '):''}.`}
   else hint='Die höchste Wertung! Schaffst du noch mehr Punkte?';
   ovT.textContent='Der Rabenkönig ist besiegt';
   ovP.innerHTML=`<span class="intro">Du hast seine Krone an dich genommen, und seine Raben müssen nie wieder für ihn rauben.</span>
     <div class="stars" id="stars">${'<span>★</span>'.repeat(5)}</div><div class="rank" id="rank">&nbsp;</div>
     <table class="sc"><tr><td>Glühwürmchen ${seeds} / ${seedsTotal}</td><td>${pF}</td></tr><tr><td>Äpfel ${applesGot} / ${applesTotal}</td><td>${pA}</td></tr>
-    <tr><td>Tempo ${time.toFixed(1)} s</td><td>${pT}</td></tr>${deaths?`<tr><td>Neustarts an Laternen ${deaths}</td><td>${pD}</td></tr>`:''}<tr><td>Laternen ${Math.min(lit.size,litTotal)} / ${litTotal}${allL?' – alle!':''}</td><td>${pL}</td></tr>${pG?`<tr><td>Goldener Apfel</td><td>+${pG}</td></tr>`:''}${bearWoke?`<tr><td>Bär geweckt</td><td>+${pBW}</td></tr>`:''}${bearCalm?`<tr><td>Bär wieder eingeschlafen</td><td>+${pBC}</td></tr>`:''}${bearOut?`<tr><td>Vom Bären vertrieben ${bearOut>1?bearOut+'×':''}</td><td>${pBO}</td></tr>`:''}
+    <tr><td>Tempo ${time.toFixed(1)} s</td><td>${pT}</td></tr>${deaths?`<tr><td>Neustarts an Kürbislichtern ${deaths}</td><td>${pD}</td></tr>`:''}<tr><td>Kürbislichter ${Math.min(lit.size,litTotal)} / ${litTotal}${allL?' – alle!':''}</td><td>${pL}</td></tr>${pG?`<tr><td>Goldener Apfel</td><td>+${pG}</td></tr>`:''}${bearWoke?`<tr><td>Bär geweckt</td><td>+${pBW}</td></tr>`:''}${bearCalm?`<tr><td>Bär wieder eingeschlafen</td><td>+${pBC}</td></tr>`:''}${bearOut?`<tr><td>Vom Bären vertrieben ${bearOut>1?bearOut+'×':''}</td><td>${pBO}</td></tr>`:''}
     <tr class="tot"><td>Punkte</td><td id="tot">0</td></tr></table>
     <div class="hint">${newHi?'<span class="rec">Neuer Rekord!</span> ':hi?`Rekord: ${hi} · `:''}${rec?'<span class="rec">'+rec+'</span> ':'Bestzeit: '+best.toFixed(1)+' s'}<br>${hint}</div>`;
   go.textContent='Nochmal spielen – schaffst du mehr?';ov.classList.remove('hide');
@@ -1884,9 +1893,10 @@ function draw(now){
     }else if(c==='D'){
       const yy=py+8+Math.sin(t*2)*4,rot=.5+Math.sin(t*1.3)*.15;glow(px+16,yy,40,'#ffe7a877');cx.fillStyle='#fff3cf';cx.beginPath();cx.ellipse(px+16,yy,5,12,rot,0,7);cx.fill();cx.strokeStyle='#ffc560';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(px+16-Math.sin(rot)*12,yy+Math.cos(rot)*12);cx.lineTo(px+16+Math.sin(rot)*12,yy-Math.cos(rot)*12);cx.stroke();
     }else if(c==='C'){
-      const on=check.x===x&&check.y===y;cx.fillStyle='#3b4a4c';rr(px+10,py+14,12,18,3,3,0,0);rr(px+5,py+9,22,6,3,3,3,3);cx.beginPath();cx.ellipse(px+16,py+9,7,6,0,Math.PI,0);cx.fill();
+      const on=check.x===x&&check.y===y,lk=mode+x+','+y,ln=lit.has(lk);
+      if(pkOK)drawPump(x,y,on,ln,sc,t);else{      const on=check.x===x&&check.y===y;cx.fillStyle='#3b4a4c';rr(px+10,py+14,12,18,3,3,0,0);rr(px+5,py+9,22,6,3,3,3,3);cx.beginPath();cx.ellipse(px+16,py+9,7,6,0,Math.PI,0);cx.fill();
       const lk=mode+x+','+y,ln=lit.has(lk);if(on||ln){glow(px+16,py+20,on?50:36,on?'#ffc56077':'#ffc5604a');cx.fillStyle='#ffd98a'}else cx.fillStyle='#1c2628';cx.fillRect(px+13,py+17,6,8);
-      if(ln){const n=Math.min(3,LF[lk]||0);for(let i=0;i<n;i++){const a=t*1.6+i*2.4;flyDraw(px+16+Math.cos(a)*2.4,py+21+Math.sin(a*1.4)*2.6,i*2,Math.sin(a)>0?-1:1,.28,t,.5)}}
+      if(ln){const n=Math.min(3,LF[lk]||0);for(let i=0;i<n;i++){const a=t*1.6+i*2.4;flyDraw(px+16+Math.cos(a)*2.4,py+21+Math.sin(a*1.4)*2.6,i*2,Math.sin(a)>0?-1:1,.28,t,.5)}}}
     }
   }
   // Materialübergänge: Fels/Stein läuft in die Erde aus, Heu und Geröll am Fuß von Ballen und Steinen
