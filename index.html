@@ -862,16 +862,16 @@ function bSides(k,ox,oy){
 function drawFarmSpr(b,t){
   const yb=b-FARM.yard;
   // Turm (Körper) + Wetterhahn, der sich im Wind dreht (Drehung um die Stange = Stauchung in x)
-  const tw=FAM.tower,tl=FARM.silo-tw[2]/FAD/2,tt=yb+2-tw[3]/FAD;bSides('tower',tl,tt);fSpr('tower',tl,tt);
+  const tw=FAM.tower,tl=FARM.silo-tw[2]/FAD/2,tt=yb+2-tw[3]/FAD;fSpr('tower',tl,tt);
   const vn=FAM.vane,px=tl+76.6/FAD,ang=Math.sin(t*.45)*.9+Math.sin(t*1.7)*.15,sx=Math.cos(ang);
   cx.save();cx.translate(px,tt);cx.scale(Math.abs(sx)<.12?.12*Math.sign(sx||1):sx,1);cx.drawImage(FA,vn[0],vn[1],vn[2],vn[3],-76.6/FAD,-vn[3]/FAD+1,vn[2]/FAD,vn[3]/FAD);cx.restore();
   // Scheune
-  const bn=FAM.barn,bt=yb+2-bn[3]/FAD;bSides('barn',FS.bx,bt);fSpr('barn',FS.bx,bt);
+  const bn=FAM.barn,bt=yb+2-bn[3]/FAD;fSpr('barn',FS.bx,bt);
   // Haus
   const hs=FAM.house,hx=FS.hx,ht=yb+2-hs[3]/FAD,door=hx+117.6;
   // Kaminrauch
   for(let i=0;i<7;i++){const k=(t*.13+i/7)%1;cx.fillStyle=`rgba(236,230,222,${.42*(1-k)*Math.min(1,k*10)})`;circ(hx+193+k*30+Math.sin(t*.8+i)*4,ht+12-k*80,4+k*13)}
-  bSides('house',hx,ht);fSpr('house',hx,ht);
+  fSpr('house',hx,ht);
   // warmes Licht: Laterne neben der Tür flackert, ein Fenster oben glimmt
   const fl=.8+.2*Math.sin(t*9.1)*Math.sin(t*5.3);cx.save();cx.globalCompositeOperation='lighter';
   glow(hx+146,ht+127.6,26*fl,'rgba(255,190,90,.35)');glow(hx+146,ht+127.6,7,`rgba(255,235,170,${.5*fl})`);
