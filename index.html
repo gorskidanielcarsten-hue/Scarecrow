@@ -565,7 +565,8 @@ function skyPaint(s){let i=0;while(i<SKYA.length-2&&s>SKYA[i+1][1])i++;const [a,
   const one=(n,al)=>{if(al<=.01)return;const f=SKM[n],k=Math.max(VW/f[2],VH/f[3]),w=f[2]*k,h=f[3]*k;cx.globalAlpha=al;cx.drawImage(SK,f[0],f[1],f[2],f[3],(VW-w)/2,VH-h,w,h)};
   one(a,1);one(b,u);cx.globalAlpha=1}
 function skyBody(n,x,y,r,al,gc){if(al<=.01)return;const f=SKM[n];cx.globalAlpha=al;glow(x,y,r*5,gc);cx.drawImage(SK,f[0],f[1],f[2],f[3],x-r,y-r,r*2,r*2);cx.globalAlpha=1}
-const atlOf=n=>FEM[n]?[FE,FEM[n],FEI[n]]:[HF,HFM[n],HFI[n]];
+const Z2=new Image(),Z3=new Image(),CL=new Image(),Z2M={"dmid":[0,0,1718,544],"wmid":[0,548,1718,421],"dfar":[0,973,1718,270],"wfar":[0,1247,1718,214]},Z3M={"bmid":[0,0,1718,558],"bfar":[0,562,1718,450],"afar":[0,1016,1718,274],"nfar":[0,1294,1718,225],"k3":[0,1523,152,80],"k0":[156,1523,237,52],"k2":[397,1523,103,48],"k1":[504,1523,118,44],"k4":[626,1523,55,36],"k5":[685,1523,67,26]},CLM={"k20":[0,0,346,178],"k11":[350,0,370,169],"k01":[724,0,336,164],"k10":[1064,0,358,158],"k21":[0,182,365,158],"k00":[369,182,348,152],"k22":[721,182,291,109],"k12":[1016,182,298,106],"k13":[0,344,301,106],"k02":[305,344,256,98],"k03":[565,344,268,94],"k23":[837,344,341,92],"k14":[1182,344,251,42],"k24":[0,454,314,41],"k04":[318,454,172,40],"k15":[494,454,281,40],"k25":[779,454,266,32],"k05":[1049,454,171,29]},ZI={"wfar":{"Mw":1714,"h":214,"bot":[86,95,52]},"wmid":{"Mw":1714,"h":421,"bot":[94,93,29]},"dfar":{"Mw":1714,"h":270,"bot":[49,42,57]},"dmid":{"Mw":1714,"h":544,"bot":[78,44,37]},"bfar":{"Mw":1714,"h":450,"bot":[26,25,37]},"bmid":{"Mw":1714,"h":558,"bot":[57,25,18]},"afar":{"Mw":1714,"h":274,"bot":[28,31,41]},"nfar":{"Mw":1714,"h":225,"bot":[14,32,64]},"k0":{"h":26},"k1":{"h":22},"k2":{"h":24},"k3":{"h":40},"k4":{"h":18},"k5":{"h":13}};let z2OK=false,z3OK=false,clOK=false;Z2.onload=()=>{z2OK=true};Z3.onload=()=>{z3OK=true};CL.onload=()=>{clOK=true};Z2.src='sprites/zone2.webp';Z3.src='sprites/zone3.webp';CL.src='sprites/clouds.webp';
+const atlOf=n=>FEM[n]?[FE,FEM[n],FEI[n]]:Z2M[n]?[Z2,Z2M[n],ZI[n]]:Z3M[n]?[Z3,Z3M[n],ZI[n]]:[HF,HFM[n],HFI[n]];
 const MEADC={};function meadowCanvas(n='mid'){if(MEADC[n])return MEADC[n];const [im,f]=atlOf(n),h=Math.round(f[3]*.4),c=document.createElement('canvas');c.width=f[2];c.height=h;const q=c.getContext('2d');
   q.drawImage(im,f[0],f[1]+f[3]-h,f[2],h,0,0,f[2],h);q.globalCompositeOperation='destination-in';const g=q.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.35,'#000');q.fillStyle=g;q.fillRect(0,0,f[2],h);return MEADC[n]=c}
 let PLOWC=null;function plowCanvas(){if(PLOWC)return PLOWC;const f=HFM.plow,c=document.createElement('canvas');c.width=f[2];c.height=f[3];const q=c.getContext('2d');q.drawImage(HF,f[0],f[1],f[2],f[3],0,0,f[2],f[3]);
@@ -944,7 +945,12 @@ function drawFarm(b,t){
 }
 // ---------- Ebene 1: Wolken ----------
 const CLOUDS=(()=>{let sd=77;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,a=[];for(let i=0;i<10;i++)a.push({lx:i*210+r()*120,y:26+r()*120,s:.55+r()*.8,v:3+r()*5,n:3+Math.floor(r()*3)});return a})();
+const CLA=[[0,0],[1,2],[2,3.6]];
 function drawClouds(P,t){
+  if(clOK){let i=0;while(i<CLA.length-2&&P.s>CLA[i+1][1])i++;const u=Math.max(0,Math.min(1,(P.s-CLA[i][1])/(CLA[i+1][1]-CLA[i][1]))),al=.95-.15*Math.min(1,P.s/4);
+    CLOUDS.forEach((q,ci)=>{const x=((q.lx-cam.x*.06-t*q.v)%2100+2100)%2100-300,y=q.y+(88-cam.y)*.05;if(x<-220||x>VW+220)return;const j=ci%6,k=.5*(.55+q.s*.45);
+      for(const [set,a] of [[CLA[i][0],u<.99?1:0],[CLA[i+1][0],u]]){if(a<=.01)continue;const f=CLM['k'+set+j];cx.globalAlpha=al*a;cx.drawImage(CL,f[0],f[1],f[2],f[3],x-f[2]*k*.3,y-f[3]*k*.6,f[2]*k,f[3]*k)}});
+    cx.globalAlpha=1;return}
   const k=Math.min(1,P.dk*2.2+P.glow*.8),c=[255+(58-255)*k,250+(50-250)*k,240+(48-240)*k].map(Math.round),al=(.85-.25*k);
   for(const q of CLOUDS){const x=((q.lx-cam.x*.06-t*q.v)%2100+2100)%2100-300,y=q.y+(88-cam.y)*.05;if(x<-200||x>VW+200)continue;
     cx.fillStyle=`rgba(${c},${al*.55})`;for(let i=0;i<q.n;i++)circ(x+i*22*q.s,y+3*q.s,16*q.s);
@@ -956,7 +962,7 @@ let PROPS=null,PROPS_G=null;
 function surfRow(c){for(let y=0;y<H;y++){const v=g[y][c];if(SOL.has(v)||v==='-'||v==='^')return SOL.has(v)?y:-1}return -1}
 function buildProps(){const out=[];
   const ok=c=>{const y=surfRow(c);return y>0&&surfRow(c-1)===y&&surfRow(c+1)===y?y:-1};
-  for(const [k,c,r] of[['bale',116,14],['bale',124,11],['crow',138,0],['bale',152,15],['bale',161,12],['bush',176,0],['log',190,0],['log',128,2],['log',182,4],['log',210,1],['log',229,3],['log',249,5],['log',275,4],['log',283,1],['bush',206,0],['bush',222,0],['bush',318,0],['bush',356,0],['bush',384,0],['rocks',171,3],['rocks',198,2],['rocks',236,4],['rocks',263,3],['rocks',296,2],['rocks',324,4],['rocks',351,3],['rocks',392,2]]){const y=ok(c);if(y>0)out.push({k,x:c*T+16,b:y*T,r})}
+  for(const [k,c,r] of[['bale',116,14],['bale',124,11],['crow',138,0],['bale',152,15],['bale',161,12],['bush',176,0],['log',190,0],['log',128,2],['log',182,4],['log',210,1],['log',229,3],['log',249,5],['log',275,4],['clog',304,0],['clog',311,4],['clog',321,2],['clog',338,3],['clog',344,1],['clog',353,5],['log',283,1],['bush',206,0],['bush',222,0],['bush',318,0],['bush',356,0],['bush',384,0],['rocks',171,3],['rocks',198,2],['rocks',236,4],['rocks',263,3],['rocks',296,2],['rocks',324,4],['rocks',351,3],['rocks',392,2]]){const y=ok(c);if(y>0)out.push({k,x:c*T+16,b:y*T,r})}
   return out}
 function oldScarecrow(x,b,t){
   if(stOK){const g=72/669;sFoot('fscare',227.4,669,x,b+2,g);cx.fillStyle='#16171c';cx.beginPath();cx.ellipse(x+18,b-47,4,2.6,0,0,7);cx.fill();circ(x+21,b-49,1.8);return}
@@ -970,7 +976,7 @@ function drawProps(t){
   if(PROPS_G!==g){PROPS=buildProps();PROPS_G=g}
   for(const q of PROPS){if(q.x<cam.x-80||q.x>cam.x+VWz+80)continue;const P=pal(sAt(q.x));
     if(q.k==='bale'&&faOK){if(q.r>=13)balePair(q.x+5,q.b,q.r===15?-1:1);continue}
-    cx.fillStyle='rgba(0,0,0,.2)';cx.beginPath();cx.ellipse(q.x+4,q.b+1,q.k==='log'?[30,18,16,24,10,12][q.r]:q.k==='crow'?16:q.k==='bale'?q.r*1.3+6:q.k==='rocks'?46:34,4,0,0,7);cx.fill();
+    cx.fillStyle='rgba(0,0,0,.2)';cx.beginPath();cx.ellipse(q.x+4,q.b+1,q.k==='log'?[30,18,16,24,10,12][q.r]:q.k==='clog'?[44,26,22,24,12,16][q.r]:q.k==='crow'?16:q.k==='bale'?q.r*1.3+6:q.k==='rocks'?46:34,4,0,0,7);cx.fill();
     if(q.k==='bale')roundBale(q.x,q.b,q.r);
     else if(q.k==='crow')oldScarecrow(q.x,q.b,t);
     else if(q.k==='rocks'){const sc=Math.round(colP[Math.floor(q.x/T)].s),rc=rockCol(sc),n=q.r,S=[[0,24,15],[-27,14,9],[25,16,10],[-9,9,6],[43,8,5]];
@@ -982,6 +988,8 @@ function drawProps(t){
     else if(q.k==='bush'&&bgtOK){const sc=Math.round(colP[Math.floor(q.x/T)].s),n=bushFor(sc,((q.x*7919)%1000)/1000);bushDraw(n,q.x+3,q.b+3,1.15,'#000',0);
       if(n==='b7'){const fl=.6+.4*Math.sin(t*7+q.x);cx.save();cx.globalCompositeOperation='lighter';glow(q.x+3,q.b-12,20*fl,'rgba(255,120,40,.35)');cx.restore()}}
     else if(q.k==='bush'){const sc=Math.round(colP[Math.floor(q.x/T)].s),c=leafCols(sc);leafClump(q.x-12,q.b-8,11,c,q.x|0);leafClump(q.x+18,q.b-7,10,c,(q.x|0)+2);leafClump(q.x+3,q.b-13,15,c,(q.x|0)+1)}
+    else if(q.k==='clog'){if(!z3OK)continue;const n='k'+q.r,f=Z3M[n],hh=ZI[n].h,w=f[2]*hh/f[3];cx.drawImage(Z3,f[0],f[1],f[2],f[3],q.x-w/2,q.b+3-hh,w,hh);
+      const fl=.5+.5*Math.sin(t*3+q.x*.07)*Math.sin(t*1.7+q.x);cx.save();cx.globalCompositeOperation='lighter';glow(q.x,q.b-hh*.35,hh*.9,`rgba(255,110,30,${.12+.12*fl})`);cx.restore()}
     else if(q.k==='log'&&feOK){const n='l'+q.r,f=FEM[n],hh=FEI[n].h,w=f[2]*hh/f[3],sc=sAt(q.x),dx=q.x-w/2,dy=q.b+3-hh;
       if(sc>2.4)cx.drawImage(tinted(FE,f,P.near,Math.round(Math.min(.5,(sc-2.4)*.5)*20)/20),dx,dy,w,hh);else cx.drawImage(FE,f[0],f[1],f[2],f[3],dx,dy,w,hh)}
     else if(q.k==='log'){if(q.r)continue;cx.fillStyle='#5a3c26';rr(q.x-30,q.b-14,60,14,7,7,7,7);cx.fillStyle='#c9a06a';cx.beginPath();cx.ellipse(q.x+30,q.b-7,5,7,0,0,7);cx.fill();cx.strokeStyle='#8a6440';cx.lineWidth=1;cx.beginPath();cx.ellipse(q.x+30,q.b-7,2.5,3.5,0,0,7);cx.stroke();cx.fillStyle='#4f9a55';cx.beginPath();cx.ellipse(q.x-8,q.b-14,10,3,0,0,7);cx.fill()}
@@ -2036,19 +2044,22 @@ function draw(now){
   if(P.glow>0){const fl=.85+.15*Math.sin(t*7)*Math.sin(t*3.1);const g2=cx.createLinearGradient(0,VH,0,VH*.2);g2.addColorStop(0,`rgba(255,110,30,${.55*P.glow*fl})`);g2.addColorStop(1,'rgba(255,110,30,0)');cx.fillStyle=g2;cx.fillRect(0,0,VW,VH)}
   drawClouds(P,t);
   // ===== Ebene 2: Landschaft (Hügel und Wälder, Parallaxe) =====
-  const fb=256+(88-cam.y)*.15,cl=v=>Math.max(0,Math.min(1,v)),wf=feOK?cl(1-(Math.abs(P.s-1)-.25)/.5):0,wh=hfOK?(feOK?cl((.75-P.s)/.5):cl((2-P.s)/.6)):0,pa=wh+wf,wp=1-pa,
-    fmix=cl(.04+Math.max(0,P.s-1)*.4),PZ=[['far','mid','mid',wh,Math.min(.6,.08+P.s*.3),Math.min(.6,.05+P.s*.3),[114,160,122],[95,126,23]],['ffar','fmid','fmid',wf,fmix,fmix,FEI.ffar.bot,FEI.fmid.bot]],
+  const fb=256+(88-cam.y)*.15,cl=v=>Math.max(0,Math.min(1,v)),wf=feOK?cl(1-(Math.abs(P.s-1)-.25)/.5):0,wh=hfOK?(feOK?cl((.75-P.s)/.5):cl((2-P.s)/.6)):0;let pa=wh+wf,wp=1-pa;const 
+    fmix=cl(.04+Math.max(0,P.s-1)*.4),PZ=[['far','mid','mid',wh,Math.min(.6,.08+P.s*.3),Math.min(.6,.05+P.s*.3),[114,160,122],[95,126,23]],['ffar','fmid','fmid',wf,fmix,fmix,FEI.ffar.bot,FEI.fmid.bot]];
+    for(const [z,f_,m_,ok,ms] of [[2,'wfar','wmid',z2OK,.5],[3,'dfar','dmid',z2OK,.56],[4,'bfar','bmid',z3OK,.56],[5,'nfar','afar',z3OK,.5]])if(ok){const w=cl(1-(Math.abs(P.s-z)-.25)/.5);PZ.push([f_,m_,m_,w,0,0,ZI[f_].bot,ZI[m_].bot,ms])}
+    {const tot=PZ.reduce((a,z)=>a+z[3],0);pa=Math.min(1,tot);wp=1-pa}
+    const _pz=0,
     painted=(k,fn)=>{let acc=0;for(const z of PZ){if(z[3]<=.005)continue;acc+=z[3];fn(z,z[3]/acc)}};
   painted(0,(z,a)=>panoStrip(z[0],cam.x*.15,fb-8,.5,P.far,z[4],a,z[6]));
   if(wp>.005){cx.globalAlpha=wp;cx.fillStyle=P.far;cx.beginPath();cx.moveTo(0,VH);
   for(let sx=0;sx<=VW;sx+=4){const lx=sx+cam.x*.15;let y=fb-40-24*Math.sin(lx*.006)-14*Math.sin(lx*.017+1);if(P.jag>0)y-=P.jag*(Math.sin(lx*.055)**2*22+Math.sin(lx*.019+2)**2*14);cx.lineTo(sx,y)}
   cx.lineTo(VW,VH);cx.fill();cx.globalAlpha=1}
-  if(P.jag>.05&&bgtOK){const zs=Math.round(colP[Math.min(W-1,Math.max(0,Math.floor((cam.x+VWz/2)/T)))].s),st=22,o0=(cam.x*.15)%st;
+  if(P.jag>.05&&bgtOK&&wp>.01){cx.globalAlpha=wp;const zs=Math.round(colP[Math.min(W-1,Math.max(0,Math.floor((cam.x+VWz/2)/T)))].s),st=22,o0=(cam.x*.15)%st;
     for(let sx=-o0-st;sx<=VW+st;sx+=st){const lx=sx+cam.x*.15,i=Math.floor(lx/st+.5),hs=((i*2654435761)>>>0)%1000/1000;let y=fb-40-24*Math.sin(lx*.006)-14*Math.sin(lx*.017+1)-P.jag*(Math.sin(lx*.055)**2*22+Math.sin(lx*.019+2)**2*14)*.55;
-      const n=zs>=5?'d0':hs<.5?'f0':'f1';bgTree(n,sx+(hs-.5)*8,y+6,(zs>=5?34:30+hs*22)*P.jag,P.far,1)}}
+      const n=zs>=5?'d0':hs<.5?'f0':'f1';bgTree(n,sx+(hs-.5)*8,y+6,(zs>=5?34:30+hs*22)*P.jag,P.far,1)}}cx.globalAlpha=1;
   for(const L of LAY){const b=L.base+(88-cam.y)*L.f,off=cam.x*L.f,und=lx=>5*Math.sin(lx*.009+L.f*7)+3.5*Math.sin(lx*.023+L.f*3);
-    if(L.key==='mid')painted(0,(z,a)=>panoStrip(z[1],off,b+12,.5,P.mid,z[5],a,z[7]));
-    for(const e of L.els){const x=e.lx-off;if(x>-140&&x<VW+60)el(e,x,b+und(e.lx),L.z,t)}
+    if(L.key==='mid')painted(0,(z,a)=>panoStrip(z[1],off,b+12,z[8]||.5,P.mid,z[5],a,z[7]));
+    for(const e of L.els){const x=e.lx-off;if(pa>.5&&e.sc>=3&&(L.key==='mid'||e.k==='trunk'||e.k==='burn'))continue;if(x>-140&&x<VW+60)el(e,x,b+und(e.lx),L.z,t)}
     // durchgehender Hügelboden, auf dem Bäume und Felder stehen
     if(L.key==='near')painted(0,(z,a)=>{const M=meadowCanvas(z[2]),sc=.62,w=M.width*sc,h=M.height*sc,o=((off*1.0)%w+w)%w,y=b-6;cx.globalAlpha=a;for(let sx=-o;sx<VW;sx+=w-.5)cx.drawImage(M,sx,y,w,h);
       const [r,g2,bb]=qCol(P.near),m=z[5];cx.fillStyle=`rgb(${z[7].map((v,i)=>Math.round(v*(1-m)+[r,g2,bb][i]*m)).join(',')})`;cx.fillRect(0,y+h-1,VW,VH);cx.globalAlpha=1});
