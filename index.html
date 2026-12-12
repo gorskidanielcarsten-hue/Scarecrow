@@ -530,7 +530,65 @@ function drawCross(b){
   cx.strokeStyle='#c9a25a';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(CROSS.x-5,b-64);cx.lineTo(CROSS.x+5,b-55);cx.moveTo(CROSS.x+5,b-64);cx.lineTo(CROSS.x-5,b-55);cx.stroke();
   cx.fillStyle='#e2c46a';for(const s of[-1,1])if(!(p.intro>0)){cx.beginPath();cx.moveTo(CROSS.x+s*24,b-57);cx.lineTo(CROSS.x+s*22,b-50);cx.lineTo(CROSS.x+s*19,b-57);cx.fill()}
 }
+// ===== Gemalte Bäume: Kletterbaum-Baukasten, Obstbäume, großer Apfelbaum, Hintergrundbäume =====
+const TR=new Image(),TRM={"s_tr":[905,0,241,412,0.601],"s_cr":[0,594,470,394,0.59949],"s_bl":[501,990,479,151,0.52522],"s_bs":[0,1155,257,127,0.52556],"s_kn":[711,1155,54,56,0.4],"a_tr":[647,0,256,424,0.59953],"a_cr":[1148,0,476,400,0.5995],"a_bl":[0,990,499,163,0.52526],"a_bs":[1377,990,263,135,0.52495],"a_kn":[651,1155,58,59,0.40278],"b_tr":[932,594,219,281,0.64985],"b_bl":[1642,990,392,134,0.52477],"b_bs":[456,1155,193,96,0.52589],"b_kn":[767,1155,47,48,0.39831],"c_tr":[1383,594,220,280,0.65089],"c_bl":[982,990,393,136,0.5247],"c_bs":[259,1155,195,105,0.52561],"c_kn":[816,1155,47,48,0.39831],"o0":[688,594,242,292,0.5],"o1":[472,594,214,328,0.49883],"o2":[1153,594,228,281,0.5],"o3":[1605,594,175,241,0.5],"o4":[1782,594,146,187,0.37532],"at":[0,0,645,592,0.5]};let trOK=false;TR.onload=()=>{trOK=true};TR.src='sprites/trees.webp';
+const BGT=new Image(),BGM={"g0":[577,0,156,176,0.40103],"g1":[870,0,139,137,0.40058],"g2":[735,0,133,158,0.3994],"f0":[0,0,220,291,0.65868],"f1":[438,0,137,248,0.65865],"d0":[222,0,214,252,0.63881],"st":[0,293,121,65,0.43841]};let bgtOK=false;BGT.onload=()=>{bgtOK=true};BGT.src='sprites/bgtrees.webp';
+// Teilstück eines Bildes in Quell-Pixeln (Koordinaten des Originalbogens)
+function tImg(n,sx,sy,sw,sh,dx,dy,dw,dh){const f=TRM[n],k=f[4];if(sw<=0||sh<=0)return;cx.drawImage(TR,f[0]+sx*k,f[1]+sy*k,sw*k,sh*k,dx,dy,dw,dh)}
+const tW=n=>TRM[n][2]/TRM[n][4],tH=n=>TRM[n][3]/TRM[n][4];
+const TKIT={
+ s:{tr:'s_tr',cr:'s_cr',bl:'s_bl',bs:'s_bs',kn:'s_kn',tc:193,tb:681,band:[.46,.62],tg:.213,crx:392,crb:651,
+    bl_:{top:150,xin:40,xend:600,tc:420,b0:150,b1:400},bs_:{top:108,xin:40,xend:255}},
+ a:{tr:'a_tr',cr:'a_cr',bl:'a_bl',bs:'a_bs',kn:'a_kn',tc:206,tb:701,band:[.46,.62],tg:.2,crx:397,crb:660,
+    bl_:{top:177,xin:40,xend:590,tc:420,b0:150,b1:400},bs_:{top:122,xin:40,xend:245}},
+ b:{tr:'b_tr',bl:'b_bl',bs:'b_bs',kn:'b_kn',tc:167,tb:427,band:[.1,.3],tg:.232,
+    bl_:{top:137,xin:40,xend:450,tc:330,b0:130,b1:300},bs_:{top:83,xin:40,xend:185}},
+ c:{tr:'c_tr',bl:'c_bl',bs:'c_bs',kn:'c_kn',tc:168,tb:424,band:[.1,.3],tg:.232,
+    bl_:{top:151,xin:40,xend:530,tc:380,b0:150,b1:350},bs_:{top:111,xin:40,xend:220}}};
+const kitFor=sc=>sc<=2?TKIT.s:sc===3?TKIT.a:sc===4?TKIT.b:TKIT.c;
+// Stamm: Wurzelteil unten, darüber wiederholtes Rindenstück, oben der Schnitt (bzw. von der Krone verdeckt)
+function tTrunk(K,x,yb,ytop){const n=K.tr,h=tH(n),w=tW(n),g=K.tg,b0=h*K.band[0],b1=h*K.band[1],L=x-K.tc*g;
+  let y=yb+(h-K.tb)*g-(h-b1)*g;tImg(n,0,b1,w,h-b1,L,y,w*g,(h-b1)*g);
+  let need=(y-ytop)/g-b0,guard=0;while(need>0&&guard++<12){const pc=Math.min(b1-b0,need);tImg(n,0,b1-pc,w,pc+.5,L,y-pc*g,w*g,(pc+.5)*g);y-=pc*g;need-=pc}
+  tImg(n,0,0,w,b0+.5,L,y-b0*g,w*g,(b0+.5)*g)}
+// Ast: Schnittende im Stamm, Mittelstück so oft wie nötig, Spitze mit Zweig. Oberkante liegt genau auf y.
+function tBranch(K,which,x,y,dir,L,g,rot){const n=K[which],P=K[which+'_'],w=tW(n),h=tH(n),nat=P.xend-P.xin,need=L/g;
+  cx.save();cx.translate(x,y);cx.scale(dir,1);if(rot)cx.rotate(rot);cx.scale(g,g);cx.translate(-P.xin,-P.top);
+  if(!P.b0||need<=nat){const f=Math.max(.6,need/nat);cx.translate(P.xin,0);cx.scale(f,1);cx.translate(-P.xin,0);tImg(n,0,0,w,h,0,0,w,h)}
+  else{let ex=need-nat;tImg(n,0,0,P.tc+.5,h,0,0,P.tc+.5,h);let xx=P.tc;while(ex>0){const pc=Math.min(P.b1-P.b0,ex);tImg(n,P.b0,0,pc+.5,h,xx,0,pc+.5,h);xx+=pc;ex-=pc}
+    tImg(n,P.tc,0,w-P.tc,h,xx,0,w-P.tc,h)}
+  cx.restore()}
+function bigTreeSpr(tr,t,sc){
+  const K=kitFor(sc),tx=tr.tx,tb=tr.tb,top=tr.top,sd=tr.sd,sw=Math.sin(t*.7+tx*.01)*1.4,tt=top-70,cc=tx+sd*22;
+  cx.fillStyle='rgba(0,0,0,.2)';cx.beginPath();cx.ellipse(tx+5,tb+1,46,6,0,0,7);cx.fill();
+  // Nebenast auf der anderen Seite (schräg nach oben, nur Deko) und im Brandgebiet kahle Krone aus Ästen
+  tBranch(K,'bs',tx,top-36,-sd,0,.17,-.5);
+  if(sc>=4){tBranch(K,'bl',tx,tt+16,sd,70,.15,-.8);tBranch(K,'bs',tx,tt+8,-sd,0,.16,-.75);tBranch(K,'bs',tx,tt+2,sd,0,.14,-1.3)}
+  // begehbarer Ast
+  const tip=sd>0?tr.x1-3:tr.x0+3;tBranch(K,'bl',tx,top+.5,sd,Math.abs(tip-tx),.19);
+  tTrunk(K,tx,tb,sc>=4?tt:tt-10);
+  // Aststummel am Stamm
+  {const n=K.kn,g=.13;cx.save();cx.translate(tx-sd*10,tt+(tb-tt)*.5);cx.scale(-sd,1);tImg(n,0,0,tW(n),tH(n),-10*g,-tH(n)*g/2,tW(n)*g,tH(n)*g);cx.restore()}
+  if(K.cr){const n=K.cr,g=.217;tImg(n,0,0,tW(n),tH(n),cc+sw-K.crx*g,top-6-K.crb*g,tW(n)*g,tH(n)*g)}
+  if(sc===4){for(let i=0;i<2;i++){const fx_=cc+[-40,36][i],fy2=top-[70,76][i],fl=.6+.4*Math.sin(t*9+i+tx);glow(fx_,fy2,22*fl,'#ff7a2a66');cx.fillStyle='#ffb347';cx.beginPath();cx.moveTo(fx_-4,fy2);cx.quadraticCurveTo(fx_,fy2-14*fl,fx_+4,fy2);cx.fill()}}
+}
+// Obstbaum / großer Apfelbaum: Fußpunkt (Mitte unten) in Quell-Pixeln, leichtes Wiegen per Scherung
+const TFOOT={o0:[238,577],o1:[208,650],o2:[220,557],o3:[161,477],o4:[192,494],at:[550,1178]};
+function tTree(n,x,b,g,sk,img){const [fx,fy]=TFOOT[n];cx.save();cx.translate(x,b);cx.transform(1,0,sk,1,0,0);
+  if(img)cx.drawImage(img,-fx*g,-fy*g,tW(n)*g,tH(n)*g);else tImg(n,0,0,tW(n),tH(n),-fx*g,-fy*g,tW(n)*g,tH(n)*g);cx.restore()}
+// eingefärbte Kopien (Dunst der Hintergrundebenen), begrenzter Zwischenspeicher
+const TINT=new Map();
+function qCol(c){let r,g,b;if(c[0]==='#'){const n=parseInt(c.slice(1,7),16);r=n>>16;g=n>>8&255;b=n&255}else{[r,g,b]=c.match(/[\d.]+/g).map(Number)}const q=v=>Math.round(v/10)*10;return[q(r),q(g),q(b)]}
+function tinted(img,f,col,mix){const [r,g,b]=qCol(col),key=f.join(',')+'|'+r+','+g+','+b+'|'+mix;let c=TINT.get(key);
+  if(c){TINT.delete(key);TINT.set(key,c);return c}
+  c=document.createElement('canvas');c.width=f[2];c.height=f[3];const q=c.getContext('2d');q.drawImage(img,f[0],f[1],f[2],f[3],0,0,f[2],f[3]);
+  q.globalCompositeOperation='source-atop';q.fillStyle=`rgba(${r},${g},${b},${mix})`;q.fillRect(0,0,f[2],f[3]);
+  TINT.set(key,c);if(TINT.size>48)TINT.delete(TINT.keys().next().value);return c}
+const BFOOT={g0:[194,434],g1:[173,336],g2:[150,388],f0:[169,436],f1:[101,371],d0:[139,389],st:[133,141]};
+function bgTree(n,x,b,hgt,col,mix){const f=BGM[n],sw_=f[2]/f[4],sh=f[3]/f[4],g=hgt/sh,[fx,fy]=BFOOT[n];
+  cx.drawImage(tinted(BGT,f,col,mix),x-fx*g,b-fy*g,sw_*g,sh*g)}
 function drawAppleTree(b,t){
+  if(trOK){cx.fillStyle='rgba(0,0,0,.18)';cx.beginPath();cx.ellipse(ATREE.x+10,b+1,72,7,0,0,7);cx.fill();tTree('at',ATREE.x,b+3,.152,Math.sin(t*.6)*.008);return}
   const x=ATREE.x,sw=Math.sin(t*.7)*2,bark='#5a3c26';
   cx.fillStyle='rgba(0,0,0,.18)';cx.beginPath();cx.ellipse(x+10,b+1,70,7,0,0,7);cx.fill();
   const L=[[-58,-118,28],[56,-114,28],[0,-158,34],[-34,-150,26],[34,-148,26],[-6,-118,26],[-70,-140,20],[70,-136,20]];
@@ -851,6 +909,10 @@ const ORCH=(()=>{let sd=31;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,bac
   return{back,front,fl}})();
 const FRUIT={apfel:['#c8382c','#e85a44'],birne:['#c9c04a','#e8df7a'],kirsche:['#9a1a2a','#c8384a'],pflaume:['#5a2a6a','#8a4a9a']};
 function fruitTree(x,b,s,k,t,ph,back){
+  if(trOK){const sk=Math.sin(t*.8+ph)*.012;
+    if(back){tTree('o4',x,b+1,112*s/499,sk,tinted(TR,TRM.o4,'#b4cc8c',.3));return}
+    const n=k==='birne'?'o1':k==='pflaume'?'o2':ph>3?'o3':'o0';cx.fillStyle='rgba(0,0,0,.16)';cx.beginPath();cx.ellipse(x+4,b+1,34*s,4.5,0,0,7);cx.fill();
+    tTree(n,x,b+2,118*s/583,sk);return}
   const sw=Math.sin(t*.8+ph)*1.5;cx.save();cx.translate(x,b);cx.scale(s,s);
   const bark=back?'#6a5040':'#5a3c26';
   if(!back){cx.fillStyle='rgba(0,0,0,.16)';cx.beginPath();cx.ellipse(4,1,34,4.5,0,0,7);cx.fill()}
@@ -1342,6 +1404,7 @@ function limb(x0,y0,cx_,cy_,x1,y1,w0,w1){const n=8,P=[],Q=[];for(let i=0;i<=n;i+
 function leafCols(sc){return sc===3?['#4a1a10','#7a3014','#b0581e','rgba(255,200,130,.1)']:sc===2?['#4c5424','#7d7a2c','#b8902e','rgba(255,240,190,.16)']:sc===1?['#3f5a2a','#5e7a38','#8a9a46','rgba(255,240,190,.16)']:['#2f5a2e','#447a3d','#64a052','rgba(255,255,210,.16)']}
 function dkCol(c,f){if(c[0]!=='#')return c.replace(/[\d.]+\)$/,m=>(parseFloat(m)*f).toFixed(3)+')');const n=parseInt(c.slice(1),16),r=n>>16,g_=n>>8&255,b=n&255,k=f,bg=[22,20,24];return `rgb(${Math.round(r*k+bg[0]*(1-k))},${Math.round(g_*k+bg[1]*(1-k))},${Math.round(b*k+bg[2]*(1-k))})`}
 function bigTree(tr,t){
+  if(trOK){bigTreeSpr(tr,t,Math.round(colP[Math.min(W-1,Math.floor(tr.cx/T))].s));return}
   const sc=Math.round(colP[Math.min(W-1,Math.floor(tr.cx/T))].s),tx=tr.tx,tb=tr.tb,top=tr.top,sd=tr.sd,seed=Math.round(tx);
   const bark0=sc>=5?'#1a1716':sc===4?'#1f1512':sc===3?'#2b211b':'#5a3c26',dark0=sc>=3?'#120d0a':'#3a2617';
   const BK=dkCol(bark0,.72),DK=dkCol(dark0,.7),LT=sc>=3?'rgba(255,220,180,.05)':'rgba(255,225,180,.13)';
@@ -1441,7 +1504,8 @@ function el(e,x,b,z,t){
   switch(e.k){
   case 'barn':{const w=90*h,hh=55*h;cx.fillRect(x,b-hh,w,hh+20);cx.beginPath();cx.moveTo(x-6*h,b-hh);cx.quadraticCurveTo(x+w*.1,b-hh-30*h,x+w/2,b-hh-36*h);cx.quadraticCurveTo(x+w*.9,b-hh-30*h,x+w+6*h,b-hh);cx.fill();cx.fillStyle='#ffd98a';cx.globalAlpha=.6;cx.fillRect(x+w*.42,b-hh*.8,9*h,9*h);cx.globalAlpha=1;break}
   case 'silo':cx.fillRect(x,b-85*h,26*h,105*h);circ(x+13*h,b-85*h,13*h);break;
-  case 'tree':cx.fillRect(x-3*h,b-40*h,6*h,60*h);circ(x,b-58*h,22*h);circ(x-15*h,b-46*h,16*h);circ(x+15*h,b-46*h,16*h);break;
+  case 'tree':if(bgtOK&&z<=1){const n=e.sc>=2&&e.r>.72?'g2':e.r<.5?'g0':'g1';bgTree(n,x,b+8,(n==='g1'?66:84)*h,e.col,z<1?.5:.32);break}
+    cx.fillRect(x-3*h,b-40*h,6*h,60*h);circ(x,b-58*h,22*h);circ(x-15*h,b-46*h,16*h);circ(x+15*h,b-46*h,16*h);break;
   case 'fence':for(let i=0;i<4;i++)cx.fillRect(x+i*16*h,b-24*h,3*h,44*h);cx.fillRect(x,b-19*h,51*h,3*h);cx.fillRect(x,b-10*h,51*h,3*h);break;
   case 'bale':circ(x,b-12*h,14*h);break;
   case 'wheat':case 'stalk':{const n=e.k==='stalk'?6:14,tall=e.k==='stalk'?70:42;cx.lineWidth=1.6*h;
@@ -1452,12 +1516,15 @@ function el(e,x,b,z,t){
     const n=e.k==='tuft'?7:5,tall=e.k==='flowers'?16:30;
     cx.beginPath();for(let i=0;i<n;i++){const bx=x+i*5*h,sw=Math.sin(t*1.3+e.lx*.03+i)*3*h;cx.moveTo(bx-3*h,b+10);cx.lineTo(bx+sw,b-(tall+(i*5)%12)*h);cx.lineTo(bx+3*h,b+10)}cx.fill();
     if(e.k!=='tuft'){const cols=['#e9c46a','#e76f51','#f1efe6'];for(let i=0;i<n;i+=2){cx.fillStyle=cols[(i+Math.floor(e.r*3))%3];cx.globalAlpha=e.k==='flower'?.5:.85;circ(x+i*5*h,b-(tall+(i*5)%12)*h,3*h)}cx.globalAlpha=1}break}
-  case 'pine':pine(x,b,140*h,34*h);cx.fillRect(x-3*h,b-10,6*h,30);break;
+  case 'pine':if(bgtOK&&z<=1){if(e.sc===3&&e.r<.3)bgTree('g2',x,b+8,96*h,e.col,z<1?.5:.3);else bgTree(e.r<.55?'f0':'f1',x,b+8,(e.r<.55?136:122)*h,e.col,z<1?.52:.34);break}
+    pine(x,b,140*h,34*h);cx.fillRect(x-3*h,b-10,6*h,30);break;
   case 'trunk':cx.fillRect(x,b-420,13*h,440);break;
-  case 'burn':{pine(x,b,140*h,34*h);const fl=.6+.4*Math.sin(t*9+e.lx);glow(x,b-110*h,50*h*fl,'#ff7a2a66');
+  case 'burn':{if(bgtOK&&z<=1)bgTree(e.r<.55?'f0':'f1',x,b+8,(e.r<.55?136:122)*h,e.col,.74);else pine(x,b,140*h,34*h);const fl=.6+.4*Math.sin(t*9+e.lx);glow(x,b-110*h,50*h*fl,'#ff7a2a66');
     cx.fillStyle='#ff9a3a';for(let i=0;i<3;i++){const fx_=x+(i-1)*12*h,fy=b-(95+i%2*25)*h,fh=(12+6*Math.sin(t*12+i+e.lx))*h;cx.beginPath();cx.moveTo(fx_-5*h,fy);cx.quadraticCurveTo(fx_,fy-fh*1.4,fx_+5*h,fy);cx.fill()}break}
-  case 'dead':rr(x-4*h,b-120*h,8*h,140*h,4*h,4*h,0,0);cx.lineWidth=3*h;cx.lineCap='round';cx.beginPath();cx.moveTo(x,b-80*h);cx.lineTo(x-24*h,b-108*h);cx.moveTo(x,b-60*h);cx.lineTo(x+22*h,b-84*h);cx.moveTo(x-12*h,b-94*h);cx.lineTo(x-14*h,b-112*h);cx.stroke();break;
-  case 'stump':cx.beginPath();cx.moveTo(x-11*h,b+10);cx.quadraticCurveTo(x-9*h,b-12*h,x-7*h,b-22*h);cx.quadraticCurveTo(x-3*h,b-14*h,x+1*h,b-27*h);cx.quadraticCurveTo(x+5*h,b-16*h,x+8*h,b-19*h);cx.quadraticCurveTo(x+9*h,b-8*h,x+11*h,b+10);cx.fill();break;
+  case 'dead':if(bgtOK&&z<=1){bgTree('d0',x,b+8,124*h,e.col,z<1?.5:.32);break}
+    rr(x-4*h,b-120*h,8*h,140*h,4*h,4*h,0,0);cx.lineWidth=3*h;cx.lineCap='round';cx.beginPath();cx.moveTo(x,b-80*h);cx.lineTo(x-24*h,b-108*h);cx.moveTo(x,b-60*h);cx.lineTo(x+22*h,b-84*h);cx.moveTo(x-12*h,b-94*h);cx.lineTo(x-14*h,b-112*h);cx.stroke();break;
+  case 'stump':if(bgtOK&&z<=1){bgTree('st',x,b+8,32*h,e.col,z<1?.5:.3);break}
+    cx.beginPath();cx.moveTo(x-11*h,b+10);cx.quadraticCurveTo(x-9*h,b-12*h,x-7*h,b-22*h);cx.quadraticCurveTo(x-3*h,b-14*h,x+1*h,b-27*h);cx.quadraticCurveTo(x+5*h,b-16*h,x+8*h,b-19*h);cx.quadraticCurveTo(x+9*h,b-8*h,x+11*h,b+10);cx.fill();break;
   case 'fern':cx.lineWidth=2*h;for(let i=0;i<5;i++){const a=-2.6+i*.55+Math.sin(t+e.lx)*.05;cx.beginPath();cx.moveTo(x,b+10);cx.quadraticCurveTo(x+Math.cos(a)*30*h,b+Math.sin(a)*50*h,x+Math.cos(a)*55*h,b+Math.sin(a)*40*h);cx.stroke()}break;
   case 'branch':cx.lineWidth=5*h;cx.lineCap='round';cx.beginPath();cx.moveTo(x-30*h,b+10);cx.lineTo(x+10*h,b-30*h);cx.lineTo(x+30*h,b-38*h);cx.moveTo(x,b-20*h);cx.lineTo(x-8*h,b-44*h);cx.stroke();
     cx.fillStyle='#ff7a2a';cx.globalAlpha=.5+.5*Math.sin(t*6+e.lx);circ(x+10*h,b-30*h,2.5*h);circ(x-6*h,b-38*h,2*h);cx.globalAlpha=1;break;
@@ -2117,7 +2184,7 @@ function loop(now){
   last=now;draw(now);requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__dbg={trs:()=>trees.map(t=>[t.cx,t.top,t.tx,t.tb,t.sd]),aps:()=>apples.filter(a=>a.hang).map(a=>[Math.round(a.x),Math.round(a.y)]),rvs:a=>{ravens=a},scr:o=>{if(o){bearWoke=o.w;bearCalm=o.c;bearOut=o.o}return {lit:lit.size,litTotal,bearWoke,bearCalm,bearOut}},rv:()=>ravens.map(r=>[r.vx,r.loot]),en:()=>enemies.filter(e=>e.alive).map(e=>[e.x,e.y,e.w]),st:()=>({seeds,seedsTotal}),ap:()=>({left:dropsLeft,list:apples.filter(a=>!a.got).map(a=>[Math.round(a.x/32),Math.round(a.y),!!a.fall,a.got])}),map:()=>g.map(r=>r.join?r.join(""):r),lvl:()=>{if(!AU.an){AU.an=ac.createAnalyser();AU.an.fftSize=2048;AU.lim.connect(AU.an);AU.pk=0;AU.sum=0;AU.n=0;setInterval(()=>{const d=new Float32Array(2048);AU.an.getFloatTimeDomainData(d);for(const v of d){AU.pk=Math.max(AU.pk,Math.abs(v));AU.sum+=v*v;AU.n++}},40)}const r={peak:+AU.pk.toFixed(3),rms:+Math.sqrt(AU.sum/Math.max(1,AU.n)).toFixed(4)};AU.pk=0;AU.sum=0;AU.n=0;return r},au:()=>({mood:AU.mood,step:AU.step,on:AU.on,st:ac&&ac.state}),boss2:()=>({st:K.st,tm:K.tm}),crown:()=>K.crown&&{x:K.crown.x,y:K.crown.y,rest:K.crown.rest},warpPx:(x,y)=>{p.x=x-p.w/2;p.y=y-p.h;p.vx=p.vy=0},kill:()=>{p.hp=1;p.inv=0;hurt(K.x)},K:()=>({x:K.x/T,y:K.y/T,g:K.ground,inv:K.inv,py:p.y/T,pvy:p.vy}),hp:()=>p.hp,boss:()=>({st:K.st,hp:K.hp,y:K.y,h:K.h,glide:K.glide}),stomp:()=>{K.inv=0;K.st='walk';p.x=K.x+K.w/2-9;p.y=K.y-p.h-4;p.vy=200;p.vx=0},get:()=>({x:p.x/T,y:p.y/T,deaths,seeds,dbl:p.dbl,st,mode,applesGot,applesTotal}),warp:(x,y)=>{p.x=x*T+6;p.y=(y+1)*T-p.h;p.vx=p.vy=0;cam.x=Math.max(0,p.x-VW/2);p.dbl=x>210||p.dbl}};
+window.__dbg={trs:()=>trees.map(t=>[t.cx,t.top,t.tx,t.tb,t.sd,t.x0,t.x1,t.bot,t.rooted,Math.round(colP[Math.floor(t.cx/T)].s)]),aps:()=>apples.filter(a=>a.hang).map(a=>[Math.round(a.x),Math.round(a.y)]),rvs:a=>{ravens=a},scr:o=>{if(o){bearWoke=o.w;bearCalm=o.c;bearOut=o.o}return {lit:lit.size,litTotal,bearWoke,bearCalm,bearOut}},rv:()=>ravens.map(r=>[r.vx,r.loot]),en:()=>enemies.filter(e=>e.alive).map(e=>[e.x,e.y,e.w]),st:()=>({seeds,seedsTotal}),ap:()=>({left:dropsLeft,list:apples.filter(a=>!a.got).map(a=>[Math.round(a.x/32),Math.round(a.y),!!a.fall,a.got])}),map:()=>g.map(r=>r.join?r.join(""):r),lvl:()=>{if(!AU.an){AU.an=ac.createAnalyser();AU.an.fftSize=2048;AU.lim.connect(AU.an);AU.pk=0;AU.sum=0;AU.n=0;setInterval(()=>{const d=new Float32Array(2048);AU.an.getFloatTimeDomainData(d);for(const v of d){AU.pk=Math.max(AU.pk,Math.abs(v));AU.sum+=v*v;AU.n++}},40)}const r={peak:+AU.pk.toFixed(3),rms:+Math.sqrt(AU.sum/Math.max(1,AU.n)).toFixed(4)};AU.pk=0;AU.sum=0;AU.n=0;return r},au:()=>({mood:AU.mood,step:AU.step,on:AU.on,st:ac&&ac.state}),boss2:()=>({st:K.st,tm:K.tm}),crown:()=>K.crown&&{x:K.crown.x,y:K.crown.y,rest:K.crown.rest},warpPx:(x,y)=>{p.x=x-p.w/2;p.y=y-p.h;p.vx=p.vy=0},kill:()=>{p.hp=1;p.inv=0;hurt(K.x)},K:()=>({x:K.x/T,y:K.y/T,g:K.ground,inv:K.inv,py:p.y/T,pvy:p.vy}),hp:()=>p.hp,boss:()=>({st:K.st,hp:K.hp,y:K.y,h:K.h,glide:K.glide}),stomp:()=>{K.inv=0;K.st='walk';p.x=K.x+K.w/2-9;p.y=K.y-p.h-4;p.vy=200;p.vx=0},get:()=>({x:p.x/T,y:p.y/T,deaths,seeds,dbl:p.dbl,st,mode,applesGot,applesTotal}),warp:(x,y)=>{p.x=x*T+6;p.y=(y+1)*T-p.h;p.vx=p.vy=0;cam.x=Math.max(0,p.x-VW/2);p.dbl=x>210||p.dbl}};
 }
 </script>
 </body>
