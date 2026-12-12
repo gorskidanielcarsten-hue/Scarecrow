@@ -859,16 +859,18 @@ function bSides(k,ox,oy){
     cx.strokeStyle='rgba(30,12,5,.5)';cx.lineWidth=1.2;cx.beginPath();cx.moveTo(X(ex2)+d,Y(ey));cx.lineTo(X(ex2)+d,Y(ey)+2.5);cx.lineTo(X(ex2),Y(ey)+2.5);cx.stroke();
   }
 }
+// Tiefenstaffelung: Gebäude stehen hinter der Laufebene und wandern beim Vorbeilaufen etwas langsamer mit
+const FPAR={tower:.075,house:.06,barn:.07};const fPar=(x,k)=>(cam.x+VWz/2-x)*k;
 function drawFarmSpr(b,t){
   const yb=b-FARM.yard;
   // Turm (Körper) + Wetterhahn, der sich im Wind dreht (Drehung um die Stange = Stauchung in x)
-  const tw=FAM.tower,tl=FARM.silo-tw[2]/FAD/2,tt=yb+2-tw[3]/FAD;fSpr('tower',tl,tt);
+  const tw=FAM.tower,tl0=FARM.silo-tw[2]/FAD/2,tl=tl0+fPar(FARM.silo,FPAR.tower),tt=yb+2-tw[3]/FAD;baseShadow(tl,tw[2]/FAD,yb);fSpr('tower',tl,tt);
   const vn=FAM.vane,px=tl+76.6/FAD,ang=Math.sin(t*.45)*.9+Math.sin(t*1.7)*.15,sx=Math.cos(ang);
   cx.save();cx.translate(px,tt);cx.scale(Math.abs(sx)<.12?.12*Math.sign(sx||1):sx,1);cx.drawImage(FA,vn[0],vn[1],vn[2],vn[3],-76.6/FAD,-vn[3]/FAD+1,vn[2]/FAD,vn[3]/FAD);cx.restore();
   // Scheune
-  const bn=FAM.barn,bt=yb+2-bn[3]/FAD;fSpr('barn',FS.bx,bt);
+  const bn=FAM.barn,bt=yb+2-bn[3]/FAD,bx=FS.bx+fPar(FS.bx+bn[2]/FAD/2,FPAR.barn);baseShadow(bx,bn[2]/FAD,yb);fSpr('barn',bx,bt);
   // Haus
-  const hs=FAM.house,hx=FS.hx,ht=yb+2-hs[3]/FAD,door=hx+117.6;
+  const hs=FAM.house,hx0=FS.hx,hx=hx0+fPar(hx0+hs[2]/FAD/2,FPAR.house),ht=yb+2-hs[3]/FAD,door=hx+117.6,door0=hx0+117.6;baseShadow(hx,hs[2]/FAD,yb);
   // Kaminrauch
   for(let i=0;i<7;i++){const k=(t*.13+i/7)%1;cx.fillStyle=`rgba(236,230,222,${.42*(1-k)*Math.min(1,k*10)})`;circ(hx+193+k*30+Math.sin(t*.8+i)*4,ht+12-k*80,4+k*13)}
   fSpr('house',hx,ht);
@@ -877,15 +879,17 @@ function drawFarmSpr(b,t){
   glow(hx+146,ht+127.6,26*fl,'rgba(255,190,90,.35)');glow(hx+146,ht+127.6,7,`rgba(255,235,170,${.5*fl})`);
   glow(hx+170.6,ht+70,16,'rgba(255,190,100,.16)');cx.restore();
   // Weg zur Haustür
-  cx.fillStyle='#dcc08a';cx.beginPath();cx.moveTo(door-14,yb+1);cx.lineTo(door+14,yb+1);cx.lineTo(door+26,b+2);cx.lineTo(door-26,b+2);cx.fill();
-  cx.fillStyle='#b8a07a';for(const [sx_,sy,r] of[[-4,yb+4,4],[5,yb+8,4.5],[-6,yb+13,5]])cx.beginPath(),cx.ellipse(door+sx_,sy,r*1.4,r*.55,0,0,7),cx.fill();
+  cx.fillStyle='#dcc08a';cx.beginPath();cx.moveTo(door-14,yb+1);cx.lineTo(door+14,yb+1);cx.lineTo(door0+26,b+2);cx.lineTo(door0-26,b+2);cx.fill();
+  cx.fillStyle='#b8a07a';for(const [sx_,sy,r] of[[-4,yb+4,4],[5,yb+8,4.5],[-6,yb+13,5]]){const f=(sy-yb)/(b+2-yb),dx=door+(door0-door)*f;cx.beginPath();cx.ellipse(dx+sx_,sy,r*1.4,r*.55,0,0,7);cx.fill()}
   // Strohballen, Schubkarre, Kisten
-  balePair(FARM.silo-50,b);balePair(FS.bx-6,b,-1);fShadow(FS.bx+bn[2]/FAD+4,b,20);
+  balePair(FARM.silo-50,b);balePair(FS.bx-6,b,-1);fShadow(bx+bn[2]/FAD+4,b,20);
   // Bauerngarten
-  for(let i=0;i<9;i++){const fx=hx+18+i*8;if(Math.abs(fx-door)<24)continue;cx.fillStyle='#4a7a3a';circ(fx,b-5,4);cx.fillStyle=['#e04a3a','#f0c040','#e07ab0'][i%3];circ(fx,b-8,2)}
+  for(let i=0;i<9;i++){const fx=hx0+18+i*8;if(Math.abs(fx-door0)<24)continue;cx.fillStyle='#4a7a3a';circ(fx,b-5,4);cx.fillStyle=['#e04a3a','#f0c040','#e07ab0'][i%3];circ(fx,b-8,2)}
   // Staketenzaun mit offenem Gartentor
-  const g0=door-22,g1=door+20;
-  picketRun(FARM.silo+40,g0,b);fSpr('gate',g0-23.5/FAD,b+1-FAM.gate[3]/FAD);fSpr('post',g1-14.5/FAD,b+1-FAM.post[3]/FAD);picketRun(g1,hx+262,b);
+  const g0=door0-22,g1=door0+20;
+  picketRun(FARM.silo+40,g0,b);fSpr('gate',g0-23.5/FAD,b+1-FAM.gate[3]/FAD);fSpr('post',g1-14.5/FAD,b+1-FAM.post[3]/FAD);picketRun(g1,hx0+262,b);
+}
+function baseShadow(x,w,yb){const gr=cx.createLinearGradient(0,yb-2,0,yb+7);gr.addColorStop(0,'rgba(60,40,20,.3)');gr.addColorStop(1,'rgba(60,40,20,0)');cx.fillStyle=gr;cx.beginPath();cx.ellipse(x+w/2,yb+2,w*.52,5,0,0,7);cx.fill();
 }
 function drawFarm(b,t){
   if(FARM.silo-120>cam.x+VWz||FARM.house+FARM.hw+300<cam.x)return;
