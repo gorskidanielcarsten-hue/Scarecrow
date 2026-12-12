@@ -2019,10 +2019,11 @@ function draw(now){
   // Erdlöcher: Innenwand aus Erde, die nach unten in den Schatten fällt
   if(mode==='main'){const top=c=>{for(let y=0;y<H;y++)if(solid(c,y))return y;return H};
     for(let x=Math.max(1,x0-6);x<=x1;x++){if(solid(x,H-1)||solid(x-1,H-1)===false)continue;let e=x;while(e+1<W&&!solid(e+1,H-1))e++;
-      const lip=Math.max(top(x-1),top(e+1))*T+6,X0=x*T-2,X1=(e+1)*T+2;cx.fillStyle=grOK?soilStyle(colP[x].s)[0]:colP[x].g1;cx.fillRect(X0,lip,X1-X0,H*T-lip);
-      let gr=cx.createLinearGradient(0,lip,0,lip+3.2*T);gr.addColorStop(0,'rgba(8,6,4,.35)');gr.addColorStop(.45,'rgba(8,6,4,.8)');gr.addColorStop(1,'rgba(4,3,2,.97)');cx.fillStyle=gr;cx.fillRect(X0,lip,X1-X0,H*T-lip);
+      const lip=Math.max(top(x-1),top(e+1))*T+(grOK?28:6),X0=x*T-2,X1=(e+1)*T+2;cx.fillStyle=grOK?soilStyle(colP[x].s)[0]:colP[x].g1;cx.fillRect(X0,lip,X1-X0,H*T-lip);
+      let gr=cx.createLinearGradient(0,lip,0,lip+3.2*T);if(grOK){gr.addColorStop(0,'rgba(6,4,3,.5)');gr.addColorStop(.4,'rgba(5,3,2,.85)');gr.addColorStop(1,'rgba(0,0,0,1)')}else{gr.addColorStop(0,'rgba(8,6,4,.35)');gr.addColorStop(.45,'rgba(8,6,4,.8)');gr.addColorStop(1,'rgba(4,3,2,.97)')}cx.fillStyle=gr;cx.fillRect(X0,lip,X1-X0,H*T-lip);
       for(const [wx,d] of[[X0,1],[X1,-1]]){gr=cx.createLinearGradient(wx,0,wx+d*16,0);gr.addColorStop(0,'rgba(0,0,0,.45)');gr.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=gr;cx.fillRect(d>0?wx:wx-16,lip,16,H*T-lip)}
-      cx.strokeStyle='rgba(0,0,0,.25)';cx.lineWidth=1.2;for(let k=0;k<3;k++){const yy=lip+10+k*13;cx.beginPath();cx.moveTo(X0+4,yy);cx.quadraticCurveTo((X0+X1)/2,yy+4+k,X1-4,yy+1);cx.stroke()}
+      if(grOK){gr=cx.createLinearGradient(0,lip,0,lip+7);gr.addColorStop(0,'rgba(0,0,0,.45)');gr.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=gr;cx.fillRect(X0,lip,X1-X0,7)}
+      else{cx.strokeStyle='rgba(0,0,0,.25)';cx.lineWidth=1.2;for(let k=0;k<3;k++){const yy=lip+10+k*13;cx.beginPath();cx.moveTo(X0+4,yy);cx.quadraticCurveTo((X0+X1)/2,yy+4+k,X1-4,yy+1);cx.stroke()}}
       x=e}}
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
     const c=g[y][x],px=x*T,py=y*T,C=mode==='cave'?RP:mode==='mill'?MP:colP[x],sc=Math.round(C.s);
@@ -2041,8 +2042,7 @@ function draw(now){
       if(grOK){const ss=mode==='cave'?[6]:C.s,ox=lf?.8:0,ow=T+ox+(rt?.8:0);
         soilRR(ss,px-ox,py-(up?.8:0),ow,T+(up?.8:0)+(dn?.8:0),tl?8:0,tr?8:0,br,bl);
         if(mode==='cave'){cx.globalCompositeOperation='multiply';cx.fillStyle=rockMul(RP);rr(px-ox,py-(up?.8:0),ow,T+(up?.8:0)+(dn?.8:0),tl?8:0,tr?8:0,br,bl);cx.globalCompositeOperation='source-over'}
-        if(!lf||!rt){cx.fillStyle=typeof ss==='number'?soilStyle(ss)[0]:SOILP[ss[0]];for(const sd of[-1,1]){if(sd<0?lf:rt)continue;const ex=sd<0?px:px+T;
-          for(let k=0;k<2;k++){const yy=py+(up?6:18)+k*13+((hs>>(k*3))%6);if(yy>py+T-3||(!dn&&yy>py+T-10))continue;cx.beginPath();cx.ellipse(ex+sd*1.5,yy,3+((hs>>k)%3),5.5,0,0,7);cx.fill()}}}
+        for(const sd of[-1,1]){if(sd<0?lf:rt)continue;const ex=sd<0?px:px+T,gr=cx.createLinearGradient(ex,0,ex-sd*8,0);gr.addColorStop(0,'rgba(0,0,0,.3)');gr.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=gr;cx.fillRect(sd<0?ex:ex-8,py+(up?0:8),8,T-(up?0:8)-(dn?0:6))}
         if(!dn){const gr=cx.createLinearGradient(0,py+T-14,0,py+T);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.28)');cx.fillStyle=gr;rr(px-ox,py+T-14,ow,14,0,0,br,bl)}
       }else{
       if(!up){
