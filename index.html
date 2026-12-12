@@ -419,7 +419,14 @@ function swapRoom(){
   if(transTo==='main'&&B.thrown){B.thrown=false;p.vx=-280;p.vy=-420;p.lock=.4;p.ground=false;p.inv=.8}
 }
 function leaveRoom(){if(mode==='main')return;if(mode==='cave')bearReset();if(mode==='mill')bossReset();({g,W,enemies,apples,trees}=saved);H=14;mode='main'}
+const HO=new Image(),HOM={"wall":[0,0,1187,397],"arch":[0,401,280,420],"root":[284,401,173,144],"st0":[461,401,79,124],"st1":[544,401,47,84],"nest":[595,401,384,80],"rock":[983,401,130,72],"mush":[1117,401,86,60],"drip":[1207,401,102,60],"st2":[0,825,34,48],"bone":[38,825,128,48],"pud":[170,825,129,36]};let hoOK=false;HO.onload=()=>{hoOK=true};HO.src='sprites/hoehle.webp';
+const hoD=(n,x,y,s=.5)=>{const f=HOM[n];cx.drawImage(HO,f[0],f[1],f[2],f[3],x,y,f[2]*s,f[3]*s)};
+// Deko im Bärenraum: [Bild, Mitte x in Kacheln, hängt von der Decke (1) oder steht am Boden (0)]
+const HODECO=[['st0',5,1],['st2',8.6,1],['st1',12.6,1],['root',16.2,1],['drip',14.6,1],['st0',19,1],['st2',24.2,1],['pud',14.6,0],['mush',8.9,0],['rock',13,0],['bone',18.1,0]];
 function roomBg(t){
+  if(hoOK){const f=HOM.wall,s=300/f[3],w=1183*s,o=((cam.x*.5)%w+w)%w,y=100-cam.y;for(let x=-o;x<VW;x+=w-.5)cx.drawImage(HO,f[0],f[1],1183,f[3],x,y,w+.5,300);
+    cx.fillStyle='rgba(8,6,10,.28)';cx.fillRect(0,0,VW,VH);
+    for(let i=0;i<5;i++){const k=(t*.5+i*.37)%1,x=20+i*130+18-cam.x*.35,y=128-cam.y+40+k*220;cx.globalAlpha=(1-k)*.7;cx.fillStyle='#9fc6d8';cx.fillRect(x,y,1.5,4)}cx.globalAlpha=1;return}
   const gr=cx.createLinearGradient(0,0,0,VH);gr.addColorStop(0,'#141316');gr.addColorStop(1,'#26231f');cx.fillStyle=gr;cx.fillRect(0,0,VW,VH);
   const ox_=-cam.x*.5;
   for(let i=0;i<26;i++){const x=((i*83)%760)-60+ox_,y=((i*137)%300)+40,r=30+(i*17)%40;cx.fillStyle=i%3?'rgba(70,66,62,.35)':'rgba(40,38,36,.45)';cx.beginPath();cx.ellipse(x,y,r,r*.7,(i%5)*.4,0,7);cx.fill()}
@@ -428,10 +435,19 @@ function roomBg(t){
   for(let i=0;i<6;i++){const mx=60+i*115+ox_*.8,my=300-(i%2)*8,pu=.6+.4*Math.sin(t*1.5+i*2);glow(mx,my,26*pu,'#7fe0c055');cx.fillStyle='#bff2df';cx.beginPath();cx.ellipse(mx,my,7,3.5,0,Math.PI,0);cx.fill();cx.fillRect(mx-1,my,2,6)}
 }
 function roomFg(t){
+  if(hoOK){const A=HOM.arch,s=.41,hx=2*T-(32+236)/2*s,hy=12*T-338*s;
+    const gr=cx.createLinearGradient(0,hy+98*s,0,12*T);gr.addColorStop(0,'#f6c46a');gr.addColorStop(.6,'#c9874a');gr.addColorStop(1,'#6a4a2a');cx.fillStyle=gr;cx.beginPath();cx.ellipse(2*T,hy+(98+338)/2*s,104*s,124*s,0,0,7);cx.fill();
+    cx.save();cx.globalCompositeOperation='lighter';glow(2*T,11*T,90,'rgba(255,190,100,.22)');cx.restore();
+    cx.drawImage(HO,A[0],A[1],A[2],A[3],hx,hy,A[2]*s,A[3]*s);
+    for(const [n,x,top] of HODECO){const f=HOM[n],w=f[2]/2,h=f[3]/2;hoD(n,x*T-w/2,top?4*T-5:12*T+3-h)}
+    {const k=(t*.6)%1,dx=14.6*T,y0=4*T+24,y1=12*T-7;if(k<.8){const y=y0+(y1-y0)*(k/.8)**2;cx.fillStyle='rgba(170,220,235,.8)';cx.beginPath();cx.ellipse(dx,y,1.6,2.4,0,0,7);cx.fill()}else{const r=(k-.8)/.2;cx.strokeStyle=`rgba(170,220,235,${.6*(1-r)})`;cx.lineWidth=1;cx.beginPath();cx.ellipse(dx,y1+1,3+r*12,1+r*2.5,0,0,7);cx.stroke()}}
+    for(const mx of[8.9*T]){const pu=.6+.4*Math.sin(t*1.5);cx.save();cx.globalCompositeOperation='lighter';glow(mx,12*T-14,26*pu,'rgba(90,230,200,.25)');cx.restore()}
+    {const f=HOM.nest;hoD('nest',BHX*T-12-f[2]/4,12*T+6-f[3]/2)}}
+  else{
   // Ausgang
   const dx=1*T,dy=10*T;cx.fillStyle='#55514d';cx.beginPath();cx.moveTo(dx-4,dy+2*T);cx.lineTo(dx-4,dy+14);cx.quadraticCurveTo(dx+T,dy-26,dx+2*T+4,dy+14);cx.lineTo(dx+2*T+4,dy+2*T);cx.fill();
   const og=cx.createLinearGradient(dx,dy,dx,dy+2*T);og.addColorStop(0,'#5d8a8f');og.addColorStop(1,'#2f5a4a');cx.fillStyle=og;cx.globalAlpha=.85;cx.beginPath();cx.moveTo(dx+4,dy+2*T);cx.lineTo(dx+4,dy+16);cx.quadraticCurveTo(dx+T,dy-14,dx+2*T-4,dy+16);cx.lineTo(dx+2*T-4,dy+2*T);cx.fill();cx.globalAlpha=1;
-  glow(dx+T,dy+T,70,'#9fd6c033');
+  glow(dx+T,dy+T,70,'#9fd6c033');}
   // Bär
   if(B.st!=='sleep'){awakeBear(t);return}
   const bx=BHX*T,by=12*T,br=1+.035*Math.sin(t*1.3);bearTw=Math.max(0,bearTw-1/60);
@@ -2149,7 +2165,7 @@ function draw(now){
       else{ // Stein: zusammenhängender Fels mit Schichten, Rissen und Moos
         const r2=R+4,TL=!up&&!lf?r2:0,TR=!up&&!rt?r2:0,BR=!dn&&!rt?r2*.7:0,BL=!dn&&!lf?r2*.7:0;
         if(grOK){const sh=[px-(lf?.8:0),py-(up?.8:0),T+(lf?.8:0)+(rt?.8:0),T+(up?.8:0)+(dn?.8:0),TL,TR,BR,BL];soilRR([6],...sh);
-          cx.globalCompositeOperation='multiply';cx.fillStyle=rockMul(C);rr(...sh);cx.globalCompositeOperation='source-over'}
+          if(mode==='cave'){cx.fillStyle='rgba(20,16,12,.5)';rr(...sh)}else{cx.globalCompositeOperation='multiply';cx.fillStyle=rockMul(C);rr(...sh);cx.globalCompositeOperation='source-over'}}
         else{cx.fillStyle=C.blk;rr(px-(lf?.8:0),py-(up?.8:0),T+(lf?.8:0)+(rt?.8:0),T+(up?.8:0)+(dn?.8:0),TL,TR,BR,BL)}
         cx.save();rr(px-(lf?.8:0),py-(up?.8:0),T+(lf?.8:0)+(rt?.8:0),T+(up?.8:0)+(dn?.8:0),TL,TR,BR,BL);cx.clip();
         if(!up){cx.fillStyle='rgba(255,242,225,.08)';cx.fillRect(px,py,T,9)}
