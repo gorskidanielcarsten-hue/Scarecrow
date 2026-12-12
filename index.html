@@ -312,6 +312,10 @@ function drawHedge(x0,n,yb,sc,t){const k=hedgeKind(sc),P=HGM[k],key=x0+','+yb,TW
   if(k==='bu'){for(let i=0;i<n*2;i++){const ph=(t*.7+i*.37+x0*.13)%1;cx.globalAlpha=1-ph;cx.fillStyle=i%2?'#ffb347':'#ff7a2a';cx.fillRect(left+8+i*(TW-16)/(n*2)+Math.sin(t*3+i)*3,-14-ph*26,2,2)}cx.globalAlpha=1}
   cx.restore()}
 // Kürbislaternen aus der Vorlage: 0-3 auf Stroh, 4-7 aufgespießt (aus, leuchtend, hell, verkohlt)
+const FA=new Image(),FAM={"house":[0,0,625,465],"tower":[627,0,153,459],"vane":[230,733,153,53],"barn":[0,467,538,264],"picket":[122,733,106,68],"gate":[0,733,82,70],"post":[84,733,36,70],"paddock":[540,467,205,115],"bales":[820,467,104,78],"crates":[747,467,71,82],"barrow":[926,467,119,75]};let faOK=false;FA.onload=()=>{faOK=true};FA.src='sprites/farm.webp';const FAD=2.5;
+function fSpr(k,x,y,sx=1){const f=FAM[k];if(sx===1){cx.drawImage(FA,f[0],f[1],f[2],f[3],x,y,f[2]/FAD,f[3]/FAD);return}cx.save();cx.translate(x+f[2]/FAD/2,y);cx.scale(sx,1);cx.drawImage(FA,f[0],f[1],f[2],f[3],-f[2]/FAD/2,0,f[2]/FAD,f[3]/FAD);cx.restore()}
+function fBot(k,cxp,b,sx){const f=FAM[k];fSpr(k,cxp-f[2]/FAD/2,b-f[3]/FAD,sx)}
+function fShadow(x,b,w){cx.fillStyle='rgba(0,0,0,.2)';cx.beginPath();cx.ellipse(x+3,b+1,w,3.5,0,0,7);cx.fill()}
 const PK=new Image(),PKM=[[0,0,109,96,52.4,96.0,55.1,48.1],[111,0,108,96,52.5,96.0,64.0,57.4],[221,0,108,96,52.3,96.0,63.6,56.5],[331,0,108,96,52.1,96.0,63.0,57.3],[441,0,84,150,14.6,150.0,42.9,57.1],[527,0,83,150,13.6,150.0,48.6,54.9],[612,0,83,149,14.1,149.0,48.9,52.8],[697,0,83,150,14.6,150.0,48.2,54.4]];let pkOK=false;PK.onload=()=>{pkOK=true};PK.src='sprites/pumpkin.webp';const PD=3;
 function pumpGeo(x,y){const stake=Math.round(x/60)%2===0,f=PKM[stake?4:0],ax=stake?f[6]:f[4],sink=stake?7:2;return{stake,ax,sink,fx:x*T+16+(f[6]-ax)/PD,fy:y*T+T+sink/PD*3-(f[5]-f[7])/PD}}
 function drawPump(x,y,on,ln,sc,t){const G=pumpGeo(x,y),k=(G.stake?4:0)+(ln?(sc>=4?3:on?2:1):0),f=PKM[k],bx=x*T+16,by=y*T+T+G.sink/PD*3;
@@ -593,10 +597,11 @@ function horse(x,b,t,o){
 }
 function drawPaddock(b,t){
   const {x0,x1}=PAD,mid=(x0+x1)/2,range=(x1-x0)/2-70,hx=mid+40+Math.sin(t*.18)*range,hd=Math.cos(t*.18)>=0?1:-1;
-  cx.strokeStyle='#7a5636';cx.lineCap='round';cx.lineWidth=4;cx.beginPath();cx.moveTo(x0,b-34);cx.lineTo(x1,b-34);cx.moveTo(x0,b-18);cx.lineTo(x1,b-18);cx.stroke();
+  cx.strokeStyle=faOK?'#6a4a2e':'#7a5636';cx.lineCap='round';cx.lineWidth=faOK?3:4;cx.beginPath();cx.moveTo(x0,b-30);cx.lineTo(x1,b-30);cx.moveTo(x0,b-16);cx.lineTo(x1,b-16);cx.stroke();
   const gzA=Math.min(1,Math.max(0,.5+Math.sin(t*.32)*1.6)),mv=Math.abs(Math.cos(t*.18))>.12;
   horse(x0+80,b-4,t,{col:'#8a5a36',dark:'#6a4329',mane:'#2e1c10',ph:0,dir:1,lp:0,moving:false,gz:gzA});
   horse(hx,b-4,t,{col:'#e9e2d4',dark:'#c4bbab',mane:'#a39a8c',ph:2,dir:hd,lp:hx*.12,moving:mv,gz:mv?.12:Math.min(1,Math.max(0,.5+Math.sin(t*.5+2)*1.6))});
+  if(faOK){for(let x=x0;x<x1-4;x+=60)fSpr('paddock',x-12,b+2-FAM.paddock[3]/FAD);return}
   cx.strokeStyle='#8a6440';cx.lineWidth=4;cx.beginPath();cx.moveTo(x0,b-26);cx.lineTo(x1,b-26);cx.moveTo(x0,b-10);cx.lineTo(x1,b-10);cx.stroke();
   cx.fillStyle='#6b4a2f';for(let x=x0;x<=x1+1;x+=52)rr(x-4,b-42,8,44,3,3,0,0);
 }
@@ -694,15 +699,48 @@ function picketFence(x0,x1,b,gate){
   for(let x=x0;x<x1;x+=9){if(gate&&x>gate[0]&&x<gate[1])continue;cx.beginPath();cx.moveTo(x,b);cx.lineTo(x,b-20);cx.lineTo(x+2.5,b-24);cx.lineTo(x+5,b-20);cx.lineTo(x+5,b);cx.closePath();cx.fill();cx.stroke()}
   cx.fillStyle='#c9a878';for(const y of[b-17,b-7]){if(gate){cx.fillRect(x0-2,y,gate[0]-x0+4,3);cx.fillRect(gate[1]-2,y,x1-gate[1],3)}else cx.fillRect(x0-2,y,x1-x0,3)}
 }
+function balePair(x,b,sx){fShadow(x,b,22);fBot('bales',x,b+1,sx)}
 function roundBale(x,b,r){cx.fillStyle='#c99a3a';cx.beginPath();cx.ellipse(x,b-r,r*.62,r,0,0,7);cx.fill();cx.fillStyle='#e8c060';cx.beginPath();cx.ellipse(x+r*.25,b-r,r*.55,r*.92,0,0,7);cx.fill();
   cx.strokeStyle='rgba(150,100,30,.6)';cx.lineWidth=1;cx.beginPath();for(let k=.3;k<1;k+=.25){cx.ellipse(x+r*.25,b-r,r*.55*k,r*.92*k,0,0,7)}cx.stroke()}
+// Hof aus gemalten Bögen: Turm mit drehendem Wetterhahn, Fachwerkhaus, Scheune, Staketenzaun mit Tor
+const FS={hx:877,bx:1150};
+function picketRun(xa,xe,b){const st=31,n=Math.max(1,Math.round((xe-xa)/st));for(let i=0;i<n;i++)fSpr('picket',xa+i*st-16/FAD,b+1-FAM.picket[3]/FAD)}
+function drawFarmSpr(b,t){
+  const yb=b-FARM.yard;
+  // Turm (Körper) + Wetterhahn, der sich im Wind dreht (Drehung um die Stange = Stauchung in x)
+  const tw=FAM.tower,tl=FARM.silo-tw[2]/FAD/2,tt=yb+2-tw[3]/FAD;fSpr('tower',tl,tt);
+  const vn=FAM.vane,px=tl+76.6/FAD,ang=Math.sin(t*.45)*.9+Math.sin(t*1.7)*.15,sx=Math.cos(ang);
+  cx.save();cx.translate(px,tt);cx.scale(Math.abs(sx)<.12?.12*Math.sign(sx||1):sx,1);cx.drawImage(FA,vn[0],vn[1],vn[2],vn[3],-76.6/FAD,-vn[3]/FAD+1,vn[2]/FAD,vn[3]/FAD);cx.restore();
+  // Scheune
+  const bn=FAM.barn,bt=yb+2-bn[3]/FAD;fSpr('barn',FS.bx,bt);
+  // Haus
+  const hs=FAM.house,hx=FS.hx,ht=yb+2-hs[3]/FAD,door=hx+117.6;
+  // Kaminrauch
+  for(let i=0;i<7;i++){const k=(t*.13+i/7)%1;cx.fillStyle=`rgba(236,230,222,${.42*(1-k)*Math.min(1,k*10)})`;circ(hx+193+k*30+Math.sin(t*.8+i)*4,ht+12-k*80,4+k*13)}
+  fSpr('house',hx,ht);
+  // warmes Licht: Laterne neben der Tür flackert, ein Fenster oben glimmt
+  const fl=.8+.2*Math.sin(t*9.1)*Math.sin(t*5.3);cx.save();cx.globalCompositeOperation='lighter';
+  glow(hx+146,ht+127.6,26*fl,'rgba(255,190,90,.35)');glow(hx+146,ht+127.6,7,`rgba(255,235,170,${.5*fl})`);
+  glow(hx+170.6,ht+70,16,'rgba(255,190,100,.16)');cx.restore();
+  // Weg zur Haustür
+  cx.fillStyle='#dcc08a';cx.beginPath();cx.moveTo(door-14,yb+1);cx.lineTo(door+14,yb+1);cx.lineTo(door+26,b+2);cx.lineTo(door-26,b+2);cx.fill();
+  cx.fillStyle='#b8a07a';for(const [sx_,sy,r] of[[-4,yb+4,4],[5,yb+8,4.5],[-6,yb+13,5]])cx.beginPath(),cx.ellipse(door+sx_,sy,r*1.4,r*.55,0,0,7),cx.fill();
+  // Strohballen, Schubkarre, Kisten
+  balePair(FARM.silo-50,b);balePair(FS.bx-6,b,-1);fShadow(FS.bx+bn[2]/FAD+4,b,20);
+  // Bauerngarten
+  for(let i=0;i<9;i++){const fx=hx+18+i*8;if(Math.abs(fx-door)<24)continue;cx.fillStyle='#4a7a3a';circ(fx,b-5,4);cx.fillStyle=['#e04a3a','#f0c040','#e07ab0'][i%3];circ(fx,b-8,2)}
+  // Staketenzaun mit offenem Gartentor
+  const g0=door-22,g1=door+20;
+  picketRun(FARM.silo+40,g0,b);fSpr('gate',g0-23.5/FAD,b+1-FAM.gate[3]/FAD);fSpr('post',g1-14.5/FAD,b+1-FAM.post[3]/FAD);picketRun(g1,hx+262,b);
+}
 function drawFarm(b,t){
-  if(FARM.silo-120>cam.x+VWz||FARM.house+FARM.hw+260<cam.x)return;
+  if(FARM.silo-120>cam.x+VWz||FARM.house+FARM.hw+300<cam.x)return;
   const yb=b-FARM.yard;
   // warmes Hoflicht
   glow(FARM.house+FARM.hw/2,yb-80,260,'#ffcf8022');
   // Hofplatz (festgetretene Erde) hinter dem Gras
   cx.fillStyle='#c9a46a';cx.beginPath();cx.moveTo(FARM.silo-60,b+2);cx.quadraticCurveTo(FARM.silo-40,yb-4,FARM.silo,yb);cx.lineTo(FARM.house+FARM.hw+30,yb);cx.quadraticCurveTo(FARM.house+FARM.hw+70,yb+2,FARM.house+FARM.hw+90,b+2);cx.fill();
+  if(faOK){drawFarmSpr(b,t);return}
   drawSilo(b,t);
   const door=drawFarmhouse(b,t);
   // Weg von der Haustür zum Gartentor, mit Trittsteinen
@@ -741,6 +779,7 @@ function oldScarecrow(x,b,t){
 function drawProps(t){
   if(PROPS_G!==g){PROPS=buildProps();PROPS_G=g}
   for(const q of PROPS){if(q.x<cam.x-80||q.x>cam.x+VWz+80)continue;const P=pal(sAt(q.x));
+    if(q.k==='bale'&&faOK){if(q.r>=13)balePair(q.x+5,q.b,q.r===15?-1:1);continue}
     cx.fillStyle='rgba(0,0,0,.2)';cx.beginPath();cx.ellipse(q.x+4,q.b+1,q.k==='crow'?16:q.k==='bale'?q.r*1.3+6:q.k==='rocks'?46:34,4,0,0,7);cx.fill();
     if(q.k==='bale')roundBale(q.x,q.b,q.r);
     else if(q.k==='crow')oldScarecrow(q.x,q.b,t);
@@ -802,7 +841,8 @@ function flowerMeadow(b,t){
     if(f.c===2||f.c===3){for(let i=0;i<5;i++){const a=i/5*6.283;circ(f.x+sw+Math.cos(a)*r*.9,y-f.h+Math.sin(a)*r*.9,r*.6)}cx.fillStyle=f.c===2?'#f0c030':'#c89020';circ(f.x+sw,y-f.h,r*.5)}
     else{circ(f.x+sw,y-f.h,r);cx.fillStyle='rgba(0,0,0,.35)';circ(f.x+sw,y-f.h,r*.35)}}
 }
-function crate(x,b){cx.fillStyle='#a8784a';cx.fillRect(x-14,b-14,28,14);cx.strokeStyle='#7a5432';cx.lineWidth=1;cx.strokeRect(x-14,b-14,28,14);cx.beginPath();cx.moveTo(x-14,b-7);cx.lineTo(x+14,b-7);cx.stroke();
+function crate(x,b){if(faOK){fShadow(x,b,15);fBot('crates',x,b+1);return}
+  cx.fillStyle='#a8784a';cx.fillRect(x-14,b-14,28,14);cx.strokeStyle='#7a5432';cx.lineWidth=1;cx.strokeRect(x-14,b-14,28,14);cx.beginPath();cx.moveTo(x-14,b-7);cx.lineTo(x+14,b-7);cx.stroke();
   for(const [dx,c] of[[-9,'#c8382c'],[-2,'#e85a44'],[5,'#c8382c'],[11,'#c9c04a'],[-6,'#c9c04a'],[2,'#c8382c']]){if(c!=='#c9c04a'&&lootSpr('apple',x+dx,b-16-(dx%2?2:0),8.5,dx*.05))continue;cx.fillStyle=c,circ(x+dx,b-15-(dx%2?2:0),3.4)}}
 function drawOrchard(b,t){
   if(cam.x>25*T)return;
@@ -818,7 +858,7 @@ function drawOrchard(b,t){
   // Leiter am letzten ebenen Baum, Kiste daneben nur auf ebenem Boden
   const lt=fr[fr.length-1];if(lt){const lx=lt.x,lb=base(lx);cx.strokeStyle='#8a6440';cx.lineWidth=2.4;cx.beginPath();cx.moveTo(lx+18,lb);cx.lineTo(lx-2,lb-66);cx.moveTo(lx+30,lb);cx.lineTo(lx+10,lb-66);for(let k=8;k<64;k+=10){const u=k/66;cx.moveTo(lx+18-20*u,lb-k);cx.lineTo(lx+30-20*u,lb-k)}cx.stroke();
     for(const dx of[52,-44])if(flat(lx+dx)&&base(lx+dx)===lb){crate(lx+dx,lb);break}}
-  crate(ATREE.x+96,b);crate(ATREE.x+124,b);
+  crate(ATREE.x+96,b);if(faOK){fShadow(ATREE.x+140,b,22);fBot('barrow',ATREE.x+140,b+1)}else crate(ATREE.x+124,b);
   flowerMeadow(b,t);
 }
 function drawDeco(t){
