@@ -677,7 +677,7 @@ let IMGK=0;function tinted(img,f,col,mix){const [r,g,b]=qCol(col),key=(img.__k||
   if(c){TINT.delete(key);TINT.set(key,c);return c}
   c=document.createElement('canvas');c.width=f[2];c.height=f[3];const q=c.getContext('2d');q.drawImage(img,f[0],f[1],f[2],f[3],0,0,f[2],f[3]);
   q.globalCompositeOperation='source-atop';q.fillStyle=`rgba(${r},${g},${b},${mix})`;q.fillRect(0,0,f[2],f[3]);
-  TINT.set(key,c);if(TINT.size>48)TINT.delete(TINT.keys().next().value);return c}
+  TINT.set(key,c);if(TINT.size>80)TINT.delete(TINT.keys().next().value);return c}
 const BFOOT={g0:[194,434],g1:[173,336],g2:[150,388],f0:[169,436],f1:[101,371],d0:[139,389],st:[133,141],b0:[157,239],b1:[185,161],b2:[124,184],b3:[147,212],b4:[162,226],b5:[147,208],b6:[114,173],b7:[290,385],b8:[310,363]};
 const BUSHES=[['b0','b1','b2'],['b0','b1','b3'],['b3','b4','b2'],['b4','b5','b6'],['b7'],['b8']],bushFor=(sc,r)=>{const L=BUSHES[Math.max(0,Math.min(5,sc))];return L[Math.min(L.length-1,Math.floor(r*L.length))]};
 function bushDraw(n,x,b,h,col,mix){bgTree(n,x,b,(n==='b7'||n==='b8'?40:n==='b1'?24:30)*h,col,mix)}
@@ -1653,7 +1653,16 @@ function rockBlob(x,y,w,h,col,seed,halo=.16){let sd=seed%2147483646+1;const R=()
   cx.restore()}
 function rockCol(sc){return sc>=4?'#433d39':sc===3?'#41504b':sc===1?'#8c8170':'#857e72'}
 function rr(x,y,w,h,tl,tr,br,bl){cx.beginPath();cx.moveTo(x+tl,y);cx.lineTo(x+w-tr,y);cx.quadraticCurveTo(x+w,y,x+w,y+tr);cx.lineTo(x+w,y+h-br);cx.quadraticCurveTo(x+w,y+h,x+w-br,y+h);cx.lineTo(x+bl,y+h);cx.quadraticCurveTo(x,y+h,x,y+h-bl);cx.lineTo(x,y+tl);cx.quadraticCurveTo(x,y,x+tl,y);cx.fill()}
+// Gemalte Pflanzen für Vordergrund (g1–g6) und Zwischenebene (h1 Weizen, h2 Blumen)
+const VG=new Image(),VGM={"g10":[0,319,126,145],"g11":[0,0,160,160],"g12":[952,162,91,149],"g13":[0,162,258,155],"g14":[1045,162,125,149],"g15":[1519,319,92,133],"g20":[162,0,135,160],"g21":[1120,0,148,158],"g22":[849,319,136,140],"g23":[1498,0,158,157],"g24":[1658,0,136,157],"g25":[1172,162,145,149],"g30":[1836,162,102,146],"g31":[299,0,149,160],"g32":[297,319,101,142],"g33":[954,0,164,159],"g34":[553,162,86,154],"g35":[1319,162,132,148],"g40":[805,162,145,150],"g41":[641,162,162,153],"g42":[701,319,146,141],"g43":[450,0,170,160],"g44":[260,162,130,155],"g45":[128,319,167,143],"g50":[987,319,177,137],"g51":[622,0,152,160],"g52":[1613,319,175,133],"g53":[1270,0,226,158],"g54":[400,319,159,142],"g55":[1166,319,193,136],"g60":[776,0,176,160],"g61":[561,319,138,142],"g62":[392,162,159,155],"g63":[1453,162,200,148],"g64":[1361,319,156,136],"g65":[1655,162,179,148],"h10":[1485,466,117,76],"h11":[1790,319,161,96],"h12":[1604,466,89,72],"h13":[915,466,151,81],"h14":[639,466,156,83],"h15":[1901,466,77,58],"h16":[1068,466,131,81],"h17":[481,466,156,84],"h20":[797,466,116,82],"h21":[0,466,167,96],"h22":[1695,466,110,70],"h23":[1201,466,146,78],"h24":[318,466,161,87],"h25":[1807,466,92,66],"h26":[169,466,147,89],"h27":[1349,466,134,78]};let vgOK=false;VG.onload=()=>{vgOK=true};VG.src='sprites/veg.webp';
+function vgD(n,x,b,H,col,mix,flip){const f=VGM[n];if(!f)return;const k=H/f[3],w=f[2]*k;cx.save();cx.translate(x,b);if(flip)cx.scale(-1,1);cx.drawImage(tinted(VG,f,col,mix),-w/2,-H,w,H);cx.restore()}
+const FGV={tuft:['g1',70],flower:['g2',64],stalk:['g3',104],fern:['g4',76],branch:['g5',80],stump:['g6',84]};
 function el(e,x,b,z,t){
+  if(vgOK){const v=Math.floor(e.r*6),fl=e.r*97%1<.5;
+    if(z>1&&FGV[e.k]){const [g,H]=FGV[e.k],sw=Math.sin(t*1.2+e.lx*.02)*.025;cx.save();cx.translate(x,b+14);cx.transform(1,0,sw,1,0,0);vgD(g+v,0,0,H*e.h*z,pal(e.sc).fg,.5,fl);cx.restore();
+      if(e.k==='branch'){cx.fillStyle='#ff7a2a';cx.globalAlpha=.4+.4*Math.sin(t*6+e.lx);circ(x+8*e.h,b-30*e.h,2*e.h);cx.globalAlpha=1}return}
+    if(z<=1&&(e.k==='wheat'||e.k==='flowers')){const n=(e.k==='wheat'?'h1':'h2')+Math.floor(e.r*8),H=(e.k==='wheat'?40:28)*e.h*z,sw=Math.sin(t*1.3+e.lx*.03)*.04;
+      cx.save();cx.translate(x+20*e.h,b+9);cx.transform(1,0,sw,1,0,0);vgD(n,0,0,H,pal(e.sc)[z<1?'mid':'near'],z<1?.45:.28,fl);cx.restore();return}}
   const h=e.h*z;cx.fillStyle=e.col;cx.strokeStyle=e.col;
   switch(e.k){
   case 'barn':{const w=90*h,hh=55*h;cx.fillRect(x,b-hh,w,hh+20);cx.beginPath();cx.moveTo(x-6*h,b-hh);cx.quadraticCurveTo(x+w*.1,b-hh-30*h,x+w/2,b-hh-36*h);cx.quadraticCurveTo(x+w*.9,b-hh-30*h,x+w+6*h,b-hh);cx.fill();cx.fillStyle='#ffd98a';cx.globalAlpha=.6;cx.fillRect(x+w*.42,b-hh*.8,9*h,9*h);cx.globalAlpha=1;break}
