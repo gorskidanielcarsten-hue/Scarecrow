@@ -532,7 +532,7 @@ function drawCross(b){
 }
 // ===== Gemalte Bäume: Kletterbaum-Baukasten, Obstbäume, großer Apfelbaum, Hintergrundbäume =====
 const TR=new Image(),TRM={"s_tr":[905,0,241,412,0.601],"s_cr":[0,594,470,394,0.59949],"s_bl":[501,990,479,151,0.52522],"s_bs":[0,1155,257,127,0.52556],"s_kn":[711,1155,54,56,0.4],"a_tr":[647,0,256,424,0.59953],"a_cr":[1148,0,476,400,0.5995],"a_bl":[0,990,499,163,0.52526],"a_bs":[1377,990,263,135,0.52495],"a_kn":[651,1155,58,59,0.40278],"b_tr":[932,594,219,281,0.64985],"b_bl":[1642,990,392,134,0.52477],"b_bs":[456,1155,193,96,0.52589],"b_kn":[767,1155,47,48,0.39831],"c_tr":[1383,594,220,280,0.65089],"c_bl":[982,990,393,136,0.5247],"c_bs":[259,1155,195,105,0.52561],"c_kn":[816,1155,47,48,0.39831],"o0":[688,594,242,292,0.5],"o1":[472,594,214,328,0.49883],"o2":[1153,594,228,281,0.5],"o3":[1605,594,175,241,0.5],"o4":[1782,594,146,187,0.37532],"at":[0,0,645,592,0.5]};let trOK=false;TR.onload=()=>{trOK=true};TR.src='sprites/trees.webp';
-const BGT=new Image(),BGM={"g0":[577,0,156,176,0.40103],"g1":[870,0,139,137,0.40058],"g2":[735,0,133,158,0.3994],"f0":[0,0,220,291,0.65868],"f1":[438,0,137,248,0.65865],"d0":[222,0,214,252,0.63881],"st":[0,293,121,65,0.43841]};let bgtOK=false;BGT.onload=()=>{bgtOK=true};BGT.src='sprites/bgtrees.webp';
+const BGT=new Image(),BGM={"g0":[577,0,156,176,0.40103],"g1":[870,0,139,137,0.40058],"g2":[735,0,133,158,0.3994],"f0":[0,0,220,291,0.65868],"f1":[438,0,137,248,0.65865],"d0":[222,0,214,252,0.63881],"st":[0,389,121,65,0.43841],"b0":[148,293,117,93,0.37864],"b1":[123,389,139,63,0.37978],"b2":[772,293,92,72,0.38017],"b3":[543,293,111,83,0.37884],"b4":[418,293,123,88,0.37963],"b5":[656,293,114,81,0.38127],"b6":[866,293,96,68,0.38095],"b7":[0,293,146,94,0.23934],"b8":[267,293,149,89,0.24032]};let bgtOK=false;BGT.onload=()=>{bgtOK=true};BGT.src='sprites/bgtrees.webp';
 // Teilstück eines Bildes in Quell-Pixeln (Koordinaten des Originalbogens)
 function tImg(n,sx,sy,sw,sh,dx,dy,dw,dh){const f=TRM[n],k=f[4];if(sw<=0||sh<=0)return;cx.drawImage(TR,f[0]+sx*k,f[1]+sy*k,sw*k,sh*k,dx,dy,dw,dh)}
 const tW=n=>TRM[n][2]/TRM[n][4],tH=n=>TRM[n][3]/TRM[n][4];
@@ -584,7 +584,9 @@ function tinted(img,f,col,mix){const [r,g,b]=qCol(col),key=f.join(',')+'|'+r+','
   c=document.createElement('canvas');c.width=f[2];c.height=f[3];const q=c.getContext('2d');q.drawImage(img,f[0],f[1],f[2],f[3],0,0,f[2],f[3]);
   q.globalCompositeOperation='source-atop';q.fillStyle=`rgba(${r},${g},${b},${mix})`;q.fillRect(0,0,f[2],f[3]);
   TINT.set(key,c);if(TINT.size>48)TINT.delete(TINT.keys().next().value);return c}
-const BFOOT={g0:[194,434],g1:[173,336],g2:[150,388],f0:[169,436],f1:[101,371],d0:[139,389],st:[133,141]};
+const BFOOT={g0:[194,434],g1:[173,336],g2:[150,388],f0:[169,436],f1:[101,371],d0:[139,389],st:[133,141],b0:[157,239],b1:[185,161],b2:[124,184],b3:[147,212],b4:[162,226],b5:[147,208],b6:[114,173],b7:[290,385],b8:[310,363]};
+const BUSHES=[['b0','b1','b2'],['b0','b1','b3'],['b3','b4','b2'],['b4','b5','b6'],['b7'],['b8']],bushFor=(sc,r)=>{const L=BUSHES[Math.max(0,Math.min(5,sc))];return L[Math.min(L.length-1,Math.floor(r*L.length))]};
+function bushDraw(n,x,b,h,col,mix){bgTree(n,x,b,(n==='b7'||n==='b8'?40:n==='b1'?24:30)*h,col,mix)}
 // hohe Stammsäule als Silhouette aus dem gemalten Stamm (einmal zusammengesetzt und eingefärbt)
 const TALL=new Map();
 function tallTrunk(K,col,mix){const [r,g,b]=qCol(col),key=K.tr+'|'+r+','+g+','+b+'|'+mix;let c=TALL.get(key);if(c)return c;
@@ -875,7 +877,7 @@ let PROPS=null,PROPS_G=null;
 function surfRow(c){for(let y=0;y<H;y++){const v=g[y][c];if(SOL.has(v)||v==='-'||v==='^')return SOL.has(v)?y:-1}return -1}
 function buildProps(){const out=[];
   const ok=c=>{const y=surfRow(c);return y>0&&surfRow(c-1)===y&&surfRow(c+1)===y?y:-1};
-  for(const [k,c,r] of[['bale',116,14],['bale',124,11],['crow',140,0],['bale',152,15],['bale',161,12],['bush',176,0],['log',190,0],['bush',206,0],['bush',222,0],['rocks',171,3],['rocks',198,2],['rocks',236,4],['rocks',263,3],['rocks',296,2],['rocks',324,4],['rocks',351,3],['rocks',392,2]]){const y=ok(c);if(y>0)out.push({k,x:c*T+16,b:y*T,r})}
+  for(const [k,c,r] of[['bale',116,14],['bale',124,11],['crow',140,0],['bale',152,15],['bale',161,12],['bush',176,0],['log',190,0],['bush',206,0],['bush',222,0],['bush',318,0],['bush',356,0],['bush',384,0],['rocks',171,3],['rocks',198,2],['rocks',236,4],['rocks',263,3],['rocks',296,2],['rocks',324,4],['rocks',351,3],['rocks',392,2]]){const y=ok(c);if(y>0)out.push({k,x:c*T+16,b:y*T,r})}
   return out}
 function oldScarecrow(x,b,t){
   cx.fillStyle='#6b4a2f';cx.fillRect(x-2,b-62,4,62);cx.fillRect(x-22,b-46,44,4);
@@ -895,6 +897,8 @@ function drawProps(t){
       for(let i=n-1;i>=0;i--){const [dx,w,h]=S[i];rockBlob(q.x+dx,q.b-h*.55+2,w,h,rc,q.x*3+i*17,i===0?.18:.1)}
       if(sc<=3){cx.fillStyle=sc===3?'rgba(70,110,80,.5)':'rgba(96,140,70,.6)';cx.beginPath();cx.ellipse(q.x-4,q.b-16,12,3,-.15,0,7);cx.fill();
         cx.strokeStyle=sc===3?'#2f8f73':'#5aa04a';cx.lineWidth=1.3;cx.beginPath();for(let i=0;i<9;i++){const gx=q.x-36+i*9;cx.moveTo(gx,q.b+1);cx.lineTo(gx+(i%2?2:-2),q.b-4-(i*5%6))}cx.stroke()}}
+    else if(q.k==='bush'&&bgtOK){const sc=Math.round(colP[Math.floor(q.x/T)].s),n=bushFor(sc,((q.x*7919)%1000)/1000);bushDraw(n,q.x+3,q.b+3,1.15,'#000',0);
+      if(n==='b7'){const fl=.6+.4*Math.sin(t*7+q.x);cx.save();cx.globalCompositeOperation='lighter';glow(q.x+3,q.b-12,20*fl,'rgba(255,120,40,.35)');cx.restore()}}
     else if(q.k==='bush'){const sc=Math.round(colP[Math.floor(q.x/T)].s),c=leafCols(sc);leafClump(q.x-12,q.b-8,11,c,q.x|0);leafClump(q.x+18,q.b-7,10,c,(q.x|0)+2);leafClump(q.x+3,q.b-13,15,c,(q.x|0)+1)}
     else if(q.k==='log'){cx.fillStyle='#5a3c26';rr(q.x-30,q.b-14,60,14,7,7,7,7);cx.fillStyle='#c9a06a';cx.beginPath();cx.ellipse(q.x+30,q.b-7,5,7,0,0,7);cx.fill();cx.strokeStyle='#8a6440';cx.lineWidth=1;cx.beginPath();cx.ellipse(q.x+30,q.b-7,2.5,3.5,0,0,7);cx.stroke();cx.fillStyle='#4f9a55';cx.beginPath();cx.ellipse(q.x-8,q.b-14,10,3,0,0,7);cx.fill()}
   }
@@ -1385,8 +1389,8 @@ const KINDS=[
  {mid:['wheat','wheat','tree'],near:['wheat','wheat','wheat','tree'],fg:['stalk'],sp:[55,40]},
  {mid:['tree','bush'],near:['bush','flowers','tree','flowers'],fg:['tuft','flower'],sp:[110,70]},
  {mid:['pine'],near:['pine','pine','trunk'],fg:['fern'],sp:[50,60]},
- {mid:['burn'],near:['burn','trunk'],fg:['branch'],sp:[48,60]},
- {mid:['dead','dead','stump'],near:['dead','stump'],fg:['stump'],sp:[80,70]}];
+ {mid:['burn'],near:['burn','trunk','bush'],fg:['branch'],sp:[48,60]},
+ {mid:['dead','dead','stump'],near:['dead','stump','bush'],fg:['stump'],sp:[80,70]}];
 const MEADOW={mid:['tree','bush','tree'],near:['bush','flowers','tree','flowers','flowers'],fg:['tuft','flower']};
 function genLayer(f,key,si,mul,seed){
   const r=rnd(seed),out=[],span=(W*T-VW)*f+VW+200;let lx=-100;
@@ -1525,7 +1529,8 @@ function el(e,x,b,z,t){
   case 'wheat':case 'stalk':{const n=e.k==='stalk'?6:14,tall=e.k==='stalk'?70:42;cx.lineWidth=1.6*h;
     for(let i=0;i<n;i++){const sx=x+i*4*h,sw=Math.sin(t*1.6+(e.lx+i*9)*.05)*5*h,top=b-(tall+(i*7)%15)*h;cx.beginPath();cx.moveTo(sx,b+10);cx.quadraticCurveTo(sx,top+20*h,sx+sw,top);cx.stroke();cx.beginPath();cx.ellipse(sx+sw,top-3*h,2.2*h,6*h,sw*.05,0,7);cx.fill()}break}
   case 'scarecrow':cx.fillRect(x-2*h,b-60*h,4*h,80*h);cx.fillRect(x-20*h,b-46*h,40*h,4*h);circ(x,b-62*h,7*h);cx.fillRect(x-11*h,b-70*h,22*h,3*h);cx.fillRect(x-6*h,b-78*h,12*h,9*h);break;
-  case 'bush':circ(x,b-8*h,14*h);circ(x+14*h,b-12*h,18*h);circ(x+30*h,b-6*h,12*h);break;
+  case 'bush':if(bgtOK&&z<=1){bushDraw(bushFor(e.sc,e.r),x+16*h,b+6,h,e.col,z<1?.5:.32);break}
+    circ(x,b-8*h,14*h);circ(x+14*h,b-12*h,18*h);circ(x+30*h,b-6*h,12*h);break;
   case 'flowers':case 'flower':case 'tuft':{
     const n=e.k==='tuft'?7:5,tall=e.k==='flowers'?16:30;
     cx.beginPath();for(let i=0;i<n;i++){const bx=x+i*5*h,sw=Math.sin(t*1.3+e.lx*.03+i)*3*h;cx.moveTo(bx-3*h,b+10);cx.lineTo(bx+sw,b-(tall+(i*5)%12)*h);cx.lineTo(bx+3*h,b+10)}cx.fill();
