@@ -585,6 +585,20 @@ function tinted(img,f,col,mix){const [r,g,b]=qCol(col),key=f.join(',')+'|'+r+','
   q.globalCompositeOperation='source-atop';q.fillStyle=`rgba(${r},${g},${b},${mix})`;q.fillRect(0,0,f[2],f[3]);
   TINT.set(key,c);if(TINT.size>48)TINT.delete(TINT.keys().next().value);return c}
 const BFOOT={g0:[194,434],g1:[173,336],g2:[150,388],f0:[169,436],f1:[101,371],d0:[139,389],st:[133,141]};
+// hohe Stammsäule als Silhouette aus dem gemalten Stamm (einmal zusammengesetzt und eingefärbt)
+const TALL=new Map();
+function tallTrunk(K,col,mix){const [r,g,b]=qCol(col),key=K.tr+'|'+r+','+g+','+b+'|'+mix;let c=TALL.get(key);if(c)return c;
+  const n=K.tr,f=TRM[n],k=f[4],w=tW(n),h=tH(n),q=64/w,Hs=4200,b0=h*K.band[0],b1=h*K.band[1];
+  c=document.createElement('canvas');c.width=64;c.height=Math.round(Hs*q);const o=c.getContext('2d');
+  const part=(sy,sh,dy)=>o.drawImage(TR,f[0],f[1]+sy*k,f[2],sh*k,0,dy*q,64,sh*q+.5);
+  let y=Hs-(h-b1);part(b1,h-b1,y);while(y>0){y-=b1-b0;part(b0,b1-b0,y)}
+  o.globalCompositeOperation='source-atop';o.fillStyle=`rgba(${r},${g},${b},${mix})`;o.fillRect(0,0,c.width,c.height);
+  TALL.set(key,c);if(TALL.size>16)TALL.delete(TALL.keys().next().value);return c}
+function trunkSil(sc,xc,b,h,col,mix){const K=sc>=5?TKIT.c:sc===4?TKIT.b:TKIT.a,g=13*h/(K===TKIT.a?130:112),c=tallTrunk(K,col,mix),w=tW(K.tr);
+  cx.drawImage(c,xc-K.tc*g,b+5-4200*g,w*g,4200*g)}
+// Ast-Silhouette im Vordergrund
+function branchSil(sc,x,b,h,col){const n=sc>=5?'c_bs':'b_bs',f=TRM[n],c=tinted(TR,f,col,1),w=tW(n),hh=tH(n),g=.42*h;
+  cx.save();cx.translate(x-30*h,b+12);cx.rotate(-.75);cx.drawImage(c,-20*g,-hh*g*.6,w*g,hh*g);cx.restore()}
 function bgTree(n,x,b,hgt,col,mix){const f=BGM[n],sw_=f[2]/f[4],sh=f[3]/f[4],g=hgt/sh,[fx,fy]=BFOOT[n];
   cx.drawImage(tinted(BGT,f,col,mix),x-fx*g,b-fy*g,sw_*g,sh*g)}
 function drawAppleTree(b,t){
@@ -1518,15 +1532,17 @@ function el(e,x,b,z,t){
     if(e.k!=='tuft'){const cols=['#e9c46a','#e76f51','#f1efe6'];for(let i=0;i<n;i+=2){cx.fillStyle=cols[(i+Math.floor(e.r*3))%3];cx.globalAlpha=e.k==='flower'?.5:.85;circ(x+i*5*h,b-(tall+(i*5)%12)*h,3*h)}cx.globalAlpha=1}break}
   case 'pine':if(bgtOK&&z<=1){if(e.sc===3&&e.r<.3)bgTree('g2',x,b+8,96*h,e.col,z<1?.5:.3);else bgTree(e.r<.55?'f0':'f1',x,b+8,(e.r<.55?136:122)*h,e.col,z<1?.52:.34);break}
     pine(x,b,140*h,34*h);cx.fillRect(x-3*h,b-10,6*h,30);break;
-  case 'trunk':cx.fillRect(x,b-420,13*h,440);break;
+  case 'trunk':if(trOK&&z<=1){trunkSil(e.sc,x+6.5*h,b,h,e.col,.88);break}
+    cx.fillRect(x,b-420,13*h,440);break;
   case 'burn':{if(bgtOK&&z<=1)bgTree(e.r<.55?'f0':'f1',x,b+8,(e.r<.55?136:122)*h,e.col,.74);else pine(x,b,140*h,34*h);const fl=.6+.4*Math.sin(t*9+e.lx);glow(x,b-110*h,50*h*fl,'#ff7a2a66');
     cx.fillStyle='#ff9a3a';for(let i=0;i<3;i++){const fx_=x+(i-1)*12*h,fy=b-(95+i%2*25)*h,fh=(12+6*Math.sin(t*12+i+e.lx))*h;cx.beginPath();cx.moveTo(fx_-5*h,fy);cx.quadraticCurveTo(fx_,fy-fh*1.4,fx_+5*h,fy);cx.fill()}break}
   case 'dead':if(bgtOK&&z<=1){bgTree('d0',x,b+8,124*h,e.col,z<1?.5:.32);break}
     rr(x-4*h,b-120*h,8*h,140*h,4*h,4*h,0,0);cx.lineWidth=3*h;cx.lineCap='round';cx.beginPath();cx.moveTo(x,b-80*h);cx.lineTo(x-24*h,b-108*h);cx.moveTo(x,b-60*h);cx.lineTo(x+22*h,b-84*h);cx.moveTo(x-12*h,b-94*h);cx.lineTo(x-14*h,b-112*h);cx.stroke();break;
-  case 'stump':if(bgtOK&&z<=1){bgTree('st',x,b+8,32*h,e.col,z<1?.5:.3);break}
+  case 'stump':if(bgtOK){if(z<=1)bgTree('st',x,b+8,32*h,e.col,z<1?.5:.3);else bgTree('st',x,b+12,36*h,e.col,1);break}
     cx.beginPath();cx.moveTo(x-11*h,b+10);cx.quadraticCurveTo(x-9*h,b-12*h,x-7*h,b-22*h);cx.quadraticCurveTo(x-3*h,b-14*h,x+1*h,b-27*h);cx.quadraticCurveTo(x+5*h,b-16*h,x+8*h,b-19*h);cx.quadraticCurveTo(x+9*h,b-8*h,x+11*h,b+10);cx.fill();break;
   case 'fern':cx.lineWidth=2*h;for(let i=0;i<5;i++){const a=-2.6+i*.55+Math.sin(t+e.lx)*.05;cx.beginPath();cx.moveTo(x,b+10);cx.quadraticCurveTo(x+Math.cos(a)*30*h,b+Math.sin(a)*50*h,x+Math.cos(a)*55*h,b+Math.sin(a)*40*h);cx.stroke()}break;
-  case 'branch':cx.lineWidth=5*h;cx.lineCap='round';cx.beginPath();cx.moveTo(x-30*h,b+10);cx.lineTo(x+10*h,b-30*h);cx.lineTo(x+30*h,b-38*h);cx.moveTo(x,b-20*h);cx.lineTo(x-8*h,b-44*h);cx.stroke();
+  case 'branch':if(trOK){branchSil(e.sc,x,b,h,e.col);cx.fillStyle='#ff7a2a';cx.globalAlpha=.5+.5*Math.sin(t*6+e.lx);circ(x+10*h,b-30*h,2.5*h);circ(x-6*h,b-38*h,2*h);cx.globalAlpha=1;break}
+    cx.lineWidth=5*h;cx.lineCap='round';cx.beginPath();cx.moveTo(x-30*h,b+10);cx.lineTo(x+10*h,b-30*h);cx.lineTo(x+30*h,b-38*h);cx.moveTo(x,b-20*h);cx.lineTo(x-8*h,b-44*h);cx.stroke();
     cx.fillStyle='#ff7a2a';cx.globalAlpha=.5+.5*Math.sin(t*6+e.lx);circ(x+10*h,b-30*h,2.5*h);circ(x-6*h,b-38*h,2*h);cx.globalAlpha=1;break;
   }
 }
@@ -1925,6 +1941,9 @@ function draw(now){
   const fb=256+(88-cam.y)*.15;cx.fillStyle=P.far;cx.beginPath();cx.moveTo(0,VH);
   for(let sx=0;sx<=VW;sx+=4){const lx=sx+cam.x*.15;let y=fb-40-24*Math.sin(lx*.006)-14*Math.sin(lx*.017+1);if(P.jag>0)y-=P.jag*(Math.sin(lx*.055)**2*22+Math.sin(lx*.019+2)**2*14);cx.lineTo(sx,y)}
   cx.lineTo(VW,VH);cx.fill();
+  if(P.jag>.05&&bgtOK){const zs=Math.round(colP[Math.min(W-1,Math.max(0,Math.floor((cam.x+VWz/2)/T)))].s),st=22,o0=(cam.x*.15)%st;
+    for(let sx=-o0-st;sx<=VW+st;sx+=st){const lx=sx+cam.x*.15,i=Math.floor(lx/st+.5),hs=((i*2654435761)>>>0)%1000/1000;let y=fb-40-24*Math.sin(lx*.006)-14*Math.sin(lx*.017+1)-P.jag*(Math.sin(lx*.055)**2*22+Math.sin(lx*.019+2)**2*14)*.55;
+      const n=zs>=5?'d0':hs<.5?'f0':'f1';bgTree(n,sx+(hs-.5)*8,y+6,(zs>=5?34:30+hs*22)*P.jag,P.far,1)}}
   for(const L of LAY){const b=L.base+(88-cam.y)*L.f,off=cam.x*L.f,und=lx=>5*Math.sin(lx*.009+L.f*7)+3.5*Math.sin(lx*.023+L.f*3);
     for(const e of L.els){const x=e.lx-off;if(x>-140&&x<VW+60)el(e,x,b+und(e.lx),L.z,t)}
     // durchgehender Hügelboden, auf dem Bäume und Felder stehen
