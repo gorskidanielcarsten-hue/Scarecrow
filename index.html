@@ -268,7 +268,7 @@ function updateBoss(){
   else if(K.st==='crouch'){K.vx=0;K.face=pc<kc?-1:1;if(K.tm>.55){K.st='leap';K.tm=0;K.gl=0;K.vy=-560-(3-K.hp)*40;K.vx=Math.max(-240,Math.min(240,(pc-kc)/1.5));sfx(110,.2,'triangle',60,.06)}}
   else if(K.st==='leap'){K.face=K.vx<0?-1:1;if(K.vy>-60&&K.gl<.85){K.gl+=dt;K.glide=true;K.vx+=Math.sign(pc-kc)*260*dt;K.vx=Math.max(-170,Math.min(170,K.vx))}}
   else if(K.st==='land'){K.vx=0;if(K.tm>1.0){K.st='walk';K.tm=0}}
-  else if(K.st==='eat'){K.vx=0;if(K.tm>4.3){K.st='walk';K.tm=0}}
+  else if(K.st==='eat'){K.vx=0;if(K.tm>2.6){K.st='walk';K.tm=0}}
   K.vy=K.glide?Math.min(K.vy+320*dt,85):Math.min(K.vy+(K.st==='leap'?2200:1800)*dt,820);
   moveX(K);const fl=AF*T;K.y+=K.vy*dt;const wasAir=!K.ground;K.ground=false;if(K.y+K.h>=fl){K.y=fl-K.h;K.vy=0;K.ground=true}
   if(K.st==='leap'&&K.ground&&wasAir&&K.tm>.1){K.st='land';K.tm=0;shake=.9;sfx(70,.45,'square',38,.1);burst(kc,fl,40,'#5a4a3c',240,.7)}
@@ -284,15 +284,17 @@ function updateBoss(){
 const KG=new Image(),KGM={"kwalk":[[0,0,259,197,136.0,193.0,200.7,31.2],[261,0,256,200,134.8,196.0,198.5,31.2],[519,0,262,197,140.2,193.0,211.2,35.1],[783,0,265,187,139.0,183.0,210.2,39.1],[1050,0,268,183,141.6,179.0,210.5,35.5],[1320,0,261,188,138.3,184.0,205.4,34.0],[1583,0,257,197,135.6,193.0,199.1,32.1],[0,202,248,196,130.1,192.0,191.0,30.4]],"kleap":[[250,202,248,157,116.0,155.0,203.9,70.7],[500,202,252,209,123.2,207.0,207.8,76.5],[754,202,282,235,141.4,233.0,231.9,118.3],[1038,202,278,221,142.3,219.0,231.8,95.4]],"kglide":[[1318,202,345,193,163.5,191.0,267.4,66.8],[1665,202,308,222,145.6,220.0,234.2,94.8],[0,439,325,171,159.6,169.0,255.3,101.0]],"kslam":[[327,439,276,223,133.1,221.0,228.5,115.6],[605,439,290,157,141.1,155.0,236.4,93.2],[897,439,275,170,141.6,168.0,224.8,33.3]],"kcaw":[[1174,439,204,182,112.9,180.0,161.9,19.1],[1380,439,242,175,123.7,173.0,197.3,17.8],[1624,439,262,181,130.0,179.0,218.9,45.1],[0,664,204,181,113.7,179.0,162.0,18.7]],"kdie":[[206,664,191,186,101.6,184.0,147.6,24.2],[399,664,176,185,86.8,183.0,133,32],[577,664,184,185,83.5,183.0,69.5,20.4],[763,664,203,176,90.9,174.0,52.2,29.6],[968,664,229,145,103.6,143.0,103.6,42.9],[1199,664,230,143,102.4,141.0,40.9,54.4]],"crown":[[1431,664,60,70,29.6,70.0,29.6,21.0],[1493,664,60,70,29.4,70.0,29.4,21.0]]};let kgOK=false;KG.onload=()=>{kgOK=true};KG.src='sprites/king.webp';const KD=2;
 function crownSpr(x,y,s=1,rot=0,i=0,ay=70){const f=KGM.crown[i];cx.save();cx.translate(x,y);if(rot)cx.rotate(rot);cx.scale(s/KD,s/KD);cx.drawImage(KG,f[0],f[1],f[2],f[3],-f[4],-ay,f[2],f[3]);cx.restore()}
 // Rabenkönig frisst das Küken (eigener Atlas, Krone schon im Bild)
-const KE=new Image(),KEM=[[0, 0, 241, 194, 107.3, 188.0], [243, 0, 242, 170, 110.2, 164.0], [487, 0, 229, 195, 104.6, 189.0], [718, 0, 211, 245, 121.2, 239.0], [931, 0, 243, 308, 115.0, 301.0], [1176, 0, 195, 250, 92.1, 244.0], [1373, 0, 224, 243, 93.5, 237.0], [1599, 0, 219, 251, 101.0, 245.0]];let keOK=false;KE.onload=()=>keOK=true;KE.src='sprites/keat.webp';
+const KE=new Image(),KEM=[[0, 0, 230, 196, 101.9, 195.0], [232, 0, 231, 176, 104.8, 174.0], [465, 0, 218, 200, 99.1, 199.0], [685, 0, 200, 259, 115.7, 258.0], [887, 0, 234, 298, 110.9, 296.0], [1123, 0, 185, 261, 87.1, 260.0], [1310, 0, 215, 258, 89.4, 257.0], [1527, 0, 209, 263, 95.9, 262.0]];let keOK=false;KE.onload=()=>keOK=true;KE.src='sprites/keat.webp';
 function kSpr(n,i,x,y,face,s=1,crown=false){if(n==='keat'){if(!keOK)n='kcaw',i=0;else{const f=KEM[i];cx.save();cx.translate(x,y);cx.scale(face*s/KD,s/KD);cx.drawImage(KE,f[0],f[1],f[2],f[3],-f[4],-f[5],f[2],f[3]);cx.restore();return}}
   const f=KGM[n][i];cx.save();cx.translate(x,y);cx.scale(face*s/KD,s/KD);cx.drawImage(KG,f[0],f[1],f[2],f[3],-f[4],-f[5],f[2],f[3]);
   if(crown){const c=KGM.crown[0];cx.drawImage(KG,c[0],c[1],c[2],c[3],f[6]-f[4]-22-c[4]*1.2,f[7]-f[5]-18-60*1.2,c[2]*1.2,c[3]*1.2)}cx.restore()}
+const KET=[.16,.28,.56,.86,1.12,1.38,1.78,2.5];   // Bildwechsel der Fress-Szene (s)
+function keFrame(m){let i=0;while(i<7&&m>=KET[i])i++;return i}
 function kPose(t){
   if(K.st==='dead'){const m=K.tm;return['kdie',m<.18?2:m<.42?3:m<.6?4:5]}
   if(K.inv>1.15)return['kdie',1];
   if(K.st==='wait')return['kcaw',Math.sin(t*.8)>.9?1:0];
-  if(K.st==='eat'){const m=K.tm;return['keat',m<.3?0:m<.5?1:m<1?2:m<1.6?3:m<2.1?4:m<2.6?5:m<3.3?6:7]}
+  if(K.st==='eat')return['keat',keFrame(K.tm)];
   if(K.st==='crouch')return['kleap',0];
   if(K.st==='land')return['kslam',K.tm<.15?0:K.tm<.65?1:2];
   if(K.st==='leap'){if(K.glide)return['kglide',K.vy>40?2:Math.sin(t*6)>0?0:1];return['kleap',K.vy<-250?1:K.vy<150?2:3]}
@@ -1883,10 +1885,10 @@ function huShadow(x,b,w){cx.fillStyle='rgba(30,20,10,.22)';cx.beginPath();cx.ell
 const CSOL=k=>k==='#'||k==='W'||k==='X';   // Heuballen zählen nicht: das Küken läuft davor vorbei
 const chkSolid=(x,y)=>CSOL(tile(Math.floor(x/T),Math.floor(y/T)));
 // Küken als kleiner Körper: läuft zum Ziel, hüpft über Stufen und Lücken
-function chickPhys(c,tx,dt,mxs,fl){
+function chickPhys(c,tx,dt,mxs,fl,pv=0){
   if(c.hop){const h=c.hop;h.u=Math.min(1,h.u+dt/h.d);const u=h.u;c.x=h.x0+(h.x1-h.x0)*u;c.y=h.y0+(h.y1-h.y0)*u-h.a*4*u*(1-u);c.v=150;c.gr=false;
     if(u>=1){c.hop=null;c.gr=true;c.vy=0;c.vx=Math.sign(h.x1-h.x0)*60}return}
-  const dx=tx-c.x;let want=Math.abs(dx)>8?Math.sign(dx)*Math.min(mxs,40+Math.abs(dx)*1.6):0;
+  const dx=tx-c.x;let want=Math.abs(dx)>6||Math.abs(pv)>20?Math.max(-mxs,Math.min(mxs,pv*.9+dx*4.5)):0;
   // Grube voraus: nur springen, wenn das Ziel jenseits liegt – dann sicher bis zur anderen Kante; sonst an der Kante warten
   const dir=Math.sign(want);
   if(c.gr&&dir&&fl===undefined){const ax=c.x+dir*7;let gap=true;for(let k=0;k<3;k++)if(chkSolid(ax,c.y+2+k*T)){gap=false;break}
@@ -1895,9 +1897,9 @@ function chickPhys(c,tx,dt,mxs,fl){
       if(land&&(dir>0?tx>land.cc*T+4:tx<(land.cc+1)*T-4)){const x1=dir>0?land.cc*T+12:(land.cc+1)*T-12,y1=land.r*T;
         c.hop={x0:c.x,y0:c.y,x1,y1,u:0,d:.32+.06*Math.abs(x1-c.x)/T,a:16+Math.max(0,c.y-y1)+Math.abs(x1-c.x)*.12};c.face=dir;sfx(1700,.06,'sine',2300,.02);return}
       want=0;c.vx=0}}
-  c.vx+=(want-c.vx)*Math.min(1,dt*(c.gr?10:2.5));if(Math.abs(c.vx)>10)c.face=Math.sign(c.vx);
+  c.vx+=(want-c.vx)*Math.min(1,dt*(c.gr?14:2.5));if(Math.abs(c.vx)>10)c.face=Math.sign(c.vx);
   const nx=c.x+c.vx*dt,fx=nx+Math.sign(c.vx)*5;
-  if(c.vx&&(chkSolid(fx,c.y-3)||chkSolid(fx,c.y-12))){if(c.gr&&Math.abs(dx)>12){c.vy=-350;c.gr=false}c.vx=0}else c.x=nx;
+  if(c.vx&&(chkSolid(fx,c.y-3)||chkSolid(fx,c.y-12))){if(c.gr&&Math.abs(dx)>12){c.vy=-360;c.gr=false}else if(c.gr)c.vx=0}else c.x=nx;
   c.vy=Math.min(c.vy+1000*dt,700);const py=c.y,ny=c.y+c.vy*dt;c.gr=false;
   const top=(x,y)=>{const k=tile(Math.floor(x/T),Math.floor(y/T));return CSOL(k)||(k==='-'||k==='B')&&py<=Math.floor(y/T)*T+1};   // Stege und Ballen: nur von oben
   if(fl!==undefined&&ny>=fl){c.y=fl;c.vy=0;c.gr=true}
@@ -1934,7 +1936,7 @@ function updChick(dt){if(!CH)return;const c=CH.c;c.t+=dt;
     if(mode!=='main'){c.st='ride'}
     else if(c.st==='follow'){
       if(Math.abs(c.x-CH.mx)<6*T&&Math.abs(pcx-CH.mx)<10*T){c.st='home';c.t=0}   // am Hof: allein zur Mama
-      else{chickPhys(c,pcx-p.face*22,dt,200);
+      else{chickPhys(c,pcx-p.face*16,dt,290,undefined,p.ground?p.vx:p.vx*.8);
         const dx=Math.abs(pcx-c.x);c.stk=(dx>3*T&&c.v<12)?(c.stk||0)+dt:0;
         if(!c.hop&&(c.y>H*T+20||dx>VWz*.75||c.stk>1.4)&&p.ground&&!p.dead&&fade<=0){c.x=pcx-p.face*14;c.y=p.y+p.h;c.vx=c.vy=0;c.stk=0;c.hop=null;burst(c.x,c.y-6,10,'#ffe7a8',80,.4);sfx(1500,.08,'sine',1900,.03)}}}
     if(c.st==='home'){chickPhys(c,CH.mx,dt,70);
@@ -1943,13 +1945,13 @@ function updChick(dt){if(!CH)return;const c=CH.c;c.t+=dt;
     if(mode==='main'){c.st='follow';c.x=pcx-p.face*14;c.y=p.y+p.h;c.vx=c.vy=0;c.gr=false}
     else if(mode==='mill'&&K.st!=='wait'&&K.st!=='dead'&&p.y<(AF+1)*T){c.st='arena';c.x=pcx-p.face*10;c.y=p.y+10;c.vx=-p.face*90;c.vy=-220;c.gr=false;c.t=0}}
   else if(c.st==='eaten'){const kc=K.x+K.w/2;
-    if(c.t<.5)c.x+=(kc+K.face*34-c.x)*Math.min(1,dt*8);   // wird zum Schnabel gezogen
+    if(c.t<.28)c.x+=(kc+K.face*34-c.x)*Math.min(1,dt*12);   // wird zum Schnabel gezogen
     if(mode!=='mill'||K.st==='wait'){c.st='gone'}
     else if(K.st!=='eat'){   // König getroffen, bevor er schluckt: Küken fällt heraus
-      if(c.t<1.6){c.st='arena';c.x=kc+K.face*34;c.y=AF*T-30;c.vy=-260;c.vx=K.face*140;c.gr=false;c.safe=1.5;burst(c.x,c.y,14,'#ffe7a8',110,.5);say('Das Küken ist frei! Schnell weg vom König!')}
+      if(c.t<.86){c.st='arena';c.x=kc+K.face*34;c.y=AF*T-30;c.vy=-260;c.vx=K.face*140;c.gr=false;c.safe=1.5;burst(c.x,c.y,14,'#ffe7a8',110,.5);say('Das Küken ist frei! Schnell weg vom König!')}
       else c.st='gone'}
-    else if(c.t>2.2&&!c.gulp){c.gulp=true;sfx(140,.25,'sine',70,.08)}
-    else if(c.t>4.2){c.st='gone';say('Der Rabenkönig hat das Küken gefressen …')}}
+    else if(c.t>1.38&&!c.gulp){c.gulp=true;sfx(140,.25,'sine',70,.08)}
+    else if(c.t>2.5){c.st='gone';say('Der Rabenkönig hat das Küken gefressen …')}}
   else if(c.st==='arena'){const kc=K.x+K.w/2;
     if(mode!=='mill'||K.st==='wait'){c.st='ride'}
     else{const tx=K.st==='dead'?pcx-p.face*22:(kc<9*T?15.4*T:2.6*T);chickPhys(c,tx,dt,K.st==='dead'?150:85,AF*T);c.x=Math.max(1.8*T,Math.min(16.2*T,c.x));
@@ -1980,7 +1982,7 @@ function drawChicks(t){if(!CH||!huOK)return;const c=CH.c,b=11*T+2;
       if(CH.st==='run')huSpr('mjoy',Math.floor(t*12)%6,CH.mx,b,1,1.15);
       else if(CH.mm==='walk')huSpr('mwalk',Math.floor(t*13)%8,CH.mx,b,CH.md,1.15);
       else huSpr('mlook',Math.floor(t*4.5)%8,CH.mx,b,CH.md,1.15)}}
-  if(c.st==='eaten'&&c.t<.5)huSpr('cscared',Math.floor(t*14)%4,c.x,c.y+2,c.face,1.25);
+  if(c.st==='eaten'&&c.t<.28)huSpr('cscared',Math.floor(t*14)%4,c.x,c.y+2,c.face,1.25);
   if(c.st!=='gone'&&c.st!=='eaten'&&c.st!=='with'&&(mode==='main'||c.st==='arena')&&c.x>cam.x-40&&c.x<cam.x+VWz+40){const cb=c.y+2;let n,i;
     if(c.st==='hide'){n='cscared';i=Math.floor(t*9)%4}
     else if(c.st==='emerge'){n='cscared';i=4+Math.min(5,Math.floor(c.t/1.3*6))}
