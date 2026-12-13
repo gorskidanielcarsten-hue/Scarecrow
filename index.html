@@ -877,11 +877,23 @@ function drawSilo(b,t){
   cx.fillStyle=TIMD;cx.fillRect(x-9,top+24,18,20);cx.fillStyle='#e2c46a';cx.beginPath();cx.moveTo(x-9,top+44);cx.quadraticCurveTo(x,top+36,x+9,top+44);cx.fill();
   cx.strokeStyle='#5a4a3a';cx.lineWidth=1;cx.beginPath();cx.moveTo(x+14,top+18);cx.lineTo(x+14,top+60);cx.stroke();
 }
+// Kaminrauch: weiche Dampfschwaden aus vorberechneten, gaußweichen Wolkenflocken
+let SMK=null;function smokeSprites(){SMK=[];let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  for(let v=0;v<5;v++){const c=document.createElement('canvas');c.width=c.height=56;const q=c.getContext('2d');
+    for(let i=0;i<9;i++){const a=rnd()*6.28,d=rnd()*13,px=28+Math.cos(a)*d,py=28+Math.sin(a)*d*.75,r=7+rnd()*8,g=q.createRadialGradient(px,py-r*.3,0,px,py,r);
+      g.addColorStop(0,'rgba(255,253,248,.55)');g.addColorStop(.6,'rgba(236,232,226,.3)');g.addColorStop(1,'rgba(220,216,212,0)');q.fillStyle=g;q.fillRect(px-r,py-r,r*2,r*2)}
+    SMK.push(gaussBlur(c,8,2.2))}}
+function smoke(x0,y0,t){if(!SMK)smokeSprites();const N=22;
+  for(let i=0;i<N;i++){const k=(t*.11+i/N)%1,j=(i*7)%5,o=SMK[j],e=k*k,
+    px=x0+e*58+k*10+Math.sin(t*.7+i*1.9)*(2+k*9),py=y0-k*112+e*20,sz=9+k*50,
+    al=Math.min(1,k*14)*(1-k)*(1-k)*1.3;if(al<=.01)continue;
+    cx.save();cx.globalAlpha=al;cx.translate(px,py);cx.rotate(t*.12*(j%2?1:-1)+i);cx.scale(1+k*.5,1);cx.drawImage(o,-sz/2,-sz/2,sz,sz);cx.restore()}
+  cx.globalAlpha=1}
 function drawFarmhouse(b,t){
   const x=FARM.house,w=FARM.hw,yb=b-FARM.yard,h1=62,h2=54,ov=5,y1=yb-h1,y2=y1-h2,gh=92,mx=x+w/2;
   // Kamin mit Rauch
   cx.fillStyle='#9a4a36';cx.fillRect(x+w*.7,y2-gh*.75,14,40);cx.fillStyle='#7a3a2a';cx.fillRect(x+w*.7-2,y2-gh*.75,18,5);
-  for(let i=0;i<6;i++){const k=(t*.15+i/6)%1;cx.fillStyle=`rgba(240,235,225,${.45*(1-k)})`;circ(x+w*.7+7+k*26+Math.sin(t*.8+i)*4,y2-gh*.75-6-k*70,5+k*12)}
+  smoke(x+w*.7+7,y2-gh*.75-2,t);
   // Erdgeschoss
   cx.fillStyle=PLA;cx.fillRect(x,y1,w,h1);
   beam(x+2,y1,x+2,yb,6);beam(x+w-2,y1,x+w-2,yb,6);beam(x,yb-3,x+w,yb-3,6);beam(x,y1+3,x+w,y1+3,6);
@@ -975,7 +987,7 @@ function drawFarmSpr(b,t){
   // Haus
   const hs=FAM.house,hx0=FS.hx,hx=hx0+fPar(hx0+hs[2]/FAD/2,FPAR.house),ht=yb+2-hs[3]/FAD,door=hx+117.6,door0=hx0+117.6;baseShadow(hx,hs[2]/FAD,yb);
   // Kaminrauch
-  for(let i=0;i<7;i++){const k=(t*.13+i/7)%1;cx.fillStyle=`rgba(236,230,222,${.42*(1-k)*Math.min(1,k*10)})`;circ(hx+193+k*30+Math.sin(t*.8+i)*4,ht+12-k*80,4+k*13)}
+  smoke(hx+182,ht+46,t);
   fSpr('house',hx,ht);
   // warmes Licht: Laterne neben der Tür flackert, ein Fenster oben glimmt
   const fl=.8+.2*Math.sin(t*9.1)*Math.sin(t*5.3);cx.save();cx.globalCompositeOperation='lighter';
@@ -1690,9 +1702,17 @@ function rr(x,y,w,h,tl,tr,br,bl){cx.beginPath();cx.moveTo(x+tl,y);cx.lineTo(x+w-
 // Gemalte Pflanzen für Vordergrund (g1–g6) und Zwischenebene (h1 Weizen, h2 Blumen)
 const VG=new Image(),VGM={"g10":[0,319,126,145],"g11":[0,0,160,160],"g12":[952,162,91,149],"g13":[0,162,258,155],"g14":[1045,162,125,149],"g15":[1519,319,92,133],"g20":[162,0,135,160],"g21":[1120,0,148,158],"g22":[849,319,136,140],"g23":[1498,0,158,157],"g24":[1658,0,136,157],"g25":[1172,162,145,149],"g30":[1836,162,102,146],"g31":[299,0,149,160],"g32":[297,319,101,142],"g33":[954,0,164,159],"g34":[553,162,86,154],"g35":[1319,162,132,148],"g40":[805,162,145,150],"g41":[641,162,162,153],"g42":[701,319,146,141],"g43":[450,0,170,160],"g44":[260,162,130,155],"g45":[128,319,167,143],"g50":[987,319,177,137],"g51":[622,0,152,160],"g52":[1613,319,175,133],"g53":[1270,0,226,158],"g54":[400,319,159,142],"g55":[1166,319,193,136],"g60":[776,0,176,160],"g61":[561,319,138,142],"g62":[392,162,159,155],"g63":[1453,162,200,148],"g64":[1361,319,156,136],"g65":[1655,162,179,148],"h10":[1485,466,117,76],"h11":[1790,319,161,96],"h12":[1604,466,89,72],"h13":[915,466,151,81],"h14":[639,466,156,83],"h15":[1901,466,77,58],"h16":[1068,466,131,81],"h17":[481,466,156,84],"h20":[797,466,116,82],"h21":[0,466,167,96],"h22":[1695,466,110,70],"h23":[1201,466,146,78],"h24":[318,466,161,87],"h25":[1807,466,92,66],"h26":[169,466,147,89],"h27":[1349,466,134,78]};let vgOK=false;VG.onload=()=>{vgOK=true};VG.src='sprites/veg.webp';
 // Tiefenschärfe: Vordergrund einmalig weichgezeichnet (verkleinern und wieder vergrößern, läuft überall und kostet beim Zeichnen nichts)
-const VBL=new Map();function blurred(c,key){let o=VBL.get(key);if(o)return o;const P=10,w=c.width+2*P,h=c.height+2*P,s=document.createElement('canvas');s.width=Math.ceil(w/5);s.height=Math.ceil(h/5);
-  const sq=s.getContext('2d');sq.imageSmoothingQuality='high';sq.drawImage(c,P/5,P/5,c.width/5,c.height/5);const m=document.createElement('canvas');m.width=Math.ceil(w/2.2);m.height=Math.ceil(h/2.2);const mq=m.getContext('2d');mq.imageSmoothingQuality='high';mq.drawImage(s,0,0,m.width,m.height);
-  o=document.createElement('canvas');o.width=w;o.height=h;const oq=o.getContext('2d');oq.imageSmoothingQuality='high';oq.drawImage(m,0,0,w,h);o.P=P;VBL.set(key,o);if(VBL.size>60)VBL.delete(VBL.keys().next().value);return o}
+// Echte Gauß-Unschärfe (drei Boxfilter-Durchgänge auf vormultipliziertem Alpha), einmalig je Sprite berechnet
+function gaussBlur(src,P,sig){const w=src.width+2*P,h=src.height+2*P,o=document.createElement('canvas');o.width=w;o.height=h;const q=o.getContext('2d');q.drawImage(src,P,P);
+  let im;try{im=q.getImageData(0,0,w,h)}catch(e){o.P=P;return o}const d=im.data,n=w*h,ch=[new Float32Array(n),new Float32Array(n),new Float32Array(n),new Float32Array(n)];
+  for(let i=0;i<n;i++){const a=d[i*4+3]/255;ch[0][i]=d[i*4]*a;ch[1][i]=d[i*4+1]*a;ch[2][i]=d[i*4+2]*a;ch[3][i]=d[i*4+3]}
+  const r=Math.max(1,Math.round((Math.sqrt(4*sig*sig+1)-1)/2)),tmp=new Float32Array(n);
+  const pass=(a,b,len,cnt,st,ln)=>{const iv=1/(2*r+1);for(let c=0;c<cnt;c++){const o0=c*ln;let acc=0;for(let k=-r;k<=r;k++)acc+=a[o0+Math.min(len-1,Math.max(0,k))*st];
+      for(let k=0;k<len;k++){b[o0+k*st]=acc*iv;acc+=a[o0+Math.min(len-1,k+r+1)*st]-a[o0+Math.max(0,k-r)*st]}}};
+  for(const a of ch)for(let it=0;it<3;it++){pass(a,tmp,w,h,1,w);pass(tmp,a,h,w,w,1)}
+  for(let i=0;i<n;i++){const al=ch[3][i],m=al>0?255/al:0;d[i*4]=ch[0][i]*m;d[i*4+1]=ch[1][i]*m;d[i*4+2]=ch[2][i]*m;d[i*4+3]=al}
+  q.putImageData(im,0,0);o.P=P;return o}
+const VBL=new Map();function blurred(c,key){let o=VBL.get(key);if(o)return o;o=gaussBlur(c,10,3);VBL.set(key,o);if(VBL.size>60)VBL.delete(VBL.keys().next().value);return o}
 function vgD(n,x,b,H,col,mix,flip,bl){const f=VGM[n];if(!f)return;const k=H/f[3],w=f[2]*k;cx.save();cx.translate(x,b);if(flip)cx.scale(-1,1);
   const c=tinted(VG,f,col,mix);if(bl){const o=blurred(c,n+'|'+col+'|'+mix),P=o.P*k;cx.drawImage(o,-w/2-P,-H-P,w+2*P,H+2*P)}else cx.drawImage(c,-w/2,-H,w,H);cx.restore()}
 const FGV={tuft:['g1',70],flower:['g2',64],stalk:['g3',104],fern:['g4',76],branch:['g5',80],stump:['g6',84]};
@@ -1744,10 +1764,7 @@ function newFx(sc,any){
 const FXC=['#e9cf7c','#f2d27a','#f4f1e6','#8fbf5a','#ffb347','#8a8480'];
 // fliegende Teilchen aus den Vorlagen: Stroh (Hof, Feld), Pusteblumen (Wiese), Laub (Wald), Asche (verbrannt)
 const FXI=new Image(),FXM={"st0":[0,0,72,54],"st1":[74,0,72,68],"st2":[148,0,72,63],"st3":[222,0,72,65],"st4":[296,0,72,65],"st5":[370,0,72,66],"st6":[444,0,72,54],"st7":[518,0,72,58],"st8":[592,0,72,56],"st9":[666,0,72,55],"st10":[740,0,72,39],"st11":[814,0,72,54],"dn0":[0,70,59,72],"dn1":[61,70,72,71],"dn2":[135,70,68,72],"dn3":[205,70,53,72],"dn4":[260,70,67,72],"dn5":[329,70,56,72],"dn6":[387,70,57,72],"dn7":[446,70,58,72],"dn8":[506,70,72,37],"dn9":[580,70,72,26],"dn10":[654,70,72,59],"dn11":[728,70,72,44],"lf0":[802,70,72,70],"lf1":[0,144,72,48],"lf2":[74,144,72,69],"lf3":[148,144,72,62],"lf4":[222,144,72,47],"lf5":[296,144,72,61],"lf6":[370,144,52,72],"lf7":[424,144,72,66],"lf8":[498,144,72,62],"lf9":[572,144,72,62],"lf10":[646,144,72,69],"lf11":[720,144,72,51],"as0":[794,144,72,63],"as1":[0,218,72,52],"as2":[74,218,72,71],"as3":[148,218,72,48],"as4":[222,218,72,59],"as5":[296,218,72,47],"as6":[370,218,56,72],"as7":[428,218,72,55],"as8":[502,218,72,54],"as9":[576,218,72,55],"as10":[650,218,72,48],"as11":[724,218,72,57]};let fxOK=false;FXI.onload=()=>{fxOK=true};FXI.src='sprites/fx.webp';
-const FXB={};function fxBlur(k){if(FXB[k])return FXB[k];const f=FXM[k],P=10,w=f[2]+2*P,h=f[3]+2*P,a=document.createElement('canvas');a.width=w;a.height=h;a.getContext('2d').drawImage(FXI,f[0],f[1],f[2],f[3],P,P,f[2],f[3]);
-  const s=document.createElement('canvas');s.width=Math.ceil(w/7);s.height=Math.ceil(h/7);const sq=s.getContext('2d');sq.imageSmoothingQuality='high';sq.drawImage(a,0,0,s.width,s.height);
-  const m=document.createElement('canvas');m.width=Math.ceil(w/2.5);m.height=Math.ceil(h/2.5);const mq=m.getContext('2d');mq.imageSmoothingQuality='high';mq.drawImage(s,0,0,m.width,m.height);
-  const o=document.createElement('canvas');o.width=w;o.height=h;const oq=o.getContext('2d');oq.imageSmoothingQuality='high';oq.drawImage(m,0,0,w,h);o.P=P;return FXB[k]=o}
+const FXB={};function fxBlur(k){if(FXB[k])return FXB[k];const f=FXM[k],a=document.createElement('canvas');a.width=f[2];a.height=f[3];a.getContext('2d').drawImage(FXI,f[0],f[1],f[2],f[3],0,0,f[2],f[3]);return FXB[k]=gaussBlur(a,10,3.2)}
 function drawFx(q,t){
   if(q.sc===4){cx.globalAlpha=.6+.4*Math.sin(t*14+q.ph);glow(q.x,q.y,q.s*3,'#ff9a3acc');cx.fillStyle='#ffe0a0';cx.fillRect(q.x-1,q.y-1,2,2);cx.globalAlpha=1;return}
   if(fxOK){const i=Math.floor(q.ph*1.99)%12;let k,sz,rot=q.r,fl=1;
@@ -2029,8 +2046,13 @@ function glow(x,y,r,c){if(r<=0)return;const gr=cx.createRadialGradient(x,y,0,x,y
 let lastNow=performance.now();
 // Tiefenunschärfe für den Hintergrund: Bereich verkleinert zwischenspeichern und weich wieder aufziehen
 const BGS=document.createElement('canvas'),bgsx=BGS.getContext('2d');
-function bgSoften(){const w=Math.round(VW/1.7),h=Math.round(VH/1.7);if(BGS.width!==w){BGS.width=w;BGS.height=h}
-  bgsx.imageSmoothingEnabled=true;bgsx.imageSmoothingQuality='high';bgsx.drawImage(cv,ox,oy,VW*scale,VH*scale,0,0,w,h);
+const BGF=typeof bgsx.filter==='string';
+function bgSoften(){if(!BGF){const w=Math.round(VW/1.7),h=Math.round(VH/1.7);if(BGS.width!==w){BGS.width=w;BGS.height=h}
+    bgsx.imageSmoothingEnabled=true;bgsx.imageSmoothingQuality='high';bgsx.drawImage(cv,ox,oy,VW*scale,VH*scale,0,0,w,h);
+    cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';cx.drawImage(BGS,0,0,w,h,0,0,VW,VH);return}
+  // Gauß-Weichzeichner auf halber Geräteauflösung: weich statt pixelig
+  const w=Math.round(VW*scale/2),h=Math.round(VH*scale/2);if(BGS.width!==w||BGS.height!==h){BGS.width=w;BGS.height=h}
+  bgsx.clearRect(0,0,w,h);bgsx.filter='blur('+(scale*.4).toFixed(2)+'px)';bgsx.drawImage(cv,ox,oy,VW*scale,VH*scale,0,0,w,h);bgsx.filter='none';
   cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';cx.drawImage(BGS,0,0,w,h,0,0,VW,VH)}
 function draw(now){
   const t=now/1000,fdt=Math.min(.05,(now-lastNow)/1000);lastNow=now;
