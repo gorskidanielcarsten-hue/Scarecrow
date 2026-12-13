@@ -247,12 +247,12 @@ function atDoor(){
 function doorAct(){const d=atDoor();if(!d)return;p.door=.55;if(d.to!=='main')lastDoor=d;trans=1;transTo=d.to;sfx(180,.3,'triangle',120,.06)}
 const caw=()=>{if(ac&&AU.master)ravenCaw(ac.currentTime,.2,0,2,.5);else{sfx(560,.16,'sawtooth',380,.05);setTimeout(()=>sfx(520,.2,'sawtooth',340,.05),200)}};
 // ---------- Rabenkönig (Endgegner) ----------
-const KFO=6,KS=2.2,KW=Math.round(80*KS/3.2*1.2),KH=Math.round(92*KS/3.2)+10;const K={x:3*T,y:AF*T-KH,w:KW,h:KH,vx:0,vy:0,hp:3,st:'wait',tm:0,face:1,inv:0,ground:false,crown:null};
-function bossReset(){Object.assign(K,{x:3*T,y:AF*T-KH,vx:0,vy:0,hp:3,st:'wait',tm:0,face:1,inv:0,crown:null})}
+const KHP=5,KFO=6,KS=2.2,KW=Math.round(80*KS/3.2*1.2),KH=Math.round(92*KS/3.2)+10;const K={x:3*T,y:AF*T-KH,w:KW,h:KH,vx:0,vy:0,hp:KHP,st:'wait',tm:0,face:1,inv:0,ground:false,crown:null};
+function bossReset(){Object.assign(K,{x:3*T,y:AF*T-KH,vx:0,vy:0,hp:KHP,st:'wait',tm:0,face:1,inv:0,crown:null})}
 function updateBoss(){
   K.inv=Math.max(0,K.inv-dt);K.tm+=dt;
   const pc=p.x+p.w/2,kc=K.x+K.w/2;
-  if(K.st==='wait'){K.face=pc<kc?-1:1;if(p.y<(AF+1)*T&&p.ground){K.st='walk';K.tm=0;say('Der Rabenkönig! Spring ihm dreimal auf den Kopf.');caw();shake=.5}return}
+  if(K.st==='wait'){K.face=pc<kc?-1:1;if(p.y<(AF+1)*T&&p.ground){K.st='walk';K.tm=0;say('Der Rabenkönig! Spring ihm fünfmal auf den Kopf.');caw();shake=.5}return}
   if(K.st==='dead'){K.vy=Math.min(K.vy+1400*dt,700);K.y+=K.vy*dt;if(K.y+K.h>=AF*T){K.y=AF*T-K.h;K.vy=0}if(!K.thud&&K.tm>.6){K.thud=1;shake=.6;sfx(65,.4,'square',38,.09);burst(K.x+K.w/2-K.face*30,AF*T,30,'#5a4a3c',200,.6)}const c=K.crown;if(c&&!c.got){
     if(!c.rest){c.x+=c.vx*dt;c.y+=c.vy*dt;c.vy+=900*dt;c.r+=6*c.vx/120*dt;
       if(c.x<1.6*T){c.x=1.6*T;c.vx=Math.abs(c.vx)}if(c.x>16.4*T){c.x=16.4*T;c.vx=-Math.abs(c.vx)}
@@ -262,10 +262,10 @@ function updateBoss(){
   if(c&&c.got){c.gt+=dt;if(c.gt>1.6&&st==='play')win()}
   return}
   // schwerer König: stapft, duckt sich, springt und gleitet kurz – fliegt nicht mehr, landet nur auf dem Arenaboden
-  const sp=48+(3-K.hp)*22;K.glide=false;
+  const KD_=(KHP-K.hp)*2/(KHP-1),sp=48+KD_*22;K.glide=false;
   if(K.st==='walk'){K.face=pc<kc?-1:1;K.vx=K.face*sp;const stp=Math.floor(K.tm*2.4);if(K.ground&&stp!==K.stp){K.stp=stp;shake=Math.max(shake,.1);sfx(60,.12,'square',40,.035)}
-    if(K.tm>2.5-(3-K.hp)*.45){K.st='crouch';K.tm=0;caw()}}
-  else if(K.st==='crouch'){K.vx=0;K.face=pc<kc?-1:1;if(K.tm>.55){K.st='leap';K.tm=0;K.gl=0;K.vy=-560-(3-K.hp)*40;K.vx=Math.max(-240,Math.min(240,(pc-kc)/1.5));sfx(110,.2,'triangle',60,.06)}}
+    if(K.tm>2.5-KD_*.45){K.st='crouch';K.tm=0;caw()}}
+  else if(K.st==='crouch'){K.vx=0;K.face=pc<kc?-1:1;if(K.tm>.55){K.st='leap';K.tm=0;K.gl=0;K.vy=-560-KD_*40;K.vx=Math.max(-240,Math.min(240,(pc-kc)/1.5));sfx(110,.2,'triangle',60,.06)}}
   else if(K.st==='leap'){K.face=K.vx<0?-1:1;if(K.vy>-60&&K.gl<.85){K.gl+=dt;K.glide=true;K.vx+=Math.sign(pc-kc)*260*dt;K.vx=Math.max(-170,Math.min(170,K.vx))}}
   else if(K.st==='land'){K.vx=0;if(K.tm>1.0){K.st='walk';K.tm=0}}
   else if(K.st==='eat'){K.vx=0;if(K.tm>2.6){K.st='walk';K.tm=0}}
@@ -276,7 +276,7 @@ function updateBoss(){
     if(p.vy>0&&p.y+p.h-K.y<30&&K.inv<=0){
       K.hp--;K.inv=1.5;p.stT=.3;p.vy=-600;p.cut=true;p.used=false;p.vx=(pc<kc?-1:1)*240;p.lock=.35;shake=.6;if(AU.master)deathSquawk(.5,1.3,.09);else sfx(300,.25,'sawtooth',120,.08);burst(kc,K.y+6,22,'#15161b',180,.7);
       if(K.hp<=0){K.st='dead';K.tm=0;K.vy=-160;K.thud=0;K.crown={x:kc,y:K.y-10,vx:160*-K.face,vy:-380,r:0};say('Der Rabenkönig ist besiegt!');if(AU.master){deathSquawk(.42,2.6,.11);setTimeout(crownFall,500)}else sfx(200,1.2,'sawtooth',60,.1)}
-      else{say(K.hp===2?'Treffer! Noch zweimal.':'Treffer! Noch einmal.');K.st='walk';K.tm=0}
+      else{say('Treffer! Noch '+['','einmal','zweimal','dreimal','viermal'][K.hp]+'.');K.st='walk';K.tm=0}
     }else if(K.inv<=0)hurt(kc);
   }
 }
@@ -1544,7 +1544,7 @@ function step(){
     else{
       const ob=p.ground&&tile(Math.floor((p.x+p.w/2)/T),Math.floor((p.y+p.h+1)/T))==='X';if(ob&&!onBear&&B.st==='sleep')bearLand();onBear=ob}
     if(mode==='cave')updateBear();
-    if(mode==='mill')updateBoss();
+    if(mode==='mill')updateBoss();updMillDrops(dt);
   }
   updChick(dt);
   for(const e of enemies){
@@ -1554,6 +1554,8 @@ function step(){
     const sees=!p.dead&&fade<.5&&trans===0&&Math.abs(dx)<6*T&&Math.abs(dy)<2.2*T&&(Math.sign(dx)===e.face||Math.abs(dx)<2.5*T);
     if(e.st==='forage'&&e.chk&&!sees&&CH&&CH.c.st==='hide'){const tx=CH.c.x+e.side*17;e.face=Math.sign(CH.c.x-ecx)||e.face;
       if(Math.abs(tx-ecx)>4)e.vx=Math.sign(tx-ecx)*36;else{e.vx=0;e.pk=Math.max(0,e.pk-dt);e.tm-=dt;if(e.tm<=0){e.tm=.35+Math.random()*.5;e.pk=.32;if(e.ground&&Math.random()<.25)e.vy=-90}}}
+    else if(e.st==='forage'&&mode==='mill'&&!sees&&(e.food=millFood(e))){const f=e.food;e.face=Math.sign(f.x-ecx)||e.face;
+      if(Math.abs(f.x-ecx)>7)e.vx=Math.sign(f.x-ecx)*58;else{e.vx=0;e.pk=Math.max(0,e.pk-dt);e.tm-=dt;if(e.tm<=0){e.tm=.3+Math.random()*.3;e.pk=.26}f.eat=(f.eat||0)+dt;if(f.eat>1.2){f.gone=true;burst(f.x,f.y-3,5,f.k==='coin'?'#ffd24a':'#e8c060',40,.3)}}}
     else if(e.st==='forage'){
       if(sees){e.st='chase';e.cawT=.55;e.face=Math.sign(dx)||e.face;if(e.ground)e.vy=-170;if(Math.abs(ecx-cam.x-VW/2)<VW*.6&&ac&&AU.master)ravenCaw(ac.currentTime,.06,Math.max(-1,Math.min(1,(ecx-cam.x-VW/2)/(VW/2))),1)}
       else{e.tm-=dt;if(e.pk>0){e.pk-=dt;e.vx=0}else{e.vx=e.face*32;if(e.tm<=0){e.tm=1+Math.random()*2;e.pk=.5+Math.random()*.7;if(Math.random()<.35)e.face*=-1}}}
@@ -2123,7 +2125,28 @@ const MPROPS=[['fR',13.2,54,190,0],['stone',9.6,54,120,0],['sacks',4.3,54,92,0],
   ['sacks',14.6,36,72,1],['ash',4,33,80,0],['crate',2.6,27,84,0],['embers',13.8,30,64,0],['ash',14,24,90,1],['stone',4.2,21,82,1],['embers',13.8,18,60,1]];
 // Laternen an Wandhaken, Ketten an Balken: [x px, y px]
 const MLANT=[[20,46.6*T,1],[556,40.2*T,-1],[20,34.6*T,1],[556,22.4*T,-1]],MCHAIN=[[6.2*T,51*T],[11.2*T,42*T],[6.4*T,33*T],[11.5*T,24*T]];
-function millLights(hole){}   // Laternen sind erloschen
+function millLights(hole){for(const d of MDROP)if(d.k==='coin'&&!d.rest)hole(d.x,d.y,12,.35)}   // Laternen sind erloschen; fallende Taler blitzen kurz auf
+// Aus dem Hort des Rabenkönigs rieseln Goldtaler und Körner zwischen den Arenabalken herab – unten picken die Bodenraben danach
+let MDROP=[],mdT=1;
+function updMillDrops(dt){if(mode!=='mill'){if(MDROP.length)MDROP=[];return}
+  mdT-=dt;if(mdT<=0&&MDROP.length<26){mdT=.7+Math.random()*1.4;const k=Math.random()<.55?'coin':'corn';
+    MDROP.push({k,x:(1.8+Math.random()*14.4)*T,y:AF*T+10,vx:(Math.random()-.5)*20,vy:20,r:Math.random()*6,vr:(Math.random()-.5)*(k==='coin'?14:8),rest:false,t:0,a:1,bn:0})}
+  for(const d of MDROP){d.t+=dt;if(d.gone){d.a-=dt*4;continue}
+    if(d.rest){if(d.t>14)d.a-=dt*.8;continue}
+    const py=d.y;d.vy=Math.min(d.vy+620*dt,420);d.x+=d.vx*dt;d.y+=d.vy*dt;d.r+=d.vr*dt;
+    if(d.x<1.2*T||d.x>16.8*T)d.vx*=-1;
+    const c=Math.floor(d.x/T),r=Math.floor(d.y/T);let k=tile(c,r);
+    if(k==='-'&&py<=r*T+1&&r>AF&&d.pass!==r){d.pass=r;if(Math.random()<.55){d.vx+=(Math.random()-.5)*30;k=''}}   // zwischen den Brettern hindurch
+    if((SOL.has(k)||k==='-')&&py<=r*T+1&&r>AF){d.y=r*T-1;
+      if(d.k==='coin'&&d.bn<1&&d.vy>160){d.vy*=-.32;d.vx*=.5;d.bn++;if(Math.abs(d.x-cam.x-VWz/2)<VWz*.6&&Math.abs(d.y-cam.y-VHz/2)<VHz*.6)sfx(1900+Math.random()*500,.05,'triangle',1500,.012)}
+      else{d.rest=true;d.t=0;d.vx=0;d.r=d.k==='coin'?(Math.random()-.5)*.3:d.r}}
+    if(d.y>H*T)d.gone=true}
+  MDROP=MDROP.filter(d=>d.a>0)}
+function millFood(e){const ex=e.x+e.w/2,ey=e.y+e.h;let best=null,bd=5*T;for(const d of MDROP){if(!d.rest||d.gone)continue;const dd=Math.abs(d.x-ex);if(Math.abs(d.y+1-ey)<8&&dd<bd){bd=dd;best=d}}return best}
+function drawMillDrops(t){if(mode!=='mill')return;for(const d of MDROP){if(d.x<cam.x-20||d.x>cam.x+VWz+20||d.y<cam.y-20||d.y>cam.y+VHz+20)continue;cx.globalAlpha=Math.max(0,Math.min(1,d.a));
+  const sq=d.k==='coin'&&!d.rest?Math.abs(Math.cos(d.r))*.8+.2:1;
+  if(d.k==='coin'){cx.save();cx.translate(d.x,d.y-4);cx.scale(sq,1);lootSpr('coin',0,0,11,d.rest?d.r:0);cx.restore();if(d.rest&&Math.sin(t*3+d.x)>.97){glow(d.x+1,d.y-6,6,'rgba(255,240,170,.8)')}}
+  else lootSpr('corn',d.x,d.y-3,10,d.r)}cx.globalAlpha=1}
 function millInside(t){
   const x0=cam.x-40,x1=cam.x+VW+40,y0=cam.y-40,y1=cam.y+VH+40,Wd=W*T;
   cx.fillStyle='#0d0907';cx.fillRect(x0,y0,x1-x0,y1-y0);
@@ -2444,6 +2467,7 @@ function draw(now){
     cx.translate(0,a.hang?10:0);if(!lootSpr('apple',0,-1,a.sz||APS.take)){cx.fillStyle='#c8382c';cx.beginPath();cx.arc(-2.3,0,4.6,0,7);cx.arc(2.3,0,4.6,0,7);cx.fill();
     cx.fillStyle='#e85a44';circ(-2.5,-1.5,2.6);cx.fillStyle='#fff8';circ(-3,-2.5,1.1);
     cx.fillStyle='#5aa04a';cx.beginPath();cx.ellipse(2.5,-5,3,1.4,-.5,0,7);cx.fill()}cx.restore()}
+  drawMillDrops(t);
   // Gegner: kleine Raben auf Futtersuche
   for(const e of enemies){
     if(!e.alive){if(e.sq<.5){cx.globalAlpha=1-e.sq/.5;cx.fillStyle='#16171c';for(let i=0;i<5;i++){cx.beginPath();cx.ellipse(e.x+4+i*4,e.y+12-e.sq*30*(i%3),3,1.2,i,0,7);cx.fill()}cx.globalAlpha=1}continue}
@@ -2547,7 +2571,7 @@ function draw(now){
     else{cx.fillStyle='rgba(0,0,0,.4)';circ(hx-2.6,hy,6.2);circ(hx+2.6,hy,6.2);cx.strokeStyle='rgba(216,57,44,.7)';cx.lineWidth=1.5;cx.beginPath();cx.arc(hx-2.6,hy,6.2,.8,5.5);cx.arc(hx+2.6,hy,6.2,-2.4,2.4);cx.stroke()}
     cx.fillStyle='#5aa04a';cx.beginPath();cx.ellipse(hx+2.5,hy-7.5,3.6,1.6,-.5,0,7);cx.fill();cx.fillStyle='#4a3020';cx.fillRect(hx-.6,hy-9,1.4,4)}
   if(mode==='mill'&&K.st!=='wait'&&K.st!=='dead'){cx.textAlign='center';cx.fillStyle='#fff';cx.font='600 16px Fraunces,Georgia,serif';cx.fillText('Rabenkönig',VW/2,VH-56);
-    for(let i=0;i<3;i++){cx.globalAlpha=i<K.hp?1:.25;if(kgOK)crownSpr(VW/2-26+i*26,VH-12,.55);else drawCrown(VW/2-26+i*26,VH-18,1.3)}cx.globalAlpha=1;cx.font='700 15px Nunito,sans-serif'}
+    for(let i=0;i<KHP;i++){const ix=VW/2-(KHP-1)*13+i*26;cx.globalAlpha=i<K.hp?1:.25;if(kgOK)crownSpr(ix,VH-12,.55);else drawCrown(ix,VH-18,1.3)}cx.globalAlpha=1;cx.font='700 15px Nunito,sans-serif'}
   cx.textAlign='right';cx.fillStyle='#fff';cx.fillText(`${time.toFixed(1)} s`,VW-14,12);
   let hy=32;if(p.dbl){cx.fillStyle='#ffe7a8';cx.fillText('Doppelsprung',VW-14,hy);hy+=20}
   if(best){cx.fillStyle='#cfe0da';cx.fillText(`Bestzeit ${best.toFixed(1)} s`,VW-14,hy)}
@@ -2567,7 +2591,7 @@ function loop(now){
   last=now;draw(now);requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__dbg={chick:()=>({st:CH.st,c:{st:CH.c.st,x:Math.round(CH.c.x/T*10)/10,y:Math.round(CH.c.y)},mx:Math.round(CH.mx/T*10)/10,bonus:CH.bonus,dbl:p.dbl,seeds,seedsTotal,fe:!!CH.fe,chk:enemies.filter(e=>e.chk).map(e=>[e.alive,Math.round(e.x/T*10)/10,e.st])}),killChk:()=>{for(const e of enemies)if(e.chk)e.alive=false},ck:()=>[CH.c.st,K.st,!!CH.surv,!!CH.eaten],hit:()=>{p.inv=0;p.hp=3;hurt(K.x+K.w/2)},chickAt:(x,st)=>{Object.assign(CH.c,{st:st||'follow',x:x*T,y:11*T,t:3,vx:0,vy:0,gr:false})},orch:()=>({front:ORCH.front.map(q=>[Math.round(q.x),q.k,+q.s.toFixed(2)]),cross:CROSS.x,at:ATREE.x}),fb:()=>({...FBR,cx:cam.x}),col:(a,b)=>{const o=[];for(let x=a;x<=b;x++){let r='';for(let y=0;y<H;y++)r+=g[y][x];o.push(x+' '+r)}return o.join('\n')},W:()=>W,props:()=>(PROPS||[]).map(q=>[q.k,q.x/T|0,q.b/T]),trs:()=>trees.map(t=>[t.cx,t.top,t.tx,t.tb,t.sd,t.x0,t.x1,t.bot,t.rooted,Math.round(colP[Math.floor(t.cx/T)].s)]),aps:()=>apples.filter(a=>a.hang).map(a=>[Math.round(a.x),Math.round(a.y)]),rvs:a=>{ravens=a},scr:o=>{if(o){bearWoke=o.w;bearCalm=o.c;bearOut=o.o}return {lit:lit.size,litTotal,bearWoke,bearCalm,bearOut}},rv:()=>ravens.map(r=>[r.vx,r.loot]),en:()=>enemies.filter(e=>e.alive).map(e=>[e.x,e.y,e.w]),st:()=>({seeds,seedsTotal}),ap:()=>({left:dropsLeft,list:apples.filter(a=>!a.got).map(a=>[Math.round(a.x/32),Math.round(a.y),!!a.fall,a.got])}),map:()=>g.map(r=>r.join?r.join(""):r),lvl:()=>{if(!AU.an){AU.an=ac.createAnalyser();AU.an.fftSize=2048;AU.lim.connect(AU.an);AU.pk=0;AU.sum=0;AU.n=0;setInterval(()=>{const d=new Float32Array(2048);AU.an.getFloatTimeDomainData(d);for(const v of d){AU.pk=Math.max(AU.pk,Math.abs(v));AU.sum+=v*v;AU.n++}},40)}const r={peak:+AU.pk.toFixed(3),rms:+Math.sqrt(AU.sum/Math.max(1,AU.n)).toFixed(4)};AU.pk=0;AU.sum=0;AU.n=0;return r},au:()=>({mood:AU.mood,step:AU.step,on:AU.on,st:ac&&ac.state}),boss2:()=>({st:K.st,tm:K.tm}),crown:()=>K.crown&&{x:K.crown.x,y:K.crown.y,rest:K.crown.rest},warpPx:(x,y)=>{p.x=x-p.w/2;p.y=y-p.h;p.vx=p.vy=0},kill:()=>{p.hp=1;p.inv=0;hurt(K.x)},K:()=>({x:K.x/T,y:K.y/T,g:K.ground,inv:K.inv,py:p.y/T,pvy:p.vy}),hp:()=>p.hp,boss:()=>({st:K.st,hp:K.hp,y:K.y,h:K.h,glide:K.glide}),stomp:()=>{K.inv=0;K.st='walk';p.x=K.x+K.w/2-9;p.y=K.y-p.h-4;p.vy=200;p.vx=0},get:()=>({x:p.x/T,y:p.y/T,deaths,seeds,dbl:p.dbl,st,mode,applesGot,applesTotal}),warp:(x,y)=>{p.x=x*T+6;p.y=(y+1)*T-p.h;p.vx=p.vy=0;cam.x=Math.max(0,p.x-VW/2);p.dbl=x>210||p.dbl}};
+window.__dbg={chick:()=>({st:CH.st,c:{st:CH.c.st,x:Math.round(CH.c.x/T*10)/10,y:Math.round(CH.c.y)},mx:Math.round(CH.mx/T*10)/10,bonus:CH.bonus,dbl:p.dbl,seeds,seedsTotal,fe:!!CH.fe,chk:enemies.filter(e=>e.chk).map(e=>[e.alive,Math.round(e.x/T*10)/10,e.st])}),killChk:()=>{for(const e of enemies)if(e.chk)e.alive=false},ck:()=>[CH.c.st,K.st,!!CH.surv,!!CH.eaten],hit:()=>{p.inv=0;p.hp=3;hurt(K.x+K.w/2)},md:()=>MDROP.map(d=>[d.k[0],+(d.x/T).toFixed(1),+(d.y/T).toFixed(1),d.rest,!!d.gone]),chickAt:(x,st)=>{Object.assign(CH.c,{st:st||'follow',x:x*T,y:11*T,t:3,vx:0,vy:0,gr:false})},orch:()=>({front:ORCH.front.map(q=>[Math.round(q.x),q.k,+q.s.toFixed(2)]),cross:CROSS.x,at:ATREE.x}),fb:()=>({...FBR,cx:cam.x}),col:(a,b)=>{const o=[];for(let x=a;x<=b;x++){let r='';for(let y=0;y<H;y++)r+=g[y][x];o.push(x+' '+r)}return o.join('\n')},W:()=>W,props:()=>(PROPS||[]).map(q=>[q.k,q.x/T|0,q.b/T]),trs:()=>trees.map(t=>[t.cx,t.top,t.tx,t.tb,t.sd,t.x0,t.x1,t.bot,t.rooted,Math.round(colP[Math.floor(t.cx/T)].s)]),aps:()=>apples.filter(a=>a.hang).map(a=>[Math.round(a.x),Math.round(a.y)]),rvs:a=>{ravens=a},scr:o=>{if(o){bearWoke=o.w;bearCalm=o.c;bearOut=o.o}return {lit:lit.size,litTotal,bearWoke,bearCalm,bearOut}},rv:()=>ravens.map(r=>[r.vx,r.loot]),en:()=>enemies.filter(e=>e.alive).map(e=>[e.x,e.y,e.w]),st:()=>({seeds,seedsTotal}),ap:()=>({left:dropsLeft,list:apples.filter(a=>!a.got).map(a=>[Math.round(a.x/32),Math.round(a.y),!!a.fall,a.got])}),map:()=>g.map(r=>r.join?r.join(""):r),lvl:()=>{if(!AU.an){AU.an=ac.createAnalyser();AU.an.fftSize=2048;AU.lim.connect(AU.an);AU.pk=0;AU.sum=0;AU.n=0;setInterval(()=>{const d=new Float32Array(2048);AU.an.getFloatTimeDomainData(d);for(const v of d){AU.pk=Math.max(AU.pk,Math.abs(v));AU.sum+=v*v;AU.n++}},40)}const r={peak:+AU.pk.toFixed(3),rms:+Math.sqrt(AU.sum/Math.max(1,AU.n)).toFixed(4)};AU.pk=0;AU.sum=0;AU.n=0;return r},au:()=>({mood:AU.mood,step:AU.step,on:AU.on,st:ac&&ac.state}),boss2:()=>({st:K.st,tm:K.tm}),crown:()=>K.crown&&{x:K.crown.x,y:K.crown.y,rest:K.crown.rest},warpPx:(x,y)=>{p.x=x-p.w/2;p.y=y-p.h;p.vx=p.vy=0},kill:()=>{p.hp=1;p.inv=0;hurt(K.x)},K:()=>({x:K.x/T,y:K.y/T,g:K.ground,inv:K.inv,py:p.y/T,pvy:p.vy}),hp:()=>p.hp,boss:()=>({st:K.st,hp:K.hp,y:K.y,h:K.h,glide:K.glide}),stomp:()=>{K.inv=0;K.st='walk';p.x=K.x+K.w/2-9;p.y=K.y-p.h-4;p.vy=200;p.vx=0},get:()=>({x:p.x/T,y:p.y/T,deaths,seeds,dbl:p.dbl,st,mode,applesGot,applesTotal}),warp:(x,y)=>{p.x=x*T+6;p.y=(y+1)*T-p.h;p.vx=p.vy=0;cam.x=Math.max(0,p.x-VW/2);p.dbl=x>210||p.dbl}};
 }
 </script>
 </body>
