@@ -202,7 +202,7 @@ const SOL=new Set(['#','B','W','X']);const solid=(x,y)=>SOL.has(tile(x,y));
 
 // ---------- Zustand ----------
 const keys={};let st='menu',p,cam={x:0,y:0},parts=[],seeds,deaths,time,check,toast={t:0,m:''},fade=0,best=null,scene=0,farmShown=false,kingCaw=false,kingShown=false;
-let stickAx=0,fx=[],ravens=[],rvT=0,lastCam=0;
+let stickAx=0,fx=[],ravens=[],rvT=0,lastCam=0,lastCamY=0;
 try{best=+localStorage.getItem('scarecrow-best')||null}catch(e){}
 function reset(){
   mode='main';W=420;H=14;bossReset();trans=0;saved=null;roomSeen=false;shake=0;Object.assign(B,{st:'sleep',x:BHX*T,tm:0,hits:0,eye:0,thrown:false});
@@ -436,7 +436,7 @@ function swapRoom(){
   }else{
     leaveRoom();p.x=lastDoor.to==='cave'?(CAVE.L+CAVE.R)/2-p.w/2:lastDoor.x*T+7;p.y=(lastDoor.y+1)*T-p.h;cam.x=saved.cx;cam.y=saved.cy;
   }
-  p.vx=p.vy=0;p.buf=0;lastCam=cam.x;
+  p.vx=p.vy=0;p.buf=0;lastCam=cam.x;lastCamY=cam.y;
   if(transTo==='main'&&B.thrown){B.thrown=false;p.vx=-280;p.vy=-420;p.lock=.4;p.ground=false;p.inv=.8}
 }
 function leaveRoom(){if(mode==='main')return;if(mode==='cave')bearReset();if(mode==='mill')bossReset();({g,W,enemies,apples,trees}=saved);H=14;mode='main'}
@@ -1741,6 +1741,10 @@ function newFx(sc,any){
 const FXC=['#e9cf7c','#f2d27a','#f4f1e6','#8fbf5a','#ffb347','#8a8480'];
 // fliegende Teilchen aus den Vorlagen: Stroh (Hof, Feld), Pusteblumen (Wiese), Laub (Wald), Asche (verbrannt)
 const FXI=new Image(),FXM={"st0":[0,0,72,54],"st1":[74,0,72,68],"st2":[148,0,72,63],"st3":[222,0,72,65],"st4":[296,0,72,65],"st5":[370,0,72,66],"st6":[444,0,72,54],"st7":[518,0,72,58],"st8":[592,0,72,56],"st9":[666,0,72,55],"st10":[740,0,72,39],"st11":[814,0,72,54],"dn0":[0,70,59,72],"dn1":[61,70,72,71],"dn2":[135,70,68,72],"dn3":[205,70,53,72],"dn4":[260,70,67,72],"dn5":[329,70,56,72],"dn6":[387,70,57,72],"dn7":[446,70,58,72],"dn8":[506,70,72,37],"dn9":[580,70,72,26],"dn10":[654,70,72,59],"dn11":[728,70,72,44],"lf0":[802,70,72,70],"lf1":[0,144,72,48],"lf2":[74,144,72,69],"lf3":[148,144,72,62],"lf4":[222,144,72,47],"lf5":[296,144,72,61],"lf6":[370,144,52,72],"lf7":[424,144,72,66],"lf8":[498,144,72,62],"lf9":[572,144,72,62],"lf10":[646,144,72,69],"lf11":[720,144,72,51],"as0":[794,144,72,63],"as1":[0,218,72,52],"as2":[74,218,72,71],"as3":[148,218,72,48],"as4":[222,218,72,59],"as5":[296,218,72,47],"as6":[370,218,56,72],"as7":[428,218,72,55],"as8":[502,218,72,54],"as9":[576,218,72,55],"as10":[650,218,72,48],"as11":[724,218,72,57]};let fxOK=false;FXI.onload=()=>{fxOK=true};FXI.src='sprites/fx.webp';
+const FXB={};function fxBlur(k){if(FXB[k])return FXB[k];const f=FXM[k],P=10,w=f[2]+2*P,h=f[3]+2*P,a=document.createElement('canvas');a.width=w;a.height=h;a.getContext('2d').drawImage(FXI,f[0],f[1],f[2],f[3],P,P,f[2],f[3]);
+  const s=document.createElement('canvas');s.width=Math.ceil(w/7);s.height=Math.ceil(h/7);const sq=s.getContext('2d');sq.imageSmoothingQuality='high';sq.drawImage(a,0,0,s.width,s.height);
+  const m=document.createElement('canvas');m.width=Math.ceil(w/2.5);m.height=Math.ceil(h/2.5);const mq=m.getContext('2d');mq.imageSmoothingQuality='high';mq.drawImage(s,0,0,m.width,m.height);
+  const o=document.createElement('canvas');o.width=w;o.height=h;const oq=o.getContext('2d');oq.imageSmoothingQuality='high';oq.drawImage(m,0,0,w,h);o.P=P;return FXB[k]=o}
 function drawFx(q,t){
   if(q.sc===4){cx.globalAlpha=.6+.4*Math.sin(t*14+q.ph);glow(q.x,q.y,q.s*3,'#ff9a3acc');cx.fillStyle='#ffe0a0';cx.fillRect(q.x-1,q.y-1,2,2);cx.globalAlpha=1;return}
   if(fxOK){const i=Math.floor(q.ph*1.99)%12;let k,sz,rot=q.r,fl=1;
@@ -1748,8 +1752,8 @@ function drawFx(q,t){
     else if(q.sc===2){if(q.ph<4.6){k='dn'+(i%8);sz=11+q.s*1.6;rot=Math.sin(t*1.4+q.ph*3)*.35}else{k='dn'+(8+i%4);sz=9+q.s*1.4;fl=Math.cos(t*2.2+q.ph*5)}}
     else if(q.sc===3){k='lf'+i;sz=10+q.s*1.7;fl=Math.cos(t*(1.6+q.ph*.25)+q.ph*4)}
     else{k='as'+i;sz=7+q.s*1.6;fl=Math.cos(t*(1.1+q.ph*.2)+q.ph*4)}
-    const f=FXM[k],sc=sz/Math.max(f[2],f[3]),fx=Math.sign(fl||1)*Math.max(.18,Math.abs(fl));
-    cx.save();cx.translate(q.x,q.y);cx.rotate(rot);cx.scale(sc*fx,sc);cx.globalAlpha=q.sc===2?.95:.92;cx.drawImage(FXI,f[0],f[1],f[2],f[3],-f[2]/2,-f[3]/2,f[2],f[3]);cx.restore();cx.globalAlpha=1;return}
+    const f=FXM[k],sc=sz/Math.max(f[2],f[3]),fx=Math.sign(fl||1)*Math.max(.18,Math.abs(fl)),o=fxBlur(k);
+    cx.save();cx.translate(q.x,q.y);cx.rotate(rot);cx.scale(sc*fx,sc);cx.globalAlpha=q.sc===2?.95:.92;cx.drawImage(o,-f[2]/2-o.P,-f[3]/2-o.P,f[2]+2*o.P,f[3]+2*o.P);cx.restore();cx.globalAlpha=1;return}
   cx.save();cx.translate(q.x,q.y);cx.rotate(q.r);
   const AL=['#c9873a','#b5502a','#d8a440','#8e3a1e','#a8682a'];cx.fillStyle=q.sc===3?AL[Math.floor(q.ph/1.2)%5]:FXC[q.sc];cx.globalAlpha=.85;
   if(q.sc===0||q.sc===1)cx.fillRect(-q.s*1.6,-.8,q.s*3.2,1.6);
@@ -2020,6 +2024,11 @@ function rimOn(a,b){cx.shadowColor=`rgba(255,228,180,${a})`;cx.shadowBlur=b*scal
 function rimOff(){cx.shadowColor='transparent';cx.shadowBlur=0}
 function glow(x,y,r,c){if(r<=0)return;const gr=cx.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,c);gr.addColorStop(1,'#0000');cx.fillStyle=gr;cx.fillRect(x-r,y-r,r*2,r*2)}
 let lastNow=performance.now();
+// Tiefenunschärfe für den Hintergrund: Bereich verkleinert zwischenspeichern und weich wieder aufziehen
+const BGS=document.createElement('canvas'),bgsx=BGS.getContext('2d');
+function bgSoften(){const w=Math.round(VW/1.7),h=Math.round(VH/1.7);if(BGS.width!==w){BGS.width=w;BGS.height=h}
+  bgsx.imageSmoothingEnabled=true;bgsx.imageSmoothingQuality='high';bgsx.drawImage(cv,ox,oy,VW*scale,VH*scale,0,0,w,h);
+  cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';cx.drawImage(BGS,0,0,w,h,0,0,VW,VH)}
 function draw(now){
   const t=now/1000,fdt=Math.min(.05,(now-lastNow)/1000);lastNow=now;
   const P=pal(sAt(cam.x+VW/2)),prog=(cam.x+VW/2)/(W*T);
@@ -2059,6 +2068,7 @@ function draw(now){
     if(wp>.005){cx.globalAlpha=wp;cx.fillStyle=P[L.key];cx.beginPath();cx.moveTo(0,VH);for(let sx=0;sx<=VW+6;sx+=6)cx.lineTo(sx,b+4+und(sx+off));cx.lineTo(VW,VH);cx.fill();cx.globalAlpha=1}
     if(L.key==='near')farField(b+4,off,t)}
   if(P.dk>0){cx.fillStyle=`rgba(0,0,0,${P.dk})`;cx.fillRect(0,0,VW,VH)}
+  bgSoften();
   }
   cx.save();cx.scale(zoom,zoom);cx.translate(-Math.round(cam.x*zoom)/zoom,-Math.round(cam.y*zoom)/zoom);
   if(shake>0)cx.translate((Math.random()-.5)*shake*10,(Math.random()-.5)*shake*8);
@@ -2273,11 +2283,11 @@ function draw(now){
   cx.globalAlpha=1;cx.restore();
   // Vordergrund
   if(mode==='main'){
-  const camDx=cam.x-lastCam;lastCam=cam.x;const live=st==='play';
-  for(const e of FG.els){const x=e.lx-cam.x*FG.f;if(x>-90&&x<VW+60)el(e,x,VH+6,1.15,t)}
+  const camDx=cam.x-lastCam,camDy=cam.y-lastCamY;lastCam=cam.x;lastCamY=cam.y;const live=st==='play';
+  const fgY=VH+6+Math.max(0,88-cam.y)*FG.f;for(const e of FG.els){const x=e.lx-cam.x*FG.f;if(x>-90&&x<VW+60&&fgY<VH+200)el(e,x,fgY,1.15,t)}
   const fsc=Math.round(P.s);
   for(const q of fx){
-    if(live){q.x+=q.vx*fdt-camDx*1.3;q.y+=(q.vy+(q.sc===3?Math.sin(t*2+q.ph)*20:0))*fdt;q.r+=q.vr*fdt}
+    if(live){q.x+=q.vx*fdt-camDx*1.3;q.y+=(q.vy+(q.sc===3?Math.sin(t*2+q.ph)*20:0))*fdt-(Math.abs(camDy)<60?camDy*1.3:0);q.r+=q.vr*fdt}
     if(q.x<-20||q.x>VW+20||q.y<-20||q.y>VH+20)Object.assign(q,newFx(fsc,false),q.x<-20?{x:VW+15}:q.x>VW+20?{x:-15}:{});
     drawFx(q,t);
   }
