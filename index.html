@@ -180,9 +180,17 @@ function build(){
   for(const tr of trees){const sc=Math.round(colP[Math.min(W-1,Math.floor(tr.cx/T))].s);if(sc>2)continue;const cw=(tr.x1-tr.x0)/2+22;
     if(tr.tx!==null){const inCrown=Math.round(sAt(tr.tx))<=3,cc=inCrown?tr.tx+tr.sd*22:(tr.sd>0?tr.x1:tr.x0)-tr.sd*Math.min(60,(tr.x1-tr.x0)/2);for(const [dx,dy] of inCrown?[[-38,-34],[36,-42],[2,-78]]:[[-24,-44],[24,-48],[0,-70]])apples.push({x:cc+dx,y:tr.top+dy,hang:true,got:false,ph:Math.random()*6});continue}
     for(const [dx,dy] of[[-.55,-42],[.6,-48],[.05,-70]])apples.push({x:tr.cx+dx*cw,y:tr.top+dy,hang:true,got:false,ph:Math.random()*6});}
-  {const sr=c=>{const y=surfRow(c);return y>0?y:11},flat=x=>{const c=Math.floor(x/T);return sr(c-1)===sr(c)&&sr(c)===sr(c+1)};let n=0;for(const q of ORCH.front){if(n>=4)break;if(!flat(q.x-20)||!flat(q.x+20))continue;const y=sr(Math.floor(q.x/T));q.k='apfel';apples.push({x:q.x-22*q.s,y:y*T-62*q.s,hang:true,got:false,ph:Math.random()*6});n++}
-    // Fallobst unter dem Königsapfelbaum
-    for(const dx of[-46,58].slice(0,Math.max(1,3-n)))apples.push({x:ATREE.x+dx,y:sr(Math.floor((ATREE.x+dx)/T))*T-8,hang:false,got:false,ph:0})}
+  {const sr=c=>{const y=surfRow(c);return y>0?y:11},flat=x=>{const c=Math.floor(x/T);return sr(c-1)===sr(c)&&sr(c)===sr(c+1)};
+    const hangA=(x,cy,sz)=>apples.push({x,y:cy-1,hang:true,got:false,ph:Math.random()*6,sz}),fallA=(x,sz)=>apples.push({x,y:sr(Math.floor(x/T))*T-8,hang:false,got:false,ph:0,sz});
+    // vordere Obstbäume: höchstens 3 Äpfel je Baum – 3 oben, oder 2 oben und 1 darunter (am Leiterbaum nichts auf der Leiterseite)
+    const fr=ORCH.front.filter(q=>flat(q.x-20)&&flat(q.x+20)).slice(0,4);
+    fr.forEach((q,i)=>{q.k='apfel';const n=q.ph>3?'o3':'o0',bb=sr(Math.floor(q.x/T))*T+2,g=118*q.s/583,lad=i===fr.length-1;
+      const pts=n==='o3'?[[59,76],[118,118]]:lad?[[55,126],[109,162]]:(i%2?[[55,126],[109,162]]:[[55,126],[109,162],[192,170]]);
+      for(const [ax,ay] of pts){const [px,py]=crownPt(n,ax,ay,q.x,bb,g);hangA(px,py)}
+      if(pts.length<3)fallA(q.x+(lad?-34:30)*q.s)});
+    // Königsapfelbaum (1,4-fach gezeichnet): 2 Äpfel in der Krone, 1 Fallapfel
+    for(const [ax,ay] of[[120,392],[560,370]]){const [px,py]=crownPt('at',ax,ay,0,3,.152);hangA(ATREE.x+px*1.4,11*T+py*1.4,APS.king)}
+    fallA(ATREE.x+44,APS.king)}
   dropsLeft=DROPS;dropCD=0;
   room=buildRoom();mill=buildMill();applesGot=0;litTotal=[g,room.g,mill.g].reduce((n,m)=>n+m.flat().filter(c=>c==='C').length,0);applesTotal=apples.length+DROPS+room.apples.length+mill.apples.length;
   enemies=[[31,10],[46,10],[71,10],[103,10],[131,9],[160,10],[165,10],[180,10],[221,4],[262,10],[282,9],[294,9],[328,10],[335,10]]
@@ -686,11 +694,11 @@ function bigTreeSpr(tr,t,sc){
 // Obstbaum / großer Apfelbaum: Fußpunkt (Mitte unten) in Quell-Pixeln, leichtes Wiegen per Scherung
 const TFOOT={o0:[238,577],o1:[208,650],o2:[220,557],o3:[161,477],o4:[192,494],at:[550,1178]};
 // Apfelgrößen: Deko-Äpfel einheitlich, sammelbare etwas größer, goldener noch größer, Königsapfelbaum am Anfang doppelt
-const APS={deco:16,take:18,gold:21,king:28};
+const APS={deco:16,take:20,gold:23,king:21};
 // gemalte Äpfel in den Baum-Vorlagen (Atlas-Pixel) – werden mit einheitlich großen Äpfeln übermalt
+// Kronenstellen der Vordergrund-Bäume (Atlas-Pixel), an denen die sammelbaren Äpfel hängen – die gemalten Äpfel sind aus den Vorlagen entfernt
 const PAINTED={o0:[[123,64],[170,105],[55,126],[109,162],[192,170]],o3:[[58,76],[118,118]],at:[[334,100],[218,146],[382,214],[124,215],[548,262],[76,314],[560,370],[119,393]]};
-function paintApples(n,x,b,g,sk){const P=PAINTED[n];if(!P)return;const [fx,fy]=TFOOT[n],sz=n==='at'?APS.king:APS.deco;
-  P.forEach(([ax,ay],i)=>{const ox=(ax*2-fx)*g,oy=(ay*2-fy)*g;lootSpr('apple',x+ox+sk*oy,b+oy-sz*.12,sz,((i*37)%9-4)*.04)})}
+const crownPt=(n,ax,ay,x,b,g)=>[x+(ax*2-TFOOT[n][0])*g,b+(ay*2-TFOOT[n][1])*g];
 function tTree(n,x,b,g,sk,img){const [fx,fy]=TFOOT[n];cx.save();cx.translate(x,b);cx.transform(1,0,sk,1,0,0);
   if(img)cx.drawImage(img,-fx*g,-fy*g,tW(n)*g,tH(n)*g);else tImg(n,0,0,tW(n),tH(n),-fx*g,-fy*g,tW(n)*g,tH(n)*g);cx.restore()}
 // eingefärbte Kopien (Dunst der Hintergrundebenen), begrenzter Zwischenspeicher
@@ -721,7 +729,7 @@ function branchSil(sc,x,b,h,col){const n=sc>=5?'c_bs':'b_bs',f=TRM[n],c=tinted(T
 function bgTree(n,x,b,hgt,col,mix){const f=BGM[n],sw_=f[2]/f[4],sh=f[3]/f[4],g=hgt/sh,[fx,fy]=BFOOT[n];
   cx.drawImage(tinted(BGT,f,col,mix),x-fx*g,b-fy*g,sw_*g,sh*g)}
 function drawAppleTree(b,t){
-  if(trOK){cx.fillStyle='rgba(0,0,0,.18)';cx.beginPath();cx.ellipse(ATREE.x+10,b+1,72,7,0,0,7);cx.fill();const sk=Math.sin(t*.6)*.008;tTree('at',ATREE.x,b+3,.152,sk);paintApples('at',ATREE.x,b+3,.152,sk);return}
+  if(trOK){cx.fillStyle='rgba(0,0,0,.18)';cx.beginPath();cx.ellipse(ATREE.x+10,b+1,72,7,0,0,7);cx.fill();tTree('at',ATREE.x,b+3,.152,Math.sin(t*.6)*.008);return}
   const x=ATREE.x,sw=Math.sin(t*.7)*2,bark='#5a3c26';
   cx.fillStyle='rgba(0,0,0,.18)';cx.beginPath();cx.ellipse(x+10,b+1,70,7,0,0,7);cx.fill();
   const L=[[-58,-118,28],[56,-114,28],[0,-158,34],[-34,-150,26],[34,-148,26],[-6,-118,26],[-70,-140,20],[70,-136,20]];
@@ -1080,9 +1088,9 @@ const ORCH=(()=>{let sd=31;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,bac
 const FRUIT={apfel:['#c8382c','#e85a44'],birne:['#c9c04a','#e8df7a'],kirsche:['#9a1a2a','#c8384a'],pflaume:['#5a2a6a','#8a4a9a']};
 function fruitTree(x,b,s,k,t,ph,back){
   if(trOK){const sk=Math.sin(t*.8+ph)*.012;
-    if(back){tTree('o4',x,b+1,112*s/499,sk,tinted(TR,TRM.o4,'#b4cc8c',.3));return}
+    if(back){tTree('o4',x,b+1,112*s/499,sk,tinted(TR,TRM.o4,'#b4cc8c',.3));if(k==='apfel'){cx.globalAlpha=.85;for(const [dx,dy] of[[-14,-48],[12,-55],[-3,-66],[18,-41],[-20,-38]])lootSpr('apple',x+dx*s/.6+sk*dy,b+dy*s/.6,6.5*s/.6,dx*.02);cx.globalAlpha=1}return}
     const n=k==='birne'?'o1':k==='pflaume'?'o2':ph>3?'o3':'o0';cx.fillStyle='rgba(0,0,0,.16)';cx.beginPath();cx.ellipse(x+4,b+1,34*s,4.5,0,0,7);cx.fill();
-    tTree(n,x,b+2,118*s/583,sk);paintApples(n,x,b+2,118*s/583,sk);return}
+    tTree(n,x,b+2,118*s/583,sk);return}
   const sw=Math.sin(t*.8+ph)*1.5;cx.save();cx.translate(x,b);cx.scale(s,s);
   const bark=back?'#6a5040':'#5a3c26';
   if(!back){cx.fillStyle='rgba(0,0,0,.16)';cx.beginPath();cx.ellipse(4,1,34,4.5,0,0,7);cx.fill()}
@@ -2203,7 +2211,7 @@ function draw(now){
     if(!a.hang)dropShadow(a.x,a.y+5,6,.22);
     const sw=a.hang?Math.sin(t*1.6+a.ph)*.18:0;cx.save();cx.translate(a.x,a.y-(a.hang?8:0));cx.rotate(sw);
     if(a.hang){cx.strokeStyle='#4a3020';cx.lineWidth=1.2;cx.beginPath();cx.moveTo(0,-4);cx.lineTo(0,4);cx.stroke()}
-    cx.translate(0,a.hang?10:0);if(!lootSpr('apple',0,-1,APS.take)){cx.fillStyle='#c8382c';cx.beginPath();cx.arc(-2.3,0,4.6,0,7);cx.arc(2.3,0,4.6,0,7);cx.fill();
+    cx.translate(0,a.hang?10:0);if(!lootSpr('apple',0,-1,a.sz||APS.take)){cx.fillStyle='#c8382c';cx.beginPath();cx.arc(-2.3,0,4.6,0,7);cx.arc(2.3,0,4.6,0,7);cx.fill();
     cx.fillStyle='#e85a44';circ(-2.5,-1.5,2.6);cx.fillStyle='#fff8';circ(-3,-2.5,1.1);
     cx.fillStyle='#5aa04a';cx.beginPath();cx.ellipse(2.5,-5,3,1.4,-.5,0,7);cx.fill()}cx.restore()}
   // Gegner: kleine Raben auf Futtersuche
