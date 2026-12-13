@@ -288,7 +288,7 @@ function kPose(t){
 function drawCrown(x,y,s){cx.fillStyle='#d9a73a';cx.beginPath();cx.moveTo(x-6*s,y);cx.lineTo(x-6*s,y-7*s);cx.lineTo(x-3*s,y-3*s);cx.lineTo(x,y-10*s);cx.lineTo(x+3*s,y-3*s);cx.lineTo(x+6*s,y-7*s);cx.lineTo(x+6*s,y);cx.closePath();cx.fill();cx.fillStyle='#b8323a';circ(x,y-2.5*s,1.6*s)}
 // Dunkelheit in der Mühle: Licht nur um die Vogelscheuche (wächst mit den Glühwürmchen), um Glühwürmchen und Laternen
 const DKC=document.createElement('canvas');DKC.width=320;DKC.height=180;const dkx=DKC.getContext('2d');
-function millDark(t){roomDark(t,.74*Math.max(0,1-millSailA*2),millLights)}
+function millDark(t){roomDark(t,.5*Math.max(0,1-millSailA*2),millLights)}
 // gleiche Dunkelheit in der Bärenhöhle: Licht vom Ausgang, von Pilzen, Glühwürmchen und um die Vogelscheuche – der Bär liegt im Dunkeln
 // Leuchtpilze in der gemalten Höhlenwand (Positionen im Bild) – sanft pulsierender türkiser Schimmer
 const SHR=[[1059,148,1],[216,160,.9],[555,262,.7],[1029,164,.45]];
@@ -340,7 +340,7 @@ function millBg(t){
 }
 function millFg(t){
   const dx=1*T,dy=(mill.exitRow-1)*T;cx.fillStyle='#0a0705';rr(dx-2,dy-6,2*T+4,2*T+6,26,26,0,0);
-  const og=cx.createLinearGradient(dx,dy,dx,dy+2*T);og.addColorStop(0,'#3a2a2a');og.addColorStop(1,'#5a2a18');cx.fillStyle=og;rr(dx+6,dy+4,2*T-12,2*T-4,20,20,0,0);glow(dx+T,dy+T,60,'#ff6a2a33');
+  const og=cx.createLinearGradient(dx,dy,dx,dy+2*T);og.addColorStop(0,'#16100e');og.addColorStop(1,'#1c1310');cx.fillStyle=og;rr(dx+6,dy+4,2*T-12,2*T-4,20,20,0,0);
   if(K.inv>0&&Math.floor(t*16)%2&&K.st!=='dead'){}else{
     const kc=K.x+K.w/2,kb=K.y+K.h;
     if(K.st==='leap'){const hgt=AF*T-kb;cx.fillStyle=`rgba(0,0,0,${Math.max(0,.35-hgt/500)})`;cx.beginPath();cx.ellipse(kc,AF*T,Math.max(10,40-hgt/8),6,0,0,7);cx.fill()}
@@ -1051,7 +1051,7 @@ function drawMillScene(t){
   const mx=goal.x*T+16,mb=(goal.y+1)*T;
   if(mode==='main'&&mx>cam.x-400&&mx<cam.x+VWz+400){
     cx.save();cx.translate(mx,mb);cx.scale(2,2);cx.translate(-mx,-mb);
-    glow(mx,mb-100,180,'#ff6a2a26');
+    
     const orb=[];for(let i=0;i<7;i++){const ang=t*(.45+i*.04)*(i%2?1:-1)+i*.9,ox_=mx+Math.cos(ang)*(110+i*9),oy_=mb-MXN-30+Math.sin(ang)*(34+i*4)-i*6;orb.push([ox_,oy_,Math.sin(ang),-Math.sin(ang)*(i%2?1:-1),i])}
     for(const [ox_,oy_,z,vd,i] of orb)if(z<0){cx.save();cx.translate(ox_,oy_);cx.scale((vd>0?1:-1)*.45,.45);cx.globalAlpha=.75;ravenBody(t,i*1.7,8,null,0);cx.restore();cx.globalAlpha=1}
     drawMillExt(mx,mb,t);
@@ -1873,7 +1873,7 @@ function drawMillExt(mx,mb,t){
   if(!muOK)return;const f=MUM.ext,w=f[2]*MXS,h=f[3]*MXS;
   for(let i=0;i<6;i++){const k=(t*.12+i/6)%1;cx.fillStyle=`rgba(40,34,32,${.3*(1-k)})`;circ(mx+10+k*40+Math.sin(t+i)*6,mb-MXN-40-k*120,8+k*22)}
   cx.drawImage(MU,f[0],f[1],f[2],f[3],mx-176*MXS,mb-1088*MXS,w,h);
-  const fl=.5+.3*Math.sin(t*3)+.15*Math.sin(t*7.3);glow(mx,mb-14,26,`rgba(255,120,50,${.12+.1*fl})`);
+  
 }
 function millExtSails(mx,mb,t){if(muOK)muSail(mx,mb-MXH,98,t*.22+.4)}
 // Innen: gemalte Schachtwand, Bodenlinie der Vorlage (Bild-y 2120) auf dem Mühlenboden
@@ -1911,7 +1911,7 @@ function millPlats(t){if(!muOK)return;const y0=cam.y-40,y1=cam.y+VH+40,Wd=W*T,vi
   for(const [M,L] of[[MPL,1],[MPR,0]])for(const r in M){const y=r*T;if(!vis(y-40,y+60))continue;const k=M[r],f=MUM[k],w=7*T+14,s=w/f[2],h=f[3]*s;
     muD(k,L?-6:Wd-w+6,y-MTOP[k]*s+2,w,h,false)}
   // Glut, die nach oben treibt
-  for(let i=0;i<16;i++){const k=(t*.05+i*.0625)%1,x=(i*131)%Wd,y=y1-k*(y1-y0);cx.globalAlpha=Math.sin(k*Math.PI)*.6;cx.fillStyle='#ff9a4a';cx.fillRect(x+Math.sin(t+i)*8,y,2,2)}cx.globalAlpha=1;
+  for(let i=0;i<16;i++){const k=(t*.05+i*.0625)%1,x=(i*131)%Wd,y=y1-k*(y1-y0);cx.globalAlpha=Math.sin(k*Math.PI)*.45;cx.fillStyle='#6a6460';cx.fillRect(x+Math.sin(t+i)*8,y,2,2)}cx.globalAlpha=1;
 }
 function millTop(t){
   const Wd=W*T,x0=cam.x-40,x1=cam.x+VW+40,y0=cam.y-40,dk=AF*T;
@@ -1926,7 +1926,7 @@ function millTop(t){
   cx.save();cx.globalCompositeOperation='lighter';const mx=Wd*.648,my=ART+102*ARS*1.5;glow(mx,my,70,'rgba(170,200,255,.12)');
   const fl=.6+.4*Math.sin(t*2.3);glow(Wd*.5,dk-40,120,`rgba(255,190,80,${.07*fl})`);
   for(let i=0;i<5;i++){const a=(t*.6+i*1.3)%6.28,k=(Math.sin(a*3+i)*.5+.5);glow(Wd*(.42+i*.04),dk-44-Math.sin(i*2.1)*12,6+4*k,`rgba(255,225,140,${.35*k})`)}cx.restore();
-  for(let i=0;i<14;i++){const k=(t*.07+i*.071)%1,x=cam.x+(i*113)%VW,y=dk-k*260;cx.globalAlpha=Math.sin(k*Math.PI)*.6;cx.fillStyle='#ff9a4a';cx.fillRect(x,y,2,2)}cx.globalAlpha=1;
+  for(let i=0;i<14;i++){const k=(t*.07+i*.071)%1,x=cam.x+(i*113)%VW,y=dk-k*260;cx.globalAlpha=Math.sin(k*Math.PI)*.45;cx.fillStyle='#7a7470';cx.fillRect(x,y,2,2)}cx.globalAlpha=1;
 }
 function millInterior(t){
   const dy=AF*T+12;
@@ -2059,8 +2059,8 @@ function draw(now){
       const Cq=C,r=13;for(const sd of[-1,1]){if(tile(x+sd,y)!=='#'||solid(x+sd,y-1)&&tile(x+sd,y-1)!=='#')continue;const ex=sd<0?px:px+T,cy=py+T-r;
         cx.fillStyle=grOK?(mode==='cave'?SOILP[6]:soilStyle(Cq.s)[0]):Cq.g1;cx.beginPath();cx.moveTo(ex,py+T+1);cx.lineTo(ex,cy);cx.arc(ex-sd*r,cy,r,sd<0?Math.PI:0,Math.PI/2,sd<0);cx.closePath();cx.fill();
         cx.strokeStyle=Cq.top;cx.lineWidth=5;cx.lineCap='round';cx.beginPath();cx.arc(ex-sd*r,cy,r-2,sd<0?Math.PI*.98:Math.PI*.02,Math.PI/2,sd<0);cx.stroke()}}
-    if(c==='#'&&mode==='mill'&&grOK){const wall=x===0||x===W-1,up=solid(x,y-1);soilRR([7],px-.4,py-.4,T+.8,T+.8,0,0,0,0);cx.fillStyle=wall?'rgba(12,8,6,.55)':'rgba(20,12,8,.3)';cx.fillRect(px-.4,py-.4,T+.8,T+.8);if(!up&&!wall&&(x*7+y)%5===0)ember(px+10,py+8,t,x)}
-    else if(c==='#'&&mode==='mill'){const wall=x===0||x===W-1,up=solid(x,y-1);charWood(px,py,T+.6,T+.6,wall?'#21160f':'#2e2016',x*13+y*7,wall);cx.fillStyle='rgba(0,0,0,.45)';if(wall)cx.fillRect(px+(x===0?T-3:0),py,3,T+.6);else cx.fillRect(px,py+15,T+.6,2);if(!up&&!wall){cx.fillStyle='#4a3424';cx.fillRect(px,py,T+.6,2.5);if((x*7+y)%5===0)ember(px+10,py+6,t,x)}}
+    if(c==='#'&&mode==='mill'&&grOK){const wall=x===0||x===W-1,up=solid(x,y-1);soilRR([7],px-.4,py-.4,T+.8,T+.8,0,0,0,0);cx.fillStyle=wall?'rgba(12,8,6,.55)':'rgba(20,12,8,.3)';cx.fillRect(px-.4,py-.4,T+.8,T+.8);}
+    else if(c==='#'&&mode==='mill'){const wall=x===0||x===W-1,up=solid(x,y-1);charWood(px,py,T+.6,T+.6,wall?'#21160f':'#2e2016',x*13+y*7,wall);cx.fillStyle='rgba(0,0,0,.45)';if(wall)cx.fillRect(px+(x===0?T-3:0),py,3,T+.6);else cx.fillRect(px,py+15,T+.6,2);if(!up&&!wall){cx.fillStyle='#4a3424';cx.fillRect(px,py,T+.6,2.5);}}
     else if(c==='#'){
       const up=solid(x,y-1)&&!(mode==='main'&&(tile(x,y-1)==='W'&&x>=ROCKZ[0]&&x<=ROCKZ[1]||tile(x,y-1)==='B')),dn=y+1>=H||solid(x,y+1),lf=solid(x-1,y),rt=solid(x+1,y),R=16;
       const tl=!up&&!lf?R:0,tr=!up&&!rt?R:0,br=!dn&&!rt?R:0,bl=!dn&&!lf?R:0;
@@ -2109,7 +2109,7 @@ function draw(now){
           cx.fillStyle='rgba(60,40,10,.22)';cx.fillRect(bx,by+bh-4,bw,4);cx.restore();
           cx.strokeStyle='rgba(95,70,35,.6)';cx.lineWidth=1.1;cx.beginPath();for(const f of pair?[.24,.76]:[.5]){cx.moveTo(bx+bw*f,by+.5);cx.lineTo(bx+bw*f+.6,by+bh-.5)}cx.stroke();
           if(!up){cx.strokeStyle='rgba(225,195,110,.8)';cx.lineWidth=.8;cx.beginPath();for(let n=0;n<5;n++){const hx=bx+3+rn()*(bw-6);cx.moveTo(hx,by+1);cx.lineTo(hx+(rn()-.5)*5,by-2-rn()*3)}cx.stroke()}}}}
-      else if(mode==='mill'){charWood(px+1,py+(up?1:0),T-2,T-(up?1:0),'#3a281b',x*31+y,true);cx.strokeStyle='#1a120c';cx.lineWidth=2.5;cx.strokeRect(px+2.5,py+(up?2.5:1),T-5,T-(up?4:2));cx.beginPath();cx.moveTo(px+4,py+(up?4:2));cx.lineTo(px+T-4,py+T-3);cx.stroke();ember(px+7,py+T-7,t,x+y)}
+      else if(mode==='mill'){charWood(px+1,py+(up?1:0),T-2,T-(up?1:0),'#3a281b',x*31+y,true);cx.strokeStyle='#1a120c';cx.lineWidth=2.5;cx.strokeRect(px+2.5,py+(up?2.5:1),T-5,T-(up?4:2));cx.beginPath();cx.moveTo(px+4,py+(up?4:2));cx.lineTo(px+T-4,py+T-3);cx.stroke();}
       else{ // Stein: zusammenhängender Fels mit Schichten, Rissen und Moos
         const r2=R+4,TL=!up&&!lf?r2:0,TR=!up&&!rt?r2:0,BR=!dn&&!rt?r2*.7:0,BL=!dn&&!lf?r2*.7:0;
         if(grOK){const sh=[px-(lf?.8:0),py-(up?.8:0),T+(lf?.8:0)+(rt?.8:0),T+(up?.8:0)+(dn?.8:0),TL,TR,BR,BL];soilRR([6],...sh);
