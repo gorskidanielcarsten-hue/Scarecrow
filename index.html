@@ -129,6 +129,8 @@ function pal(s){
 }
 const sAt=wx=>{let s=0;for(let k=1;k<SC.length;k++){const u=(wx-(SC[k].x-6)*T)/(12*T);s+=u<=0?0:u>=1?1:u*u*(3-2*u)}return s};
 const colP=[...Array(W)].map((_,x)=>pal(sAt(x*T+16)));
+// Gewicht des Kürbisfelds (Spalte, weich ein- und ausgeblendet)
+function kfW(c){const sm=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};return sm((c-166)/6)*sm((214-c)/6)}
 {const mix=(a,b,k)=>{const A=a.match(/\d+/g).map(Number),B=hex(b);return`rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*k)).join(',')})`},sm=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};
   for(let x=164;x<216;x++){const k=sm((x-166)/6)*sm((214-x)/6);if(k<=0)continue;const o=colP[x]={...colP[x]};o.top=mix(o.top,'#86983a',k);o.topL=mix(o.topL,'#d2c25e',k)}}
 
@@ -586,10 +588,10 @@ const sW=n=>STM[n][2]/STM[n][4],sH=n=>STM[n][3]/STM[n][4];
 function sDraw(n,x,y,w,h){const f=STM[n];cx.drawImage(ST,f[0],f[1],f[2],f[3],x,y,w,h)}
 function sFoot(n,fx,fy,x,b,g){sDraw(n,x-fx*g,b-fy*g,sW(n)*g,sH(n)*g)}
 // ---------- Boden: kachelbare Erde (Muster) und Oberflächen-Streifen mit Endstücken ----------
-const GR=new Image(),SO=new Image(),GRM={"bench":[0,0,170,126],"wieseL":[174,0,111,121],"wieseM":[289,0,573,121],"wieseR":[866,0,114,121],"stubL":[0,130,109,114],"stubM":[113,130,572,114],"stubR":[689,130,109,114],"surf5L":[802,130,99,114],"surf5M":[0,248,616,114],"surf5R":[620,248,99,114],"waldL":[723,248,112,112],"waldM":[0,366,572,112],"waldR":[576,366,112,112],"surf4L":[692,366,106,112],"surf4M":[0,482,591,112],"surf4R":[595,482,108,112],"grassL":[707,482,106,111],"grassM":[0,598,564,111],"grassR":[568,598,106,111],"pathL":[678,598,109,100],"pathM":[0,713,572,100],"pathR":[576,713,110,100],"rockL":[690,713,77,90],"rockM":[0,817,387,90],"rockR":[391,817,84,90],"millM":[0,911,571,73]},GRP={"grass":{"wl":55,"bot":211,"Le":93,"Re":171,"Mw":558},"stub":{"wl":61,"bot":208,"Le":96,"Re":170,"Mw":566},"path":{"wl":45,"bot":203,"Le":96,"Re":177,"Mw":566},"wiese":{"wl":84,"bot":236,"Le":101,"Re":172,"Mw":567},"wald":{"wl":68,"bot":212,"Le":110,"Re":168,"Mw":566},"surf4":{"wl":65,"bot":207,"Le":116,"Re":152,"Mw":585},"surf5":{"wl":59,"bot":205,"Le":129,"Re":139,"Mw":610},"rock":{"wl":35,"bot":148,"Le":108,"Re":100,"Mw":381},"mill":{"wl":14,"bot":146,"Mw":565}};let grN=0,grOK=false;const SOILP=[];
+const GR=new Image(),SO=new Image(),GRM={"bench":[0,0,170,126],"wieseL":[174,0,111,121],"wieseM":[289,0,573,121],"wieseR":[866,0,114,121],"stubL":[0,130,109,114],"stubM":[113,130,572,114],"stubR":[689,130,109,114],"surf5L":[802,130,99,114],"surf5M":[0,248,616,114],"surf5R":[620,248,99,114],"waldL":[723,248,112,112],"waldM":[0,366,572,112],"waldR":[576,366,112,112],"surf4L":[692,366,106,112],"surf4M":[0,482,591,112],"surf4R":[595,482,108,112],"grassL":[707,482,106,111],"grassM":[0,598,564,111],"grassR":[568,598,106,111],"pathL":[678,598,109,100],"pathM":[0,713,572,100],"pathR":[576,713,110,100],"rockL":[690,713,77,90],"rockM":[0,817,387,90],"rockR":[391,817,84,90],"millM":[0,911,571,73],"kfeldL":[575,911,103,70],"kfeldM":[0,988,578,70],"kfeldR":[582,988,89,70]},GRP={"grass":{"wl":55,"bot":211,"Le":93,"Re":171,"Mw":558},"stub":{"wl":61,"bot":208,"Le":96,"Re":170,"Mw":566},"path":{"wl":45,"bot":203,"Le":96,"Re":177,"Mw":566},"wiese":{"wl":84,"bot":236,"Le":101,"Re":172,"Mw":567},"wald":{"wl":68,"bot":212,"Le":110,"Re":168,"Mw":566},"surf4":{"wl":65,"bot":207,"Le":116,"Re":152,"Mw":585},"surf5":{"wl":59,"bot":205,"Le":129,"Re":139,"Mw":610},"rock":{"wl":35,"bot":148,"Le":108,"Re":100,"Mw":381},"mill":{"wl":14,"bot":146,"Mw":565},"kfeld":{"wl":45,"bot":168,"Le":37,"Re":185,"Mw":572}};let grN=0,grOK=false;const SOILP=[];
 const grL=()=>{if(++grN<2)return;try{for(let i=0;i<8;i++){const c=document.createElement('canvas');c.width=c.height=320;c.getContext('2d').drawImage(SO,(i%4)*320,(i>>2)*320,320,320,0,0,320,320);const p=cx.createPattern(c,'repeat');if(p.setTransform)p.setTransform(new DOMMatrix([.5,0,0,.5,0,0]));SOILP.push(p)}grOK=true}catch(e){}};
 GR.onload=grL;SO.onload=grL;GR.src='sprites/ground.webp';SO.src='sprites/soil.webp';
-const SURF=['grass','stub','wiese','wald','surf4','surf5'],CAPIN={grass:7,stub:7,path:7,wiese:7,wald:7,surf4:7,surf5:7,rock:4,mill:0};
+const SURF=['grass','stub','wiese','wald','surf4','surf5'],CAPIN={grass:7,stub:7,path:7,wiese:7,wald:7,surf4:7,surf5:7,kfeld:7,rock:4,mill:0};
 // Muster der Erde je Zone (fließender Übergang zwischen zwei Zonen)
 function soilStyle(s){const i=Math.min(5,Math.floor(s)),f=s-i;return [SOILP[i],f>.02&&i<5?SOILP[i+1]:null,f]}
 function soilRR(s,x,y,w,h,a,b,c,d){const [A,B,f]=typeof s==='number'?soilStyle(s):[SOILP[s[0]],null,0];cx.fillStyle=A;rr(x,y,w,h,a,b,c,d);if(B){cx.globalAlpha=f;cx.fillStyle=B;rr(x,y,w,h,a,b,c,d);cx.globalAlpha=1}}
@@ -614,7 +616,7 @@ function surfPass(x0,x1,y0,y1,t){
     for(let x=Math.max(0,x0-1);x<=Math.min(W-1,x1+1);x++){if(!isTop(x,y))continue;const px=x*T,l=!solid(x-1,y),r=!solid(x+1,y);if(!l&&!r)continue;
       for(const [k,a] of mixAt(x)){if(l)gCap(k,'L',px,py,a);if(r)gCap(k,'R',px+T,py,a)}}}
 }
-function surfMix(x){const s=colP[x].s,i=Math.min(5,Math.floor(s)),f=s-i,o=[[SURF[i],1]];if(f>.02&&i<5)o.push([SURF[i+1],f]);
+function surfMix(x){const kw=kfW(x+.5);if(kw>.995)return [['kfeld',1]];const s=colP[x].s,i=Math.min(5,Math.floor(s)),f=s-i,o=[[SURF[i],1]];if(f>.02&&i<5)o.push([SURF[i+1],f]);if(kw>.01)o.push(['kfeld',kw]);
   const wx=x*T+16,w=wx<PATHX[0]||wx>PATHX[3]?0:wx<PATHX[1]?(wx-PATHX[0])/(PATHX[1]-PATHX[0]):wx>PATHX[2]?(PATHX[3]-wx)/(PATHX[3]-PATHX[2]):1;if(w>0)o.push(['path',w]);return o}
 // ---------- Hof: Hofplatz, gemalte Hügel, gepflügtes Feld, Pferde ----------
 const HF=new Image(),HFM={"mid":[0,0,1718,184],"far":[0,188,1718,117],"hb0":[1722,188,126,116],"hb3":[1852,188,142,116],"hw0":[0,309,153,116],"hw6":[157,309,128,116],"hw1":[289,309,150,112],"hw2":[443,309,147,107],"hw5":[594,309,148,107],"hw4":[746,309,147,105],"hw3":[897,309,149,104],"hw7":[1050,309,138,97],"plow":[0,429,1080,92],"hb1":[1084,429,128,91],"hw8":[1216,429,135,87],"hb2":[1355,429,122,83],"yardM":[1481,429,451,72],"yardL":[1936,429,76,72],"yardR":[0,525,74,72]},HFI={"yard":{"top":39,"bot":197,"h":240,"K":0.3,"Mw":447},"far":{"Mw":1714,"h":117},"mid":{"Mw":1714,"h":184},"hb0":{"ax":49.9},"hb1":{"ax":50.1},"hb2":{"ax":63.0},"hb3":{"ax":68.9},"hw0":{"ax":78.7},"hw1":{"ax":79.2},"hw2":{"ax":78.5},"hw3":{"ax":78.9},"hw4":{"ax":77.6},"hw5":{"ax":78.2},"hw6":{"ax":53.4},"hw7":{"ax":55.6},"hw8":{"ax":71.9}};let hfOK=false;HF.onload=()=>{hfOK=true};HF.src='sprites/hof.webp';
@@ -634,6 +636,8 @@ function skPrep(){const n=Object.keys(SKSIG).find(k=>!SKB[k]);if(!n)return;const
 const Z2=new Image(),Z3=new Image(),CL=new Image(),Z2M={"dmid":[0,0,1718,544],"wmid":[0,548,1718,421],"dfar":[0,973,1718,270],"wfar":[0,1247,1718,214]},Z3M={"bmid":[0,0,1718,558],"bfar":[0,562,1718,450],"afar":[0,1016,1718,274],"nfar":[0,1294,1718,225],"k3":[0,1523,152,80],"k0":[156,1523,237,52],"k2":[397,1523,103,48],"k1":[504,1523,118,44],"k4":[626,1523,55,36],"k5":[685,1523,67,26]},CLM={"k20":[0,0,346,178],"k11":[350,0,370,169],"k01":[724,0,336,164],"k10":[1064,0,358,158],"k21":[0,182,365,158],"k00":[369,182,348,152],"k22":[721,182,291,109],"k12":[1016,182,298,106],"k13":[0,344,301,106],"k02":[305,344,256,98],"k03":[565,344,268,94],"k23":[837,344,341,92],"k14":[1182,344,251,42],"k24":[0,454,314,41],"k04":[318,454,172,40],"k15":[494,454,281,40],"k25":[779,454,266,32],"k05":[1049,454,171,29]},ZI={"wfar":{"Mw":1714,"h":214,"bot":[86,95,52]},"wmid":{"Mw":1714,"h":421,"bot":[94,93,29]},"dfar":{"Mw":1714,"h":270,"bot":[49,42,57]},"dmid":{"Mw":1714,"h":544,"bot":[78,44,37]},"bfar":{"Mw":1714,"h":450,"bot":[26,25,37]},"bmid":{"Mw":1714,"h":558,"bot":[57,25,18]},"afar":{"Mw":1714,"h":274,"bot":[28,31,41]},"nfar":{"Mw":1714,"h":225,"bot":[14,32,64]},"k0":{"h":26},"k1":{"h":22},"k2":{"h":24},"k3":{"h":40},"k4":{"h":18},"k5":{"h":13}};let z2OK=false,z3OK=false,clOK=false;Z2.onload=()=>{z2OK=true};Z3.onload=()=>{z3OK=true};CL.onload=()=>{clOK=true};Z2.src='sprites/zone2.webp';Z3.src='sprites/zone3.webp';CL.src='sprites/clouds.webp';
 // Kürbisfeld: Hintergrund-Streifen, Riesenkürbisse (p: Körper links/rechts/oben/unten) und Deko (d: Unterkante)
 const KU=new Image(),KUM={"kmid": [0, 0, 1718, 381], "kfar": [0, 383, 1718, 233], "p0": [0, 620, 240, 158, 5, 235, 40, 153], "p1": [242, 620, 197, 218, 4, 192, 58, 213], "p2": [441, 620, 216, 201, 16, 211, 50, 196], "p3": [659, 620, 206, 232, 11, 196, 46, 227], "p4": [867, 620, 203, 187, 4, 198, 44, 182], "d0": [1072, 620, 109, 81, 78], "d1": [1183, 620, 45, 46, 44], "d2": [1230, 620, 49, 52, 49], "d3": [1281, 620, 100, 143, 141], "d4": [1383, 620, 155, 109, 107], "d5": [1540, 620, 244, 60, 57], "d6": [1786, 620, 97, 53, 51], "d7": [1885, 620, 142, 79, 76]},KUI={kmid:{Mw:1717.5,h:381,bot:[140,98,20]},kfar:{Mw:1717.5,h:233,bot:[147,102,48]}};let kuOK=false;KU.onload=()=>kuOK=true;KU.src='sprites/kuerbis.webp';
+const KFX=new Image(),KFXM={"sky":[0,0,1024,576],"f0":[0,580,146,181],"f1":[150,580,126,137],"f2":[280,580,193,113],"f3":[477,580,143,183],"f4":[624,580,178,106],"f5":[806,580,141,98]},KFH=[118,92,74,124,58,66];let kfxOK=false,kfSky=null;
+KFX.onload=()=>{kfxOK=true;setTimeout(()=>{const f=KFXM.sky,c=document.createElement('canvas');c.width=f[2];c.height=f[3];c.getContext('2d').drawImage(KFX,0,0,f[2],f[3],0,0,f[2],f[3]);kfSky=gaussBlur(c,0,2.6)},400)};KFX.src='sprites/kfx.webp';
 function kuSpr(n,x,y,w,h,fl){const f=KUM[n];cx.save();cx.translate(x,y);if(fl)cx.scale(-1,1);cx.drawImage(KU,f[0],f[1],f[2],f[3],fl?-w:0,0,w,h);cx.restore()}
 // Riesenkürbis auf einem Block aus 'U'-Kacheln: Körperhöhe = Blockhöhe, mittig, Unterkante auf dem Boden
 function drawPumpkins(){if(!kuOK)return;for(const q of PUMPK){const X0=q.x*T,X1=(q.x+q.w)*T;if(X1<cam.x-60||X0>cam.x+VWz+60)continue;
@@ -1091,7 +1095,7 @@ function drawFarm(b,t){
 const CLOUDS=(()=>{let sd=77;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,a=[];for(let i=0;i<10;i++)a.push({lx:i*210+r()*120,y:26+r()*120,s:.55+r()*.8,v:3+r()*5,n:3+Math.floor(r()*3)});return a})();
 const CLA=[[0,0],[1,2],[2,3.6]];
 function drawClouds(P,t){
-  if(clOK){let i=0;while(i<CLA.length-2&&P.s>CLA[i+1][1])i++;const u=Math.max(0,Math.min(1,(P.s-CLA[i][1])/(CLA[i+1][1]-CLA[i][1]))),al=.95-.15*Math.min(1,P.s/4);
+  if(clOK){let i=0;while(i<CLA.length-2&&P.s>CLA[i+1][1])i++;const u=Math.max(0,Math.min(1,(P.s-CLA[i][1])/(CLA[i+1][1]-CLA[i][1]))),al=(.95-.15*Math.min(1,P.s/4))*(1-.85*kfW((cam.x+VW/2)/T));
     CLOUDS.forEach((q,ci)=>{const x=((q.lx-cam.x*.06-t*q.v)%2100+2100)%2100-300,y=q.y+(88-cam.y)*.05;if(x<-220||x>VW+220)return;const j=ci%6,k=.5*(.55+q.s*.45);
       for(const [set,a] of [[CLA[i][0],u<.99?1:0],[CLA[i+1][0],u]]){if(a<=.01)continue;const f=CLM['k'+set+j];cx.globalAlpha=al*a;cx.drawImage(CL,f[0],f[1],f[2],f[3],x-f[2]*k*.3,y-f[3]*k*.6,f[2]*k,f[3]*k)}});
     cx.globalAlpha=1;return}
@@ -1658,6 +1662,7 @@ function genLayer(f,key,si,mul,seed){
 }
 const LAY=[{f:.4,key:'mid',z:.75,base:262,els:genLayer(.4,'mid',0,1,7)},{f:.65,key:'near',z:1,base:272,els:genLayer(.65,'near',1,1,11)}];
 const FG={f:1.35,els:genLayer(1.35,'fg',1,2.6,23)};
+for(const e of FG.els){const wx=(e.lx-VW/2)/FG.f+VW/2;if(kfW(wx/T)>.5)e.k='kfg'}
 
 // ===== Bäume: Äste mit Blattbüscheln =====
 const CLUMPS=new Map();
@@ -1788,6 +1793,8 @@ function vgD(n,x,b,H,col,mix,flip,bl){const f=VGM[n];if(!f)return;const k=H/f[3]
   const c=tinted(VG,f,col,mix);if(bl){const o=blurred(c,n+'|'+col+'|'+mix),P=o.P*k;cx.drawImage(o,-w/2-P,-H-P,w+2*P,H+2*P)}else cx.drawImage(c,-w/2,-H,w,H);cx.restore()}
 const FGV={tuft:['g1',70],flower:['g2',64],stalk:['g3',104],fern:['g4',76],branch:['g5',80],stump:['g6',84]};
 function el(e,x,b,z,t){
+  if(e.k==='kfg'){if(kfxOK){const v=Math.floor(e.r*6),n='f'+v,f=KFXM[n],H=KFH[v]*e.h*z,w=f[2]*H/f[3],sw=Math.sin(t*1.2+e.lx*.02)*.03,col=pal(e.sc).fg,c=tinted(KFX,f,col,.38),o=blurred(c,'kf'+n+'|'+col),P=o.P*H/f[3];
+    cx.save();cx.translate(x,b+12);cx.transform(1,0,sw,1,0,0);if(e.r*97%1<.5)cx.scale(-1,1);cx.drawImage(o,-w/2-P,-H-P,w+2*P,H+2*P);cx.restore()}return}
   if(vgOK){const v=Math.floor(e.r*6),fl=e.r*97%1<.5;
     if(z>1&&FGV[e.k]){const [g,H]=FGV[e.k],sw=Math.sin(t*1.2+e.lx*.02)*.025;cx.save();cx.translate(x,b+14);cx.transform(1,0,sw,1,0,0);vgD(g+v,0,0,H*e.h*z,pal(e.sc).fg,.5,fl,1);cx.restore();
       if(e.k==='branch'){cx.fillStyle='#ff7a2a';cx.globalAlpha=.4+.4*Math.sin(t*6+e.lx);circ(x+8*e.h,b-30*e.h,2*e.h);cx.globalAlpha=1}return}
@@ -2296,7 +2303,7 @@ function draw(now){
   cx.setTransform(scale,0,0,scale,ox,oy);cx.save();cx.beginPath();cx.rect(0,0,VW,VH);cx.clip();
   if(mode==='cave')roomBg(t);else if(mode==='mill')millBg(t);else{
   // ===== Ebene 1: Himmel (Verlauf, Sonne, Wolken) =====
-  if(skOK){skyPaint(P.s);if(P.sun>0)skyBody('sun',VW*.75,60+(1-P.sun)*190,20,Math.min(1,P.sun*1.4),'#fff2c055');
+  if(skOK){skyPaint(P.s);{const kw=kfW((cam.x+VW/2)/T);if(kw>.01&&kfxOK){const f=KFXM.sky,k=Math.max(VW/f[2],VH/f[3]),w=f[2]*k,h=f[3]*k;cx.globalAlpha=kw;if(kfSky)cx.drawImage(kfSky,(VW-w)/2,VH-h,w,h);else cx.drawImage(KFX,f[0],f[1],f[2],f[3],(VW-w)/2,VH-h,w,h);cx.globalAlpha=1}}if(P.sun>0)skyBody('sun',VW*.75,60+(1-P.sun)*190,20,Math.min(1,P.sun*1.4),'#fff2c055');
     skyBody('moon',VW*.22,72+(88-cam.y)*.02,17,Math.max(0,Math.min(1,(P.s-4.1)/.5)),'#c8dcff40')}
   else{const gr=cx.createLinearGradient(0,0,0,VH);gr.addColorStop(0,P.skyT);gr.addColorStop(.75,P.skyB);cx.fillStyle=gr;cx.fillRect(0,0,VW,VH);
   if(P.sun>0){const sy=60+(1-P.sun)*190;cx.globalAlpha=P.sun;glow(480,sy,150,'#fff2c066');cx.fillStyle='#fff6d8';circ(480,sy,18);cx.globalAlpha=1}}
@@ -2556,7 +2563,7 @@ function draw(now){
   if(mode==='main'){
   const camDx=cam.x-lastCam,camDy=cam.y-lastCamY;lastCam=cam.x;lastCamY=cam.y;const live=st==='play';
   const fgY=VH+6+Math.max(0,88-cam.y)*FG.f;for(const e of FG.els){const x=e.lx-cam.x*FG.f;if(x>-90&&x<VW+60&&fgY<VH+200)el(e,x,fgY,1.15,t)}
-  const fsc=Math.round(P.s);
+  const fsc=kfW((cam.x+VW/2)/T)>.5?3:Math.round(P.s);
   for(const q of fx){
     if(live){q.x+=q.vx*fdt-camDx*1.3;q.y+=(q.vy+(q.sc===3?Math.sin(t*2+q.ph)*20:0))*fdt-(Math.abs(camDy)<60?camDy*1.3:0);q.r+=q.vr*fdt}
     if(q.x<-20||q.x>VW+20||q.y<-20||q.y>VH+20)Object.assign(q,newFx(fsc,false),q.x<-20?{x:VW+15}:q.x>VW+20?{x:-15}:{});
