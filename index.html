@@ -1891,6 +1891,7 @@ function huShadow(x,b,w){cx.fillStyle='rgba(30,20,10,.22)';cx.beginPath();cx.ell
 const CSOL=k=>k==='#'||k==='W'||k==='X';   // Heuballen zählen nicht: das Küken läuft davor vorbei
 const chkSolid=(x,y)=>CSOL(tile(Math.floor(x/T),Math.floor(y/T)));
 // Küken als kleiner Körper: läuft zum Ziel, hüpft über Stufen und Lücken
+function chickHop(c,x1,y1){const h=Math.max(0,c.y-y1),w=Math.abs(x1-c.x);c.hop={x0:c.x,y0:c.y,x1,y1,u:0,d:.3+.05*w/T+.04*h/T,a:16+h*.6+w*.1};c.face=Math.sign(x1-c.x)||c.face;sfx(1700,.06,'sine',2300,.02)}
 function chickPhys(c,tx,dt,mxs,fl,pv=0){
   if(c.hop){const h=c.hop;h.u=Math.min(1,h.u+dt/h.d);const u=h.u;c.x=h.x0+(h.x1-h.x0)*u;c.y=h.y0+(h.y1-h.y0)*u-h.a*4*u*(1-u);c.v=150;c.gr=false;
     if(u>=1){c.hop=null;c.gr=true;c.vy=0;c.vx=Math.sign(h.x1-h.x0)*60}return}
@@ -1905,7 +1906,11 @@ function chickPhys(c,tx,dt,mxs,fl,pv=0){
       want=0;c.vx=0}}
   c.vx+=(want-c.vx)*Math.min(1,dt*(c.gr?14:2.5));if(Math.abs(c.vx)>10)c.face=Math.sign(c.vx);
   const nx=c.x+c.vx*dt,fx=nx+Math.sign(c.vx)*5;
-  if(c.vx&&(chkSolid(fx,c.y-3)||chkSolid(fx,c.y-12))){if(c.gr&&Math.abs(dx)>12){c.vy=-360;c.gr=false}else if(c.gr)c.vx=0}else c.x=nx;
+  if(c.vx&&(chkSolid(fx,c.y-3)||chkSolid(fx,c.y-12))){
+    if(c.gr&&Math.abs(dx)>12){const cc=Math.floor(fx/T),dr=Math.sign(c.vx);let r=Math.floor((c.y-1)/T),top=null;
+      for(let k=0;k<7;k++,r--)if(!CSOL(tile(cc,r))&&!CSOL(tile(cc,r-1))){top=r+1;break}
+      if(top!==null&&top*T<c.y){const x1=dr>0?cc*T+12:(cc+1)*T-12,y1=top*T,h=c.y-y1;chickHop(c,x1,y1);return}
+      c.vy=-360;c.gr=false}else if(c.gr)c.vx=0}else c.x=nx;
   c.vy=Math.min(c.vy+1000*dt,700);const py=c.y,ny=c.y+c.vy*dt;c.gr=false;
   const top=(x,y)=>{const k=tile(Math.floor(x/T),Math.floor(y/T));return CSOL(k)||(k==='-'||k==='B')&&py<=Math.floor(y/T)*T+1};   // Stege und Ballen: nur von oben
   if(fl!==undefined&&ny>=fl){c.y=fl;c.vy=0;c.gr=true}
@@ -1942,7 +1947,9 @@ function updChick(dt){if(!CH)return;const c=CH.c;c.t+=dt;
     if(mode!=='main'){c.st='ride'}
     else if(c.st==='follow'){
       if(Math.abs(c.x-CH.mx)<6*T&&Math.abs(pcx-CH.mx)<10*T){c.st='home';c.t=0}   // am Hof: allein zur Mama
-      else{chickPhys(c,pcx-p.face*16,dt,290,undefined,p.ground?p.vx:p.vx*.8);
+      else{const pf=p.y+p.h;c.up=(p.ground&&c.gr&&!c.hop&&pf<c.y-14&&c.y-pf<6.5*T&&Math.abs(pcx-c.x)<5*T)?(c.up||0)+dt:0;
+        if(c.up>.25){const ok=x=>{const k=tile(Math.floor(x/T),Math.floor((pf+2)/T));return CSOL(k)||k==='-'||k==='B'};let lx=pcx-p.face*16;if(!ok(lx))lx=pcx;if(ok(lx))chickHop(c,lx,pf);c.up=0}
+        chickPhys(c,pcx-p.face*16,dt,290,undefined,p.ground?p.vx:p.vx*.8);
         const dx=Math.abs(pcx-c.x);c.stk=(dx>3*T&&c.v<12)?(c.stk||0)+dt:0;
         if(!c.hop&&(c.y>H*T+20||dx>VWz*.75||c.stk>1.4)&&p.ground&&!p.dead&&fade<=0){c.x=pcx-p.face*14;c.y=p.y+p.h;c.vx=c.vy=0;c.stk=0;c.hop=null;burst(c.x,c.y-6,10,'#ffe7a8',80,.4);sfx(1500,.08,'sine',1900,.03)}}}
     if(c.st==='home'){chickPhys(c,CH.mx,dt,70);
@@ -2130,7 +2137,7 @@ function millLights(hole){for(const d of MDROP)if(d.k==='coin'&&!d.rest)hole(d.x
 let MDROP=[],mdT=1;
 function updMillDrops(dt){if(mode!=='mill'){if(MDROP.length)MDROP=[];return}
   mdT-=dt;if(mdT<=0&&MDROP.length<26){mdT=.7+Math.random()*1.4;const k=Math.random()<.55?'coin':'corn';
-    MDROP.push({k,x:(1.8+Math.random()*14.4)*T,y:AF*T+10,vx:(Math.random()-.5)*20,vy:20,r:Math.random()*6,vr:(Math.random()-.5)*(k==='coin'?14:8),rest:false,t:0,a:1,bn:0})}
+    MDROP.push({k,x:(9.3+(Math.random()+Math.random()-1)*3.2)*T,y:AF*T+10,vx:(Math.random()-.5)*20,vy:20,r:Math.random()*6,vr:(Math.random()-.5)*(k==='coin'?14:8),rest:false,t:0,a:1,bn:0})}
   for(const d of MDROP){d.t+=dt;if(d.gone){d.a-=dt*4;continue}
     if(d.rest){if(d.t>14)d.a-=dt*.8;continue}
     const py=d.y;d.vy=Math.min(d.vy+620*dt,420);d.x+=d.vx*dt;d.y+=d.vy*dt;d.r+=d.vr*dt;
