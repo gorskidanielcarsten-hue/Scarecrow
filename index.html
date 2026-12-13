@@ -626,7 +626,19 @@ let PLOWC=null;function plowCanvas(){if(PLOWC)return PLOWC;const f=HFM.plow,c=do
 function hfDraw(n,x,y,w,h){const f=HFM[n];cx.drawImage(HF,f[0],f[1],f[2],f[3],x,y,w,h)}
 // gemaltes Panorama, nahtlos wiederholt; tint: Zonenfarbe, Stärke
 // Lebendiges Feuer: die gemalten Flammen werden als Maske herausgelöst und darüber flackernd, züngelnd und nach oben wandernd überblendet
-const FIREN={bfar:1,bmid:1},FIREC={};
+const FIREN={bfar:1},FIREC={};
+// Tanzende Flammen: aus dem Waldbild freigestellt (Hintergrund darunter aufgefüllt), jedes Stück wiegt sich unregelmäßig um seinen Fuß
+const FLAI=new Image(),FLAM={bmid:[[0,0,48,165,1115,363,17],[50,0,52,162,1073,363,17],[104,0,45,145,1673,360,16],[151,0,50,142,1633,379,16],[203,0,52,140,989,362,17],[257,0,46,132,810,235,3],[305,0,46,118,846,233,3],[353,0,48,113,244,362,13],[403,0,52,113,675,389,26],[457,0,48,110,282,360,13],[507,0,52,109,633,402,26],[561,0,48,107,320,359,13],[611,0,52,106,717,386,26],[665,0,33,105,139,368,20],[700,0,52,104,947,392,17],[754,0,18,98,0,358,14],[774,0,45,97,1425,358,15],[821,0,50,93,1593,428,16],[873,0,49,87,1347,385,15],[924,0,49,85,1386,382,15],[0,167,52,83,1031,417,17],[54,167,43,78,358,351,13],[99,167,52,78,591,440,26],[153,167,47,76,910,384,17],[202,167,48,75,1529,349,12],[252,167,45,71,208,374,23],[299,167,41,66,483,373,22],[342,167,41,66,550,390,22],[385,167,46,65,514,391,22],[433,167,45,64,917,170,1],[480,167,34,63,1592,367,19],[516,167,44,62,174,391,23],[562,167,47,58,759,415,26],[611,167,51,58,1277,402,30],[664,167,28,56,1223,374,24],[694,167,44,53,1313,421,15],[740,167,34,53,1568,377,19],[776,167,31,51,0,223,2],[809,167,26,50,796,368,21],[837,167,51,49,350,473,40],[890,167,32,48,178,111,0],[924,167,52,48,549,480,26],[0,252,47,48,881,510,42],[49,252,51,47,309,471,40],[102,252,30,45,1274,345,11],[134,252,43,42,211,431,13],[179,252,44,42,1559,479,16],[225,252,47,40,512,489,26],[274,252,33,39,1157,430,35],[309,252,34,39,1180,424,35],[345,252,19,35,431,313,6],[366,252,26,35,1611,326,8],[394,252,13,35,926,340,9],[409,252,21,35,584,389,27],[432,252,52,35,839,523,42],[486,252,34,32,342,427,36],[522,252,16,22,145,343,10],[540,252,21,21,404,405,31],[563,252,32,21,169,465,39],[597,252,36,21,1271,502,41],[635,252,45,21,1590,530,45],[682,252,11,19,931,313,7],[695,252,18,19,71,383,25],[715,252,46,19,803,539,42],[763,252,25,16,723,533,46],[790,252,19,15,1572,437,37],[811,252,24,15,672,519,43],[837,252,21,15,1668,540,49],[860,252,17,14,1695,535,48],[879,252,14,13,1403,305,5],[895,252,3,11,16,413,32],[900,252,19,11,1069,533,47]]};let flmOK=false;FLAI.onload=()=>{flmOK=true};FLAI.src='sprites/flames.webp';
+function drawFlames(n,sx,y,sc,al,cy0,ch){if(!flmOK||al<=.01)return;const t=lastNow/1000;
+  for(const [ax,ay,w,h,px,py,ci] of FLAM[n]){if(cy0&&py+h<cy0)continue;const X=sx+px*sc,W=w*sc;if(X>VW+8||X+W<-8)continue;
+    let a=al;if(cy0){a*=Math.max(0,Math.min(1,((py+h*.6)-cy0)/(.35*ch)));if(a<=.01)continue}
+    const H=h*sc,Y=y+(py-cy0)*sc,ph=ci*1.7+px*.013,
+      d=1.4*Math.sin(t*3.1+ph)+.8*Math.sin(t*7.3+ph*2.1)+.45*Math.sin(t*12.7+ph*3.3),
+      st=1+.06*Math.sin(t*5.3+ph*1.3)+.035*Math.sin(t*10.9+ph*2.7),
+      fl=.88+.12*Math.sin(t*9.1+ph*1.9)*Math.sin(t*4.4+ph);
+    cx.save();cx.globalAlpha=a*fl;cx.translate(X+W/2+d*.25,Y+H);cx.transform(1,0,-d/H,st,0,0);
+    cx.drawImage(FLAI,ax,ay,w,h,-W/2,-H,W,H);cx.restore()}
+  cx.globalAlpha=1}
 function fireMask(n){if(FIREC[n]!==undefined)return FIREC[n];const [im,f]=atlOf(n),D=2,w=Math.ceil(f[2]/D),h=Math.ceil(f[3]/D);
   const c=document.createElement('canvas');c.width=w;c.height=h;const q=c.getContext('2d');q.drawImage(im,f[0],f[1],f[2],f[3],0,0,w,h);
   let id;try{id=q.getImageData(0,0,w,h)}catch(e){return FIREC[n]=null}
@@ -646,7 +658,7 @@ function fireAnim(n,sx,y,sc,al){const F=fireMask(n);if(!F)return;const t=lastNow
   cx.restore()}
 function panoStrip(n,off,bot,sc,col,mix,al,botCol){const [im,f,fi]=atlOf(n),Pw=fi.Mw*sc,h=f[3]*sc,y=bot-h;if(al<=.01)return;
   const src=mix>.02?tinted(im,f,col,Math.round(mix*20)/20):null;cx.globalAlpha=al;
-  for(let sx=-(((off%Pw)+Pw)%Pw);sx<VW;sx+=Pw-.5){if(src)cx.drawImage(src,0,0,f[2],f[3],sx,y,f[2]*sc,h);else cx.drawImage(im,f[0],f[1],f[2],f[3],sx,y,f[2]*sc,h);if(FIREN[n])fireAnim(n,sx,y,sc,al)}
+  for(let sx=-(((off%Pw)+Pw)%Pw);sx<VW;sx+=Pw-.5){if(src)cx.drawImage(src,0,0,f[2],f[3],sx,y,f[2]*sc,h);else cx.drawImage(im,f[0],f[1],f[2],f[3],sx,y,f[2]*sc,h);if(FLAM[n])drawFlames(n,sx,y,sc,al,0,0);else if(FIREN[n])fireAnim(n,sx,y,sc,al)}
   const [r,g,b]=qCol(col),m=Math.round(mix*20)/20;cx.fillStyle=`rgb(${botCol.map((v,i)=>Math.round(v*(1-m)+[r,g,b][i]*m)).join(',')})`;cx.fillRect(0,bot-.5,VW,VH-bot+1);cx.globalAlpha=1}
 function hofYard(b){const Y=HFI.yard,yb=b-FARM.yard,ws=22/(Y.bot-Y.top)/Y.K,top=yb-3-Y.top*Y.K*ws,M=HFM.yardM,h=M[3]*ws,Pw=Y.Mw*ws;
   const x0=FARM.silo-56,x1=FARM.house+FARM.hw+86;cx.save();cx.beginPath();cx.rect(x0,top-20,x1-x0,h+40);cx.clip();
@@ -2109,7 +2121,7 @@ function draw(now){
     if(L.key==='mid')painted(0,(z,a)=>panoStrip(z[1],off,b+12,z[8]||.5,P.mid,z[5],a,z[7]));
     for(const e of L.els){const x=e.lx-off;if(pa>.5&&e.sc>=3&&(L.key==='mid'||e.k==='trunk'||e.k==='burn'))continue;if(x>-140&&x<VW+60)el(e,x,b+und(e.lx),L.z,t)}
     // durchgehender Hügelboden, auf dem Bäume und Felder stehen
-    if(L.key==='near')painted(0,(z,a)=>{const M=meadowCanvas(z[2]),sc=.62,w=M.width*sc,h=M.height*sc,o=((off*1.0)%w+w)%w,y=b-6;cx.globalAlpha=a;for(let sx=-o;sx<VW;sx+=w-.5)cx.drawImage(M,sx,y,w,h);
+    if(L.key==='near')painted(0,(z,a)=>{const M=meadowCanvas(z[2]),sc=.62,w=M.width*sc,h=M.height*sc,o=((off*1.0)%w+w)%w,y=b-6;cx.globalAlpha=a;for(let sx=-o;sx<VW;sx+=w-.5){cx.drawImage(M,sx,y,w,h);if(FLAM[z[2]]){const f3=atlOf(z[2])[1][3];drawFlames(z[2],sx,y,sc,a,f3-M.height,M.height);cx.globalAlpha=a}}
       const [r,g2,bb]=qCol(P.near),m=z[5];const bc=z[7].map((v,i)=>Math.round(v*(1-m)+[r,g2,bb][i]*m)).join(',');
       // Hintergrund nach unten fortsetzen (gespiegelte Bodenstreifen statt Farbfläche), damit er in den Gruben durchscheint
       for(let yy=y+h-1,fl=1;yy<VH;yy+=h-1,fl^=1)for(let sx=-o;sx<VW;sx+=w-.5){if(fl){cx.save();cx.translate(0,yy);cx.scale(1,-1);cx.drawImage(M,sx,-h,w,h);cx.restore()}else cx.drawImage(M,sx,yy,w,h)}
