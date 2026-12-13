@@ -178,19 +178,16 @@ function build(){
   }
   apples=[];
   for(const tr of trees){const sc=Math.round(colP[Math.min(W-1,Math.floor(tr.cx/T))].s);if(sc>2)continue;const cw=(tr.x1-tr.x0)/2+22;
-    if(tr.tx!==null){const inCrown=Math.round(sAt(tr.tx))<=3,cc=inCrown?tr.tx+tr.sd*22:(tr.sd>0?tr.x1:tr.x0)-tr.sd*Math.min(60,(tr.x1-tr.x0)/2);for(const [dx,dy] of inCrown?[[-38,-34],[36,-42],[2,-78]]:[[-24,-44],[24,-48],[0,-70]])apples.push({x:cc+dx,y:tr.top+dy,hang:true,got:false,ph:Math.random()*6});continue}
-    for(const [dx,dy] of[[-.55,-42],[.6,-48],[.05,-70]])apples.push({x:tr.cx+dx*cw,y:tr.top+dy,hang:true,got:false,ph:Math.random()*6});}
+    if(tr.tx!==null){const inCrown=Math.round(sAt(tr.tx))<=3,cc=inCrown?tr.tx+tr.sd*22:(tr.sd>0?tr.x1:tr.x0)-tr.sd*Math.min(60,(tr.x1-tr.x0)/2);for(const [dx,dy] of inCrown?[[-30,-38],[30,-38],[0,-72]]:[[-24,-44],[24,-44],[0,-72]])apples.push({x:cc+dx,y:tr.top+dy,hang:true,got:false,ph:Math.random()*6});continue}
+    for(const [dx,dy] of[[-.5,-44],[.5,-44],[0,-72]])apples.push({x:tr.cx+dx*cw,y:tr.top+dy,hang:true,got:false,ph:Math.random()*6});}
   {const sr=c=>{const y=surfRow(c);return y>0?y:11},flat=x=>{const c=Math.floor(x/T);return sr(c-1)===sr(c)&&sr(c)===sr(c+1)};
     const hangA=(x,cy,sz)=>apples.push({x,y:cy-1,hang:true,got:false,ph:Math.random()*6,sz}),fallA=(x,sz)=>apples.push({x,y:sr(Math.floor(x/T))*T-8,hang:false,got:false,ph:0,sz});
     // vordere Obstbäume: höchstens 3 Äpfel je Baum – 3 oben, oder 2 oben und 1 darunter (am Leiterbaum nichts auf der Leiterseite)
     const fr=ORCH.front.filter(q=>flat(q.x-20)&&flat(q.x+20)).slice(0,4);
-    fr.forEach((q,i)=>{q.k='apfel';const n=q.ph>3?'o3':'o0',bb=sr(Math.floor(q.x/T))*T+2,g=118*q.s/583,lad=i===fr.length-1;
-      const pts=n==='o3'?[[59,76],[118,118]]:lad?[[55,126],[109,162]]:(i%2?[[55,126],[109,162]]:[[55,126],[109,162],[192,170]]);
+    fr.forEach((q,i)=>{q.k='apfel';const n=q.ph>3?'o3':'o0',bb=sr(Math.floor(q.x/T))*T+2,g=118*q.s/583;
+      const tri=APTRI[n],pts=i%2?tri.slice(0,1).concat(tri.slice(2)):tri;
       for(const [ax,ay] of pts){const [px,py]=crownPt(n,ax,ay,q.x,bb,g);hangA(px,py)}
-      if(pts.length<3)fallA(q.x+(lad?-34:30)*q.s)});
-    // Königsapfelbaum (1,4-fach gezeichnet): 2 Äpfel in der Krone, 1 Fallapfel
-    for(const [ax,ay] of[[120,392],[560,370]]){const [px,py]=crownPt('at',ax,ay,0,3,.152);hangA(ATREE.x+px*1.4,11*T+py*1.4,APS.king)}
-    fallA(ATREE.x+44,APS.king)}
+      if(i%2){const [px]=crownPt(n,tri[1][0],tri[1][1],q.x,bb,g);fallA(px-9)}});}
   dropsLeft=DROPS;dropCD=0;
   room=buildRoom();mill=buildMill();applesGot=0;litTotal=[g,room.g,mill.g].reduce((n,m)=>n+m.flat().filter(c=>c==='C').length,0);applesTotal=apples.length+DROPS+room.apples.length+mill.apples.length;
   enemies=[[31,10],[46,10],[71,10],[103,10],[131,9],[160,10],[165,10],[180,10],[221,4],[262,10],[282,9],[294,9],[328,10],[335,10]]
@@ -698,6 +695,8 @@ const APS={deco:16,take:20,gold:23,king:21};
 // gemalte Äpfel in den Baum-Vorlagen (Atlas-Pixel) – werden mit einheitlich großen Äpfeln übermalt
 // Kronenstellen der Vordergrund-Bäume (Atlas-Pixel), an denen die sammelbaren Äpfel hängen – die gemalten Äpfel sind aus den Vorlagen entfernt
 const PAINTED={o0:[[123,64],[170,105],[55,126],[109,162],[192,170]],o3:[[58,76],[118,118]],at:[[334,100],[218,146],[382,214],[124,215],[548,262],[76,314],[560,370],[119,393]]};
+// gleiches leichtes Dreieck in jeder Krone: unten links, unten rechts, oben mittig (Atlas-Pixel)
+const APTRI={o0:[[80,145],[166,145],[123,80]],o3:[[56,108],[120,108],[88,58]]};
 const crownPt=(n,ax,ay,x,b,g)=>[x+(ax*2-TFOOT[n][0])*g,b+(ay*2-TFOOT[n][1])*g];
 function tTree(n,x,b,g,sk,img){const [fx,fy]=TFOOT[n];cx.save();cx.translate(x,b);cx.transform(1,0,sk,1,0,0);
   if(img)cx.drawImage(img,-fx*g,-fy*g,tW(n)*g,tH(n)*g);else tImg(n,0,0,tW(n),tH(n),-fx*g,-fy*g,tW(n)*g,tH(n)*g);cx.restore()}
@@ -729,7 +728,8 @@ function branchSil(sc,x,b,h,col){const n=sc>=5?'c_bs':'b_bs',f=TRM[n],c=tinted(T
 function bgTree(n,x,b,hgt,col,mix){const f=BGM[n],sw_=f[2]/f[4],sh=f[3]/f[4],g=hgt/sh,[fx,fy]=BFOOT[n];
   cx.drawImage(tinted(BGT,f,col,mix),x-fx*g,b-fy*g,sw_*g,sh*g)}
 function drawAppleTree(b,t){
-  if(trOK){cx.fillStyle='rgba(0,0,0,.18)';cx.beginPath();cx.ellipse(ATREE.x+10,b+1,72,7,0,0,7);cx.fill();tTree('at',ATREE.x,b+3,.152,Math.sin(t*.6)*.008);return}
+  if(trOK){cx.fillStyle='rgba(0,0,0,.18)';cx.beginPath();cx.ellipse(ATREE.x+10,b+1,72,7,0,0,7);cx.fill();const sk=Math.sin(t*.6)*.008;tTree('at',ATREE.x,b+3,.152,sk);
+    PAINTED.at.forEach(([ax,ay],i)=>{const [px,py]=crownPt('at',ax,ay,ATREE.x,b+3,.152),sw=Math.sin(t*1.3+i*1.7)*.12;cx.save();cx.translate(px+sk*(py-b),py-APS.king/1.4*.55);cx.rotate(sw);lootSpr('apple',0,APS.king/1.4*.55,APS.king/1.4,((i*37)%9-4)*.03);cx.restore()});return}
   const x=ATREE.x,sw=Math.sin(t*.7)*2,bark='#5a3c26';
   cx.fillStyle='rgba(0,0,0,.18)';cx.beginPath();cx.ellipse(x+10,b+1,70,7,0,0,7);cx.fill();
   const L=[[-58,-118,28],[56,-114,28],[0,-158,34],[-34,-150,26],[34,-148,26],[-6,-118,26],[-70,-140,20],[70,-136,20]];
@@ -1138,7 +1138,7 @@ function drawOrchard(b,t){
   const fr=ORCH.front.filter(q=>flat(q.x-20)&&flat(q.x+20));
   for(const q of fr)if(q.x>cam.x-80&&q.x<cam.x+VWz+80){const bb=base(q.x);cx.fillStyle='rgba(40,60,25,.35)';cx.beginPath();cx.ellipse(q.x,bb,22*q.s,4,0,0,7);cx.fill();fruitTree(q.x,bb,q.s,q.k,t,q.ph,false)}
   // Leiter am letzten ebenen Baum, Kiste daneben nur auf ebenem Boden
-  const lt=fr[fr.length-1];if(lt){const lx=lt.x,lb=base(lx);if(stOK){const g=72/669;cx.save();cx.translate(lx+22,lb+1);cx.rotate(-.28);sDraw('ladder',-148.6*g,-669*g,sW('ladder')*g,sH('ladder')*g);cx.restore()}else{cx.strokeStyle='#8a6440';cx.lineWidth=2.4;cx.beginPath();cx.moveTo(lx+18,lb);cx.lineTo(lx-2,lb-66);cx.moveTo(lx+30,lb);cx.lineTo(lx+10,lb-66);for(let k=8;k<64;k+=10){const u=k/66;cx.moveTo(lx+18-20*u,lb-k);cx.lineTo(lx+30-20*u,lb-k)}cx.stroke()}
+  const lt=fr[fr.length-1];if(lt){const lx=lt.x,lb=base(lx);if(stOK){const g=72/669;cx.save();cx.translate(lx+30,lb+1);cx.rotate(-.26);sDraw('ladder',-148.6*g,-669*g,sW('ladder')*g,sH('ladder')*g);cx.restore()}else{cx.strokeStyle='#8a6440';cx.lineWidth=2.4;cx.beginPath();cx.moveTo(lx+18,lb);cx.lineTo(lx-2,lb-66);cx.moveTo(lx+30,lb);cx.lineTo(lx+10,lb-66);for(let k=8;k<64;k+=10){const u=k/66;cx.moveTo(lx+18-20*u,lb-k);cx.lineTo(lx+30-20*u,lb-k)}cx.stroke()}
     for(const dx of[52,-44])if(flat(lx+dx)&&base(lx+dx)===lb){crate(lx+dx,lb);break}}
   crate(ATREE.x+96,b);if(faOK){fShadow(ATREE.x+140,b,22);fBot('barrow',ATREE.x+140,b+1)}else crate(ATREE.x+124,b);
   flowerMeadow(b,t);
