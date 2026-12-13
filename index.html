@@ -2044,7 +2044,10 @@ function draw(now){
     for(const e of L.els){const x=e.lx-off;if(pa>.5&&e.sc>=3&&(L.key==='mid'||e.k==='trunk'||e.k==='burn'))continue;if(x>-140&&x<VW+60)el(e,x,b+und(e.lx),L.z,t)}
     // durchgehender Hügelboden, auf dem Bäume und Felder stehen
     if(L.key==='near')painted(0,(z,a)=>{const M=meadowCanvas(z[2]),sc=.62,w=M.width*sc,h=M.height*sc,o=((off*1.0)%w+w)%w,y=b-6;cx.globalAlpha=a;for(let sx=-o;sx<VW;sx+=w-.5)cx.drawImage(M,sx,y,w,h);
-      const [r,g2,bb]=qCol(P.near),m=z[5];cx.fillStyle=`rgb(${z[7].map((v,i)=>Math.round(v*(1-m)+[r,g2,bb][i]*m)).join(',')})`;cx.fillRect(0,y+h-1,VW,VH);cx.globalAlpha=1});
+      const [r,g2,bb]=qCol(P.near),m=z[5];const bc=z[7].map((v,i)=>Math.round(v*(1-m)+[r,g2,bb][i]*m)).join(',');
+      // Hintergrund nach unten fortsetzen (gespiegelte Bodenstreifen statt Farbfläche), damit er in den Gruben durchscheint
+      for(let yy=y+h-1,fl=1;yy<VH;yy+=h-1,fl^=1)for(let sx=-o;sx<VW;sx+=w-.5){if(fl){cx.save();cx.translate(0,yy);cx.scale(1,-1);cx.drawImage(M,sx,-h,w,h);cx.restore()}else cx.drawImage(M,sx,yy,w,h)}
+      const dg=cx.createLinearGradient(0,y+h,0,y+h+90);dg.addColorStop(0,`rgba(${bc},.15)`);dg.addColorStop(1,`rgba(${bc},.55)`);cx.fillStyle=dg;cx.fillRect(0,y+h-1,VW,VH);cx.globalAlpha=1});
     if(wp>.005){cx.globalAlpha=wp;cx.fillStyle=P[L.key];cx.beginPath();cx.moveTo(0,VH);for(let sx=0;sx<=VW+6;sx+=6)cx.lineTo(sx,b+4+und(sx+off));cx.lineTo(VW,VH);cx.fill();cx.globalAlpha=1}
     if(L.key==='near')farField(b+4,off,t)}
   if(P.dk>0){cx.fillStyle=`rgba(0,0,0,${P.dk})`;cx.fillRect(0,0,VW,VH)}
@@ -2063,12 +2066,8 @@ function draw(now){
   if(mode==='main'){const top=c=>{for(let y=0;y<H;y++)if(solid(c,y))return y;return H};
     for(let x=Math.max(1,x0-6);x<=x1;x++){if(solid(x,H-1)||solid(x-1,H-1)===false)continue;let e=x;while(e+1<W&&!solid(e+1,H-1))e++;
       // oben durchsichtig (Hintergrund bleibt sichtbar), nach unten in Schwarz auslaufend – kein dunkler Schein über die Kante
-      const lip=Math.max(top(x-1),top(e+1))*T+2,X0=x*T-2,X1=(e+1)*T+2,D=3.6*T,gr=cx.createLinearGradient(0,lip,0,lip+D);
-      gr.addColorStop(0,'rgba(5,3,2,0)');gr.addColorStop(.3,'rgba(5,3,2,.18)');gr.addColorStop(.55,'rgba(5,3,2,.55)');gr.addColorStop(.8,'rgba(4,2,2,.9)');gr.addColorStop(1,'rgba(3,2,1,1)');
-      // Rückwand der Grube: zurückversetzte Erdwand statt Farbfläche (im Wald reicht der Hintergrund tief genug)
-      {const zs=Math.round(colP[Math.min(W-1,x)].s);if(zs!==3&&grOK){soilRR(zs,X0,lip-4,X1-X0,D+8,0,0,0,0);
-        const sh=cx.createLinearGradient(0,lip-4,0,lip+16);sh.addColorStop(0,'rgba(10,6,3,.55)');sh.addColorStop(1,'rgba(10,6,3,.3)');cx.fillStyle=sh;cx.fillRect(X0,lip-4,X1-X0,D+8);
-        for(const sx of[X0,X1]){const g2=cx.createLinearGradient(sx,0,sx+(sx===X0?14:-14),0);g2.addColorStop(0,'rgba(6,4,2,.6)');g2.addColorStop(1,'rgba(6,4,2,0)');cx.fillStyle=g2;cx.fillRect(Math.min(sx,sx+(sx===X0?14:-14)),lip-4,14,D+8)}}}
+      const lip=Math.max(top(x-1),top(e+1))*T+16,X0=x*T-2,X1=(e+1)*T+2,D=2.3*T,gr=cx.createLinearGradient(0,lip,0,lip+D);
+      gr.addColorStop(0,'rgba(5,3,2,0)');gr.addColorStop(.35,'rgba(5,3,2,.35)');gr.addColorStop(.7,'rgba(4,2,2,.85)');gr.addColorStop(1,'rgba(3,2,1,1)');
       cx.fillStyle=gr;cx.fillRect(X0,lip,X1-X0,D);cx.fillStyle='rgb(3,2,1)';cx.fillRect(X0,lip+D-.5,X1-X0,H*T+80-lip-D);
       x=e}}
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
