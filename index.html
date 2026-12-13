@@ -105,7 +105,7 @@ html.app{
 </div>
 <script>
 {
-const T=32,VW=640,VH=360;let W=460,H=14,zoom=1,VWz=VW,VHz=VH;
+const T=32,VW=640,VH=360;let W=920,H=14,zoom=1,VWz=VW,VHz=VH;
 const stage=document.getElementById('stage'),cv=document.getElementById('c'),cx=cv.getContext('2d');
 const ov=document.getElementById('ov'),ovT=document.getElementById('ovT'),ovP=document.getElementById('ovP'),go=document.getElementById('go');
 let scale=1,ox=0,oy=0;
@@ -114,13 +114,16 @@ const ro=new ResizeObserver(resize);ro.observe(cv);
 if('serviceWorker' in navigator&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{})})}).catch(()=>{});
 
 // ---------- Szenen ----------
+// Verdoppelte Welt: alte Spalte c -> neue Spalte X(c); vor Spalte P werden N Spalten eingefügt
+const INS=[[25,55],[92,55],[137,60],[172,20],[206,20],[262,60],[279,35],[338,35],[380,60],[412,60]];
+const X=c=>{let d=0;for(const [P,N] of INS)if(c>=P)d+=N;return c+d};
 const SC=[
  {name:'Der Hof',x:0,skyT:'#8ab8d6',skyB:'#ffd79c',far:'#b9c48e',mid:'#8fa666',near:'#6c8a4a',fg:'#1d2a18',g1:'#6b4a2f',g2:'#64452c',top:'#62a444',topL:'#a8d86a',blk:'#d9b356',haz:'#6e4a5a',dk:0,glow:0,sun:1,jag:0},
- {name:'Das Weizenfeld',x:110,skyT:'#6e8fc0',skyB:'#f5b77a',far:'#b39f6e',mid:'#c79a4a',near:'#a87c34',fg:'#33240f',g1:'#5e4127',g2:'#583c24',top:'#c99a35',topL:'#f2d27a',blk:'#d9b356',haz:'#6e4a5a',dk:.03,glow:0,sun:.8,jag:0},
- {name:'Die Wiese',x:210,skyT:'#4a5a8a',skyB:'#e8946a',far:'#7d7c62',mid:'#6a6e44',near:'#4c5530',fg:'#1c1e10',g1:'#46362a',g2:'#403024',top:'#7f9a40',topL:'#cfd27a',blk:'#7d8a86',haz:'#6e3a5a',dk:.1,glow:0,sun:.5,jag:.15},
- {name:'Der Wald',x:270,skyT:'#1c1a30',skyB:'#4a2c30',far:'#2e2230',mid:'#221a26',near:'#18121a',fg:'#070508',g1:'#2a2120',g2:'#261e1c',top:'#8a6a2a',topL:'#e0a84a',blk:'#5a4a40',haz:'#7b3a5e',dk:.25,glow:0,sun:.15,jag:1},
- {name:'Der Wald brennt',x:340,skyT:'#2a0d0c',skyB:'#b8481c',far:'#3c1712',mid:'#2a110d',near:'#1c0b08',fg:'#070202',g1:'#2a1a16',g2:'#261714',top:'#6a2410',topL:'#ff7a2a',blk:'#3a1c12',haz:'#ff7a2a',dk:.12,glow:1,sun:0,jag:1},
- {name:'Verbrannte Erde',x:400,skyT:'#111113',skyB:'#3b3633',far:'#262426',mid:'#1c1b1c',near:'#141313',fg:'#050505',g1:'#232121',g2:'#1f1d1d',top:'#3a3634',topL:'#6a625c',blk:'#2c2a2a',haz:'#c2501e',dk:.4,glow:.25,sun:0,jag:.6}];
+ {name:'Das Weizenfeld',x:220,skyT:'#6e8fc0',skyB:'#f5b77a',far:'#b39f6e',mid:'#c79a4a',near:'#a87c34',fg:'#33240f',g1:'#5e4127',g2:'#583c24',top:'#c99a35',topL:'#f2d27a',blk:'#d9b356',haz:'#6e4a5a',dk:.03,glow:0,sun:.8,jag:0},
+ {name:'Die Wiese',x:420,skyT:'#4a5a8a',skyB:'#e8946a',far:'#7d7c62',mid:'#6a6e44',near:'#4c5530',fg:'#1c1e10',g1:'#46362a',g2:'#403024',top:'#7f9a40',topL:'#cfd27a',blk:'#7d8a86',haz:'#6e3a5a',dk:.1,glow:0,sun:.5,jag:.15},
+ {name:'Der Wald',x:540,skyT:'#1c1a30',skyB:'#4a2c30',far:'#2e2230',mid:'#221a26',near:'#18121a',fg:'#070508',g1:'#2a2120',g2:'#261e1c',top:'#8a6a2a',topL:'#e0a84a',blk:'#5a4a40',haz:'#7b3a5e',dk:.25,glow:0,sun:.15,jag:1},
+ {name:'Der Wald brennt',x:680,skyT:'#2a0d0c',skyB:'#b8481c',far:'#3c1712',mid:'#2a110d',near:'#1c0b08',fg:'#070202',g1:'#2a1a16',g2:'#261714',top:'#6a2410',topL:'#ff7a2a',blk:'#3a1c12',haz:'#ff7a2a',dk:.12,glow:1,sun:0,jag:1},
+ {name:'Verbrannte Erde',x:800,skyT:'#111113',skyB:'#3b3633',far:'#262426',mid:'#1c1b1c',near:'#141313',fg:'#050505',g1:'#232121',g2:'#1f1d1d',top:'#3a3634',topL:'#6a625c',blk:'#2c2a2a',haz:'#c2501e',dk:.4,glow:.25,sun:0,jag:.6}];
 const CK=['skyT','skyB','far','mid','near','fg','g1','g2','top','topL','blk','haz'],NK=['dk','glow','sun','jag'];
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const SCR=SC.map(s=>Object.fromEntries(CK.map(k=>[k,hex(s[k])])));
@@ -133,17 +136,52 @@ function pal(s){
 const sAt=wx=>{let s=0;for(let k=1;k<SC.length;k++){const u=(wx-(SC[k].x-6)*T)/(12*T);s+=u<=0?0:u>=1?1:u*u*(3-2*u)}return s};
 const colP=[...Array(W)].map((_,x)=>pal(sAt(x*T+16)));
 // Gewicht des Kürbisfelds (Spalte, weich ein- und ausgeblendet)
-function kfW(c){const sm=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};return sm((c-166)/6)*sm((214-c)/6)}
+function kfW(c){const sm=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};return sm((c-336)/6)*sm((424-c)/6)}
 {const mix=(a,b,k)=>{const A=a.match(/\d+/g).map(Number),B=hex(b);return`rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*k)).join(',')})`},sm=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};
-  for(let x=164;x<216;x++){const k=sm((x-166)/6)*sm((214-x)/6);if(k<=0)continue;const o=colP[x]={...colP[x]};o.top=mix(o.top,'#86983a',k);o.topL=mix(o.topL,'#d2c25e',k)}}
+  for(let x=330;x<430;x++){const k=kfW(x);if(k<=0)continue;const o=colP[x]={...colP[x]};o.top=mix(o.top,'#86983a',k);o.topL=mix(o.topL,'#d2c25e',k)}}
 
 // ---------- Level ----------
 const DROPS=4;let dropsLeft=DROPS,dropCD=0,TREEPL=new Set(),g,seedsTotal,enemies,trees=[],apples=[],applesGot=0,applesTotal=0;
-const start={x:3,y:10},goal={x:450,y:8};
+const start={x:3,y:10},goal={x:910,y:8};
+// ---------- Neue Abschnitte (eingefügte Spalten) ----------
+// je Abschnitt: Startspalte (neu) und Bauplan relativ dazu; g=Boden [x0,x1,oben], p=Grube (bleibt leer)
+const SEGS=[
+ // Hof A: Obstwiese läuft weiter (Hügel, Leiterbrett, Heuballen)
+ {s:25,n:55,g:[[0,13,11],[17,33,11],[37,54,11]],add:(F,K,s)=>{F(s+9,s+11,10,10);F(s+3,s+6,10,10,'o');F(s+9,s+11,9,9,'o');F(s+22,s+25,8,8,'-');F(s+22,s+25,7,7,'o');F(s+29,s+30,10,10,'B');F(s+31,s+32,9,10,'B');F(s+31,s+32,8,8,'o');F(s+42,s+43,10,10,'^');F(s+46,s+50,9,9,'o');F(s+52,s+52,10,10,'C')},
+  rav:[[20,10],[45,10]],props:[['bale',5,14],['bale',39,11],['bush',27,0]]},
+ // Hof B: Felder hinter dem Hof
+ {s:147,n:55,g:[[0,10,11],[11,18,10],[22,36,11],[37,39,10],[40,43,9],[47,54,11]],add:(F,K,s)=>{F(s+5,s+6,10,10,'B');F(s+5,s+6,9,9,'o');F(s+12,s+16,9,9,'o');F(s+25,s+28,8,8,'-');F(s+25,s+28,7,7,'o');F(s+32,s+33,10,10,'^');F(s+40,s+43,8,8,'o');F(s+49,s+49,10,10,'C');F(s+51,s+53,10,10,'o')},
+  rav:[[8,10],[30,10],[52,10]],props:[['bale',2,13],['bale',23,15],['crow',35,0],['bale',48,12]]},
+ // Weizenfeld: Strohballen-Treppen, Brett über einer Grube
+ {s:247,n:60,g:[[0,12,11],[16,30,11],[34,45,11],[50,59,11]],add:(F,K,s)=>{F(s+5,s+6,9,10,'B');F(s+5,s+6,8,8,'o');F(s+19,s+22,8,8,'-');F(s+19,s+22,7,7,'o');F(s+26,s+27,10,10,'B');F(s+28,s+29,9,10,'B');F(s+28,s+29,8,8,'o');F(s+38,s+39,10,10,'^');F(s+41,s+44,9,9,'o');F(s+46,s+49,8,8,'-');F(s+46,s+49,7,7,'o');F(s+52,s+52,10,10,'C');F(s+54,s+57,10,10,'o')},
+  rav:[[9,10],[24,10],[43,10],[56,10]],props:[['bale',1,14],['bale',17,11],['crow',33,0],['log',36,2],['bale',58,12]]},
+ // Kürbisfeld links vom Riesenkürbis
+ {s:342,n:20,g:[[0,11,11],[15,19,11]],add:(F,K,s)=>{K(s+3,10,2,1,0,false,true);F(s+3,s+4,9,9,'o');K(s+7,9,2,2,1,false,true);F(s+7,s+8,7,7,'o');F(s+12,s+14,8,8,'o');F(s+16,s+18,10,10,'o')},
+  rav:[[10,10]],props:[['kd',1,4],['kd',5,2],['kd',17,6]]},
+ // Kürbisfeld rechts vom Riesenkürbis
+ {s:396,n:20,g:[[0,10,11],[14,19,11]],add:(F,K,s)=>{K(s+2,10,2,1,0,false,true);F(s+2,s+3,9,9,'o');K(s+6,8,3,3,3,true,true);F(s+7,s+7,6,6,'o');F(s+11,s+13,7,7,'o');K(s+16,10,2,1,1,false,true);F(s+16,s+17,9,9,'o')},
+  rav:[[15,10]],props:[['kd',0,3],['kd',4,5],['kd',18,1]]},
+ // Wiese: sanfte Hügel, Äste
+ {s:472,n:60,g:[[0,9,11],[10,17,10],[18,22,9],[26,40,11],[44,59,11]],add:(F,K,s)=>{F(s+2,s+2,10,10,'C');F(s+4,s+7,10,10,'o');F(s+19,s+21,8,8,'o');F(s+29,s+32,8,8,'-');F(s+29,s+32,7,7,'o');F(s+36,s+37,10,10,'^');F(s+48,s+51,7,7,'-');F(s+48,s+51,6,6,'o');F(s+54,s+57,10,10,'o')},
+  rav:[[14,9],[34,10],[53,10]],props:[['bush',1,0],['rocks',13,3],['log',28,1],['bush',39,0],['rocks',46,2],['log',58,4]]},
+ // Wald (vor der Höhle)
+ {s:549,n:35,g:[[0,8,11],[12,20,11],[21,22,10],[23,25,9],[29,34,11]],add:(F,K,s)=>{F(s+3,s+6,8,8,'-');F(s+3,s+6,7,7,'o');F(s+14,s+17,10,10,'o');F(s+23,s+25,8,8,'o');F(s+31,s+31,10,10,'C')},
+  rav:[[15,10],[33,10]],props:[['log',1,3],['rocks',13,4],['log',19,2],['rocks',30,3]]},
+ // Wald (hinter der Höhle)
+ {s:643,n:35,g:[[0,6,9],[10,20,10],[24,28,11],[29,31,10],[32,34,9]],add:(F,K,s)=>{F(s+2,s+4,8,8,'o');F(s+13,s+16,7,7,'-');F(s+13,s+16,6,6,'o');F(s+18,s+19,9,9,'^');F(s+25,s+25,10,10,'C');F(s+26,s+27,10,10,'o')},
+  rav:[[12,9],[27,10]],props:[['rocks',3,2],['log',11,5],['log',20,1],['rocks',26,4]]},
+ // Brennender Wald
+ {s:720,n:60,g:[[0,11,10],[15,23,10],[24,28,9],[32,45,11],[49,59,10]],add:(F,K,s)=>{F(s+5,s+6,9,9,'^');F(s+8,s+10,9,9,'o');F(s+18,s+21,7,7,'-');F(s+18,s+21,6,6,'o');F(s+25,s+27,8,8,'o');F(s+34,s+34,10,10,'C');F(s+37,s+40,10,10,'o');F(s+43,s+44,10,10,'^');F(s+52,s+55,7,7,'-');F(s+52,s+55,6,6,'o')},
+  rav:[[9,9],[22,9],[40,10],[57,9]],props:[['clog',2,1],['clog',16,3],['clog',33,0],['clog',41,5],['clog',50,2],['clog',58,4]]},
+ // Verbrannte Erde
+ {s:812,n:60,g:[[0,10,10],[14,25,11],[26,30,10],[31,35,9],[39,50,10],[54,59,10]],add:(F,K,s)=>{F(s+3,s+6,9,9,'o');F(s+18,s+19,10,10,'^');F(s+21,s+24,8,8,'-');F(s+21,s+24,7,7,'o');F(s+32,s+34,8,8,'o');F(s+41,s+41,9,9,'C');F(s+44,s+47,9,9,'o');F(s+51,s+53,7,7,'o')},
+  rav:[[8,9],[17,10],[33,8],[46,9]],props:[['bush',1,0],['rocks',15,2],['log',24,4],['rocks',40,3],['bush',49,0],['rocks',57,1]]}];
+const NEWRAV=SEGS.flatMap(q=>q.rav.map(([x,y])=>[q.s+x,y])),NEWPROPS=SEGS.flatMap(q=>q.props.map(([k,c,r])=>[k,q.s+c,r]));
+function newSegs(F,K){for(const q of SEGS){F(q.s,q.s+q.n-1,0,H-1,'.');for(const [a,b,top] of q.g)F(q.s+a,q.s+b,top,H-1);q.add(F,K,q.s)}}
 function build(){
   g=[...Array(H)].map(()=>Array(W).fill('.'));
-  const rfill=(x0,x1,y0,y1,c='#')=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)g[y][x]=c};
-  const rground=(x0,x1,top)=>rfill(x0,x1,top,H-1),rrow=(x0,x1,y,c)=>rfill(x0,x1,y,y,c),rput=(x,y,c)=>{g[y][x]=c};
+  const Rf=(x0,x1,y0,y1,c='#')=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)g[y][x]=c},rfill=(x0,x1,y0,y1,c='#')=>Rf(X(x0),X(x1),y0,y1,c);
+  const rground=(x0,x1,top)=>rfill(x0,x1,top,H-1),rrow=(x0,x1,y,c)=>rfill(x0,x1,y,y,c),rput=(x,y,c)=>{g[y][X(x)]=c};
   // Apfelwiese (Start) und Hof mit Scheune, Heuballen, Pferdekoppel
   rground(0,59,11);rfill(15,18,10,10);rrow(16,17,8,'o');rrow(21,23,9,'o');
   rfill(38,39,10,10,'B');rfill(40,41,9,10,'B');rrow(40,41,8,'o');rrow(47,51,9,'o');rput(74,10,'C');
@@ -157,7 +195,7 @@ function build(){
   ground(66,80,11);row(68,71,9,'o');row(74,75,10,'^');row(81,85,9,'-');row(82,84,8,'o');
   ground(86,109,11);fill(92,93,9,10,'B');fill(96,97,7,10,'B');row(96,97,6,'o');row(106,107,10,'^');
   // Kürbisfeld (Weltspalten 170–209): Riesenkürbisse zum Klettern, eine Rankengrube, ein Kürbislicht
-  PUMPK=[];const pk=(x,y,w,h,v,narrowTop)=>{for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++)if(!(narrowTop&&yy===y&&xx!==x+1))g[yy][xx]='U';PUMPK.push({x,y,w,h,v})};
+  PUMPK=[];const pk=(x,y,w,h,v,narrowTop,raw)=>{if(!raw)x=X(x);for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++)if(!(narrowTop&&yy===y&&xx!==x+1))g[yy][xx]='U';PUMPK.push({x,y,w,h,v})};
   rground(170,187,11);rrow(172,174,10,'o');pk(176,10,2,1,0);rrow(176,177,9,'o');rput(179,10,'C');pk(181,9,2,2,1);rrow(181,182,7,'o');
   pk(184,8,3,3,3,true);rput(185,6,'o');rrow(188,190,7,'o');
   rground(191,209,11);rrow(195,198,8,'o');pk(202,9,3,2,2);rrow(202,204,7,'o');rrow(207,208,10,'o');
@@ -178,7 +216,8 @@ function build(){
   ground(275,315,10);row(286,288,9,'^');row(285,289,6,'-');row(285,289,5,'o');
   // Verbrannte Erde
   put(302,9,'C');row(306,309,9,'o');row(317,319,8,'-');row(317,319,7,'o');
-  ground(321,359,11);row(331,333,10,'^');ground(340,359,9);row(342,345,8,'o');rput(goal.x,goal.y,'G');fill(359,359,0,8);
+  ground(321,359,11);row(331,333,10,'^');ground(340,359,9);row(342,345,8,'o');Rf(goal.x,goal.x,goal.y,goal.y,'G');fill(359,359,0,8);
+  newSegs(Rf,pk);
   trees=[];TREEPL=new Set();
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(g[y][x]==='-'&&(x===0||g[y][x-1]!=='-')&&!(x>=ROCKZ[0]&&x<=ROCKZ[1])){
     let e=x;while(e+1<W&&g[y][e+1]==='-')e++;
@@ -204,7 +243,7 @@ function build(){
   dropsLeft=DROPS;dropCD=0;
   room=buildRoom();mill=buildMill();kroom=buildKRoom();applesGot=0;litTotal=[g,room.g,mill.g].reduce((n,m)=>n+m.flat().filter(c=>c==='C').length,0);applesTotal=apples.length+DROPS+room.apples.length+mill.apples.length;
   enemies=[[31,10],[46,10],[71,10],[103,10],[171,9],[200,10],[205,10],[220,10],[261,4],[302,10],[322,9],[334,9],[368,10],[375,10],[145,10]]
-    .concat([[-26,10]]).map(([x,y])=>mkRaven(x+60,y));
+    .concat([[-26,10]]).map(([x,y])=>mkRaven(X(x+60),y)).concat(NEWRAV.map(([x,y])=>mkRaven(x,y)));
   seedsTotal=g.flat().filter(c=>c==='o').length+mill.g.flat().filter(c=>c==='o').length+room.g.flat().filter(c=>c==='o').length+kroom.g.flat().filter(c=>c==='o').length+enemies.length+mill.enemies.length+kroom.enemies.length+CHB;
 }
 const tile=(x,y)=>(x<0||x>=W)?'#':(y<0||y>=H)?'.':g[y][x];
@@ -215,7 +254,7 @@ const keys={};let st='menu',p,cam={x:0,y:0},parts=[],seeds,deaths,time,check,toa
 let stickAx=0,fx=[],ravens=[],rvT=0,lastCam=0,lastCamY=0;
 try{best=+localStorage.getItem('scarecrow-best')||null}catch(e){}
 function reset(){
-  mode='main';W=460;H=14;bossReset();trans=0;saved=null;roomSeen=false;kroomSeen=false;shake=0;Object.assign(B,{st:'sleep',x:BHX*T,tm:0,hits:0,eye:0,thrown:false});
+  mode='main';W=920;H=14;bossReset();trans=0;saved=null;roomSeen=false;kroomSeen=false;shake=0;Object.assign(B,{st:'sleep',x:BHX*T,tm:0,hits:0,eye:0,thrown:false});
   build();corpses=[];seeds=0;deaths=0;time=0;bearWoke=false;bearCalm=false;bearOut=0;lit=new Set();LF={};swarm=[];bfl=null;fedFly=0;check={...start};parts=[];ravens=[];scene=0;farmShown=false;kingShown=false;CH=mkChick();
   p={x:CROSS.x-9,y:11*T-41-30-CROSS_UP,intro:1.3,hp:2,mx:2,w:18,h:30,run:0,vx:0,vy:0,ground:false,wall:0,face:1,coyote:0,buf:0,lock:0,dbl:false,used:false,cut:false,sx:1,sy:1,inv:0,dead:false};
   cam.x=0;cam.y=H*T-VH;lastCam=0;
@@ -223,12 +262,12 @@ function reset(){
 }
 
 // ---------- Baumhöhle (Unterlevel) ----------
-const DOORS=[{x:314,y:9,to:'cave'},{x:450,y:8,to:'mill'},{x:196,y:10,to:'kurbis',a:195.6*T,z:197.6*T}];let kroom=null,kroomSeen=false,mode='main',saved=null,trans=0,transTo=null,room=null,mill=null,lastDoor=null,bearTw=0,onBear=false,bearWoke=false,bearCalm=false,bearOut=0,lit=new Set(),litTotal=0,roomSeen=false,millSeen=false;
+const DOORS=[{x:X(314),y:9,to:'cave'},{x:910,y:8,to:'mill'},{x:X(196),y:10,to:'kurbis',a:X(195.6)*T,z:X(197.6)*T}];let kroom=null,kroomSeen=false,mode='main',saved=null,trans=0,transTo=null,room=null,mill=null,lastDoor=null,bearTw=0,onBear=false,bearWoke=false,bearCalm=false,bearOut=0,lit=new Set(),litTotal=0,roomSeen=false,millSeen=false;
 const RP=Object.assign(pal(3),{g1:'#3b3936',g2:'#3b3936',top:'#4d5a36',topL:'#7c8f55',blk:'#6e665d',s:3});
 const MP=Object.assign(pal(5),{g1:'#2a211c',g2:'#2a211c',top:'#3a2e26',topL:'#5a4a3c',blk:'#4a3a2c',s:5});
 function mkRaven(x,row){return{x:x*T+5,y:(row+1)*T-20,w:22,h:20,vx:0,vy:0,alive:true,sq:0,st:'forage',face:-1,pk:0,tm:Math.random()*2,hop:0,home:x*7.3,ground:false}}
 // Riesenkürbis: kleiner Raum, das Bild füllt ihn ganz aus; Ausgang rechts durch das Loch
-const KX=196.6*T,KRW=15,KFL=7,KZ=4/3;
+const KX=X(196.6)*T,KRW=15,KFL=7,KZ=4/3;
 function buildKRoom(){
   const kg=[...Array(KFL+1)].map(()=>Array(KRW).fill('.'));
   for(let x=0;x<KRW;x++){kg[0][x]='X';kg[KFL][x]='#'}
@@ -537,9 +576,9 @@ function roomFg(t){
 // ---------- Apfelwiese & Hof: Dekoration ----------
 // Steinhaufen mit Höhleneingang
 // Felswand an der Höhle (Welt-Spalten): Stein 306–307, Felsbank 308–310, Überhang 311–316 über dem Eingang, Wand 317–319
-const ROCKZ=[308,319];
-const PILE={x0:305*T,x1:321*T};
-const CAVE={L:313.3*T,R:317*T,top:8*T};
+const DC=X(314)-314,ROCKZ=[308+DC,319+DC];   // Höhle starr um DC Spalten verschoben (Zeichnung per translate)
+const PILE={x0:(305+DC)*T,x1:(321+DC)*T};
+const CAVE={L:(313.3+DC)*T,R:(317+DC)*T,top:8*T};
 // gemalte Bärenhöhle: Bildzeilen stückweise auf die Kachelhöhen gelegt (Boden, Felsbank, Überhang, Felsblock)
 const CV=new Image();let cvOK=false;CV.onload=()=>{cvOK=true};CV.src='sprites/cave.webp';
 const CVY=[[0,128],[115,160],[230,192],[535,256],[725,320],[828,354.7]],CVK=.264,CVX=308*T-60*CVK,CVS=1003/1900;
@@ -561,7 +600,7 @@ function cliffFoot(t){if(cvOK)return;
   for(let k=0;k<12;k++){const x=316.8*T+r()*4.8*T,y=10.2*T+r()*1.8*T,w=14+r()*26,h=8+r()*14,sk=(r()-.5)*8;cx.fillStyle=r()<.5?'rgba(255,240,220,.05)':'rgba(0,0,0,.1)';cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+w,y+sk*.4);cx.lineTo(x+w+sk,y+h);cx.lineTo(x+sk*.3,y+h+2);cx.closePath();cx.fill()}
   cx.strokeStyle='rgba(22,19,17,.45)';cx.lineWidth=1.1;for(let yy=10.4*T;yy<12*T;yy+=11){cx.beginPath();for(let x=316.7*T;x<321.8*T;x+=7){const y=yy+Math.sin(x*.045+yy)*1.6+Math.sin(x*.013)*3;x===316.7*T?cx.moveTo(x,y):cx.lineTo(x,y)}cx.stroke()}
   // Erde greift in den Fels
-  cx.fillStyle=colP[319].g1;for(let k=0;k<14;k++){const i=Math.floor(r()*12)+2,[ax,ay]=FOOT[i];cx.beginPath();cx.ellipse(ax*T+(r()-.5)*10,ay*T+(r()-.5)*8,6+r()*8,4+r()*6,r()*3,0,7);cx.fill()}
+  cx.fillStyle=colP[319+DC].g1;for(let k=0;k<14;k++){const i=Math.floor(r()*12)+2,[ax,ay]=FOOT[i];cx.beginPath();cx.ellipse(ax*T+(r()-.5)*10,ay*T+(r()-.5)*8,6+r()*8,4+r()*6,r()*3,0,7);cx.fill()}
   cx.restore();
   // abgebrochene Steine im Erdreich rund um den Fuß, nach außen kleiner und seltener
   for(let k=0;k<22;k++){const i=1+Math.floor(r()*17),[ax,ay]=FOOT[i],[bx,by]=FOOT[i+1],u=r(),ex=(ax+(bx-ax)*u)*T,ey=(ay+(by-ay)*u)*T,nx=(by-ay),ny=-(bx-ax),nl=Math.hypot(nx,ny)||1,d=4+r()*r()*40,w=Math.max(2.2,9-d*.17)*(.6+r()*.5);
@@ -624,7 +663,7 @@ function gSlice(k,px,py,w,al){const m=GRM[k+'M'],P=GRP[k],Pw=P.Mw/2,y=py-P.wl*.2
   while(left>.01){const s=Math.min(left,Pw-u),d=Math.min(s+.6,Pw-u+2.5);cx.drawImage(GR,m[0]+u*2,m[1],d*2,m[3],x,y,d,h);x+=s;left-=s;u=0}cx.globalAlpha=1}
 function gCap(k,side,ex,py,al){const m=GRM[k+side];if(!m||al<=.01)return;const P=GRP[k],e=P[side+'e']*.2,x=side==='L'?ex-e+CAPIN[k]:ex-e-CAPIN[k];
   cx.globalAlpha=al;cx.drawImage(GR,m[0],m[1],m[2],m[3],x,py-P.wl*.2,m[2]/2,m[3]/2);cx.globalAlpha=1}
-const PATHX=[905,960,1090,1140];
+const PATHX=[905,960,1090,1140].map(v=>v+55*T);
 function rockMul(C){if(C===RP)return "rgb(112,106,100)";const v=C.blk.match(/\d+/g).map(Number),k=Math.min(1,.3+C.s*.05),f=Math.max(.06,.45-Math.max(0,C.s-2)*.25),m=v.map(c=>Math.round(c+(255-c)*f));return `rgb(${m.join(',')})`}
 function surfPass(x0,x1,y0,y1,t){
   const isTop=(x,y)=>tile(x,y)==='#'&&(tile(x,y-1)==='X'||!(mode==='mill'&&(x===0||x===W-1))&&!(solid(x,y-1)&&!(mode==='main'&&(tile(x,y-1)==='W'&&x>=ROCKZ[0]&&x<=ROCKZ[1]||tile(x,y-1)==='B'||tile(x,y-1)==='U'))));
@@ -721,7 +760,7 @@ const CROSS_UP=42;
 const HAYB={hay0:[6,331,6,300],hay1:[7,585,6,298],hay2:[7,338,53,347],hay3:[7,600,6,295]};
 function hayBale(bx,by,bw,bh,pair,up,x,y){const n=pair?((x+y)%2?'hay1':'hay3'):(up?'hay0':((x*3+y)%2?'hay2':'hay0')),[x0,x1,y0,y1]=HAYB[n],sx=(bw+3)/(x1-x0),sy=(bh+2)/(y1-y0);
   sDraw(n,bx-1.5-x0*sx,by-1-y0*sy,sW(n)*sx,sH(n)*sy)}
-const BENCH={x:12},CROSS={x:3*T+16},ATREE={x:3*T+52},BARN={x:30*T+8},PAD={x0:43*T,x1:56*T};
+const BENCH={x:12},CROSS={x:3*T+16},ATREE={x:3*T+52},BARN={x:X(30)*T+8},PAD={x0:X(43)*T,x1:X(56)*T};
 function drawCross(b){
   if(stOK){const x=CROSS.x,g=95/990;cx.fillStyle='rgba(0,0,0,.2)';cx.beginPath();cx.ellipse(x+3,b+1,14,3,0,0,7);cx.fill();sFoot('cross',245.7,995,x,b+2,g);return}
   if(sprOK){if(p.intro>0)return;const x=CROSS.x;cx.fillStyle='rgba(0,0,0,.2)';cx.beginPath();cx.ellipse(x+3,b+1,12,3,0,0,7);cx.fill();
@@ -898,7 +937,7 @@ function drawPaddock(b,t){
   cx.fillStyle='#6b4a2f';for(let x=x0;x<=x1+1;x+=52)rr(x-4,b-42,8,44,3,3,0,0);
 }
 // ---------- Bauernhof: Fachwerkhaus, Fachwerk-Silo, Zaun, Weg, Bauer ----------
-const FARM={silo:25.2*T,house:28*T,hw:196,yard:16};
+const FARM={silo:X(25.2)*T,house:X(28)*T,hw:196,yard:16};
 const TIM='#5a3a24',TIMD='#43291a',PLA='#f3e2bf',PLA2='#ead3a6',ROOF='#b4503a',ROOFD='#8e3a2a',SHUT='#4f7a52';
 function beam(x1,y1,x2,y2,w=5){cx.strokeStyle=TIM;cx.lineWidth=w;cx.lineCap='butt';cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2,y2);cx.stroke()}
 function flowerBox(x,y,w){cx.fillStyle='#7a4a2a';cx.fillRect(x-2,y,w+4,5);for(let i=0;i<w;i+=4){cx.fillStyle='#4a7a3a';circ(x+i+2,y-1,2.6);cx.fillStyle=i%8?'#e04a3a':'#f08a3a';circ(x+i+2,y-3,1.7)}}
@@ -918,7 +957,7 @@ function fieldBauer(t){if(t<FBR.lt||t-FBR.lt>1)FBR.t0=t,FBR.lt=t;const dt=t-FBR.
   else{const w=(t-FBR.t0)-1.2;n=w>0&&w<2.6?'i'+Math.min(5,1+Math.floor(w/2.6*5)):'i0'}return n}
 // Bauer im Hintergrund, der das Feld bestellt (eigene Parallaxe: wandert langsamer mit)
 function farField(yg,off,t){
-  const x0=470-off,x1=x0+24*T;
+  const x0=470+55*T*.65-off,x1=x0+24*T;
   if(x1<-50||x0>VW+50)return;
   const Y=hfOK?u=>yg-42-2*Math.sin(u*9):u=>yg-14-52*Math.pow(Math.sin(Math.PI*Math.max(0,Math.min(1,u))),.7);
   if(hfOK){cx.drawImage(plowCanvas(),x0-40,yg-64,x1-x0+80,68);if(bgtOK){bgTree('g1',x0-30,yg-6,78,'#000',0);bgTree('b1',x0-50,yg-2,44,'#000',0);bgTree('b0',x0-8,yg+1,38,'#000',0);bgTree('g0',x1+30,yg-6,84,'#000',0);bgTree('b3',x1+6,yg+1,40,'#000',0);bgTree('b1',x1+50,yg-2,46,'#000',0)}}
@@ -1024,7 +1063,7 @@ function balePair(x,b,sx){fShadow(x,b,22);fBot('bales',x,b+1,sx)}
 function roundBale(x,b,r){cx.fillStyle='#c99a3a';cx.beginPath();cx.ellipse(x,b-r,r*.62,r,0,0,7);cx.fill();cx.fillStyle='#e8c060';cx.beginPath();cx.ellipse(x+r*.25,b-r,r*.55,r*.92,0,0,7);cx.fill();
   cx.strokeStyle='rgba(150,100,30,.6)';cx.lineWidth=1;cx.beginPath();for(let k=.3;k<1;k+=.25){cx.ellipse(x+r*.25,b-r,r*.55*k,r*.92*k,0,0,7)}cx.stroke()}
 // Hof aus gemalten Bögen: Turm mit drehendem Wetterhahn, Fachwerkhaus, Scheune, Staketenzaun mit Tor
-const FS={hx:877,bx:1150};
+const FS={hx:877+55*T,bx:1150+55*T};
 function picketRun(xa,xe,b){const st=31,n=Math.max(1,Math.round((xe-xa)/st));for(let i=0;i<n;i++)fSpr('picket',xa+i*st-16/FAD,b+1-FAM.picket[3]/FAD)}
 // Leichter 3D-Effekt: Seitenwände und Dachflächen, die beim Vorbeilaufen sichtbar werden (Fluchtpunkt = Bildmitte)
 const BG3={
@@ -1133,7 +1172,7 @@ let PROPS=null,PROPS_G=null;
 function surfRow(c){for(let y=0;y<H;y++){const v=g[y][c];if(v==='U')continue;if(SOL.has(v)||v==='-'||v==='^')return SOL.has(v)?y:-1}return -1}
 function buildProps(){const out=[];
   const ok=c=>{const y=surfRow(c);return y>0&&surfRow(c-1)===y&&surfRow(c+1)===y?y:-1};
-  for(const [k,c,r] of[['kd',171,3],['kd',173,1],['kd',174,5],['kd',183,2],['kd',191,6],['kd',206,1],['kd',207,7],['kd',209,3],['bale',116,14],['bale',124,11],['crow',138,0],['bale',152,15],['bale',161,12],['bush',216,0],['log',230,0],['log',128,2],['log',222,4],['log',250,1],['log',269,3],['log',289,5],['log',315,4],['clog',344,0],['clog',351,4],['clog',361,2],['clog',378,3],['clog',384,1],['clog',393,5],['log',323,1],['bush',246,0],['bush',262,0],['bush',358,0],['bush',396,0],['bush',424,0],['rocks',211,3],['rocks',238,2],['rocks',276,4],['rocks',303,3],['rocks',336,2],['rocks',364,4],['rocks',391,3],['rocks',432,2]]){const y=ok(c);if(y>0)out.push({k,x:c*T+16,b:y*T,r})}
+  for(const [k,c,r] of[['kd',171,3],['kd',173,1],['kd',174,5],['kd',183,2],['kd',191,6],['kd',206,1],['kd',207,7],['kd',209,3],['bale',116,14],['bale',124,11],['crow',138,0],['bale',152,15],['bale',161,12],['bush',216,0],['log',230,0],['log',128,2],['log',222,4],['log',250,1],['log',269,3],['log',289,5],['log',315,4],['clog',344,0],['clog',351,4],['clog',361,2],['clog',378,3],['clog',384,1],['clog',393,5],['log',323,1],['bush',246,0],['bush',262,0],['bush',358,0],['bush',396,0],['bush',424,0],['rocks',211,3],['rocks',238,2],['rocks',276,4],['rocks',303,3],['rocks',336,2],['rocks',364,4],['rocks',391,3],['rocks',432,2]].map(([k,c,r])=>[k,X(c),r]).concat(NEWPROPS)){const y=ok(c);if(y>0)out.push({k,x:c*T+16,b:y*T,r})}
   return out}
 function oldScarecrow(x,b,t){
   if(stOK){const g=72/669;sFoot('fscare',227.4,669,x,b+2,g);cx.fillStyle='#16171c';cx.beginPath();cx.ellipse(x+18,b-47,4,2.6,0,0,7);cx.fill();circ(x+21,b-49,1.8);return}
@@ -1184,9 +1223,9 @@ function drawMillScene(t){
 // Reihen kleiner Obstbäume (Apfel, Birne, Kirsche, Pflaume), Blumenwiese, Leiter und Obstkisten
 const ORCH=(()=>{let sd=31;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,back=[],front=[],fl=[];
   const kinds=['apfel','birne','apfel','pflaume','apfel'];
-  for(let x=-20;x<23*T;x+=58+r()*30)back.push({x,k:kinds[Math.floor(r()*kinds.length)],s:.55+r()*.12,ph:r()*6});
-  for(let x=40;x<22*T;x+=120+r()*50){if(x>CROSS.x-70&&x<ATREE.x+120)continue;front.push({x,k:kinds[Math.floor(r()*kinds.length)],s:.78+r()*.14,ph:r()*6})}
-  for(let x=4;x<23*T;x+=5+r()*9)fl.push({x,h:7+r()*15,c:Math.floor(r()*5),ph:r()*6,big:r()<.25});
+  for(let x=-20;x<78*T;x+=58+r()*30)back.push({x,k:kinds[Math.floor(r()*kinds.length)],s:.55+r()*.12,ph:r()*6});
+  for(let x=40;x<77*T;x+=120+r()*50){if(x>CROSS.x-70&&x<ATREE.x+120)continue;front.push({x,k:kinds[Math.floor(r()*kinds.length)],s:.78+r()*.14,ph:r()*6})}
+  for(let x=4;x<78*T;x+=5+r()*9)fl.push({x,h:7+r()*15,c:Math.floor(r()*5),ph:r()*6,big:r()<.25});
   return{back,front,fl}})();
 const FRUIT={apfel:['#c8382c','#e85a44'],birne:['#c9c04a','#e8df7a'],kirsche:['#9a1a2a','#c8384a'],pflaume:['#5a2a6a','#8a4a9a']};
 function fruitTree(x,b,s,k,t,ph,back){
@@ -1219,17 +1258,17 @@ function flowerMeadow(b,t){
     cx.fillStyle=cols[f.c];const r=f.big?3.6:2.4;
     if(f.c===2||f.c===3){for(let i=0;i<5;i++){const a=i/5*6.283;circ(f.x+sw+Math.cos(a)*r*.9,y-f.h+Math.sin(a)*r*.9,r*.6)}cx.fillStyle=f.c===2?'#f0c030':'#c89020';circ(f.x+sw,y-f.h,r*.5)}
     else{circ(f.x+sw,y-f.h,r);cx.fillStyle='rgba(0,0,0,.35)';circ(f.x+sw,y-f.h,r*.35)}}
-  if(stOK)for(let k=0,fx=70;fx<23*T;fx+=88+(k*37)%40,k++){if(fx<cam.x-40||fx>cam.x+VWz+40)continue;const c=Math.floor(fx/T),y=surfRow(c);if(y<=0||surfRow(c-1)!==y||surfRow(c+1)!==y)continue;
+  if(stOK)for(let k=0,fx=70;fx<78*T;fx+=88+(k*37)%40,k++){if(fx<cam.x-40||fx>cam.x+VWz+40)continue;const c=Math.floor(fx/T),y=surfRow(c);if(y<=0||surfRow(c-1)!==y||surfRow(c+1)!==y)continue;
     const n=k%2?'pop':'dai';sFoot(n,n==='pop'?173.9:140.9,n==='pop'?301:272,fx,y*T+3,(n==='pop'?24:21)/(n==='pop'?301:272))}
 }
 function crate(x,b){if(faOK){fShadow(x,b,15);fBot('crates',x,b+1);return}
   cx.fillStyle='#a8784a';cx.fillRect(x-14,b-14,28,14);cx.strokeStyle='#7a5432';cx.lineWidth=1;cx.strokeRect(x-14,b-14,28,14);cx.beginPath();cx.moveTo(x-14,b-7);cx.lineTo(x+14,b-7);cx.stroke();
   for(const [dx,c] of[[-9,'#c8382c'],[-2,'#e85a44'],[5,'#c8382c'],[11,'#c9c04a'],[-6,'#c9c04a'],[2,'#c8382c']]){if(c!=='#c9c04a'&&lootSpr('apple',x+dx,b-16-(dx%2?2:0),8.5,dx*.05))continue;cx.fillStyle=c,circ(x+dx,b-15-(dx%2?2:0),3.4)}}
 function drawOrchard(b,t){
-  if(cam.x>25*T)return;
+  if(cam.x>80*T)return;
   const sr=c=>{const y=surfRow(c);return y>0?y:11},flat=x=>{const c=Math.floor(x/T);return sr(c-1)===sr(c)&&sr(c)===sr(c+1)},base=x=>sr(Math.floor(x/T))*T;
   // hintere Wiese: durchgehender Boden, auf dem die hintere Baumreihe steht (läuft in den Hofplatz aus)
-  const yb=b-16,xe=24*T;
+  const yb=b-16,xe=79*T;
   if(hfOK){const M=meadowCanvas(),sc=.5,w=M.width*sc,h=M.height*sc,xa=Math.max(-60,cam.x-40),xz=Math.min(xe+30,cam.x+VWz+40);
     if(xz>xa){cx.save();cx.beginPath();cx.rect(xa,yb-30,xz-xa,b-yb+40);cx.clip();for(let x=Math.floor(xa/w)*w;x<xz;x+=w-.5)cx.drawImage(M,x,yb-14,w,h);
       cx.fillStyle='rgb(95,126,23)';cx.fillRect(xa,yb-14+h-1,xz-xa,b+6-(yb-14+h));cx.restore()}}
@@ -1550,7 +1589,7 @@ function step(){
   if(p.intro>0){p.intro-=dt;p.sx=1+(p.intro<.8?Math.sin(time*38)*.07:0);
     if(p.intro<=0){p.vy=-330;p.vx=150;p.lock=.45;p.face=1;p.sx=.8;p.sy=1.2;sfx(380,.15,'square',600,.04);burst(p.x+9,p.y+12,10,'#e2c46a',70,.5);say('Die Apfelwiese')}
     else return}
-  if(!farmShown&&p.x>29*T){farmShown=true;say('Der Hof')}
+  if(!farmShown&&p.x>X(29)*T){farmShown=true;say('Der Hof')}
   if(!kingShown&&mode==='main'&&p.x>(goal.x-16)*T){kingShown=true;say('Die Mühle des Rabenkönigs. Geh hinein!')}
   const kd=(keys.r?1:0)-(keys.l?1:0),dir=kd||stickAx;
   if(!p.dead&&fade<.5&&!(trans>.5)){
@@ -1585,7 +1624,7 @@ function step(){
     for(const a of apples)if(a.fall&&!a.got){a.vy=Math.min(a.vy+900*dt,600);a.y+=a.vy*dt;const fy=floorY(a.x,a.y+5);if(fy!==null&&a.y+5>=fy&&a.vy>0){a.y=fy-5;if(a.vy>160){a.vy*=-.3}else{a.fall=false;a.vy=0}}if(a.y>H*T+60)a.got=true}
     for(const a of apples)if(!a.got&&Math.abs(p.x+p.w/2-a.x)<14&&Math.abs(p.y+p.h/2-a.y)<20){a.got=true;applesGot++;if(p.hp<p.mx)p.hp++;sfx(660,.15,'triangle',990,.06);burst(a.x,a.y,10,'#e0483a',80,.5);if(applesGot===1)say('Ein Apfel!')}
     if(mode==='cave'&&room.gold&&!room.gold.got&&Math.abs(p.x+p.w/2-room.gold.x)<16&&Math.abs(p.y+p.h/2-room.gold.y)<22){const gd=room.gold;gd.got=true;p.mx=3;p.hp=3;burst(gd.x,gd.y,40,'#ffd24a',200,.9);if(AU.master)tada();else sfx(880,.3,'triangle',1320,.07);say('Ein goldener Apfel! Du hast jetzt einen Lebensapfel mehr.')}
-    if(mode==='main'){const sc=Math.round(sAt(p.x));if(sc!==scene){scene=sc;say(SC[sc].name)}const ink=p.x>172*T&&p.x<206*T;if(ink&&!inKF)say('Das Kürbisfeld');inKF=ink}
+    if(mode==='main'){const sc=Math.round(sAt(p.x));if(sc!==scene){scene=sc;say(SC[sc].name)}const ink=p.x>343*T&&p.x<417*T;if(ink&&!inKF)say('Das Kürbisfeld');inKF=ink}
     else{
       const ob=p.ground&&tile(Math.floor((p.x+p.w/2)/T),Math.floor((p.y+p.h+1)/T))==='X';if(ob&&!onBear&&B.st==='sleep')bearLand();onBear=ob}
     if(mode==='cave')updateBear();
@@ -1676,10 +1715,10 @@ const MEADOW={mid:['tree','bush','tree'],near:['bush','flowers','tree','flowers'
 function genLayer(f,key,si,mul,seed){
   const r=rnd(seed),out=[],span=(W*T-VW)*f+VW+200;let lx=-100;
   while(lx<span){
-    const wx=(lx-VW/2)/f+VW/2,s=sAt(wx),fl=Math.floor(s),sc=Math.min(5,r()<s-fl?fl+1:fl),L=(sc===0&&wx<27*T)?MEADOW[key]:KINDS[sc][key];
+    const wx=(lx-VW/2)/f+VW/2,s=sAt(wx),fl=Math.floor(s),sc=Math.min(5,r()<s-fl?fl+1:fl),L=(sc===0&&wx<82*T)?MEADOW[key]:KINDS[sc][key];
     out.push({lx,k:L[Math.floor(r()*L.length)],sc,col:pal(s)[key],h:.75+r()*.5,r:r()});
     let sp=KINDS[sc].sp[si]*mul*(.6+r()*.8);
-    if(sc===3)sp*=Math.max(.3,1-.7*Math.min(1,Math.max(0,(wx-270*T)/(70*T))));
+    if(sc===3)sp*=Math.max(.3,1-.7*Math.min(1,Math.max(0,(wx-540*T)/(140*T))));
     lx+=sp;
   }
   return out;
@@ -1930,7 +1969,7 @@ function ravenBody(t,ph,rate,loot,glint,dT=0,big=false){
 // Die Henne sucht vor dem Gehege ihr Küken; das Küken wird im Feld von zwei Bodenraben bedrängt,
 // schenkt nach der Rettung seine Feder (Doppelsprung) und läuft heim. Wer das Wiedersehen anschaut, bekommt 5 Glühwürmchen.
 const HU=new Image(),HUM={"mwalk":[[0,585,92,117,50.1,117],[0,704,96,111,50.2,111],[819,585,98,112,50.2,112],[609,704,102,99,49.0,99],[624,585,97,113,50.8,113],[526,585,96,114,49.2,114],[98,704,100,110,51.5,110],[94,585,91,117,49.3,117]],"mlook":[[478,463,86,119,46.5,119],[586,322,93,121,47.5,121],[802,322,86,120,46.8,120],[890,322,84,120,46.2,120],[486,322,98,122,49.6,122],[0,463,84,120,46.2,120],[566,463,83,119,45.2,119],[651,463,87,119,46.1,119]],"mjoy":[[723,585,94,113,50.5,113],[919,585,97,112,50.2,112],[200,704,100,110,51.4,110],[302,704,102,107,52.3,107],[406,704,101,107,51.5,107],[509,704,98,107,51.2,107],[371,322,113,126,56.4,126],[112,322,114,128,53.9,128],[407,585,117,116,56.6,116],[228,322,141,127,65.6,127]],"cwalk":[[801,915,41,56,20.4,56],[664,915,42,57,20.7,57],[844,915,41,56,20.1,56],[249,995,41,54,20.1,54],[526,995,43,52,21.2,52],[292,995,40,54,19.5,54],[887,915,41,56,20.0,56],[621,915,41,58,20.6,58]],"cscared":[[801,995,45,47,23.7,47],[657,995,46,48,24.5,48],[705,995,47,48,25.0,48],[848,995,44,47,23.1,47],[754,995,45,48,23.4,48],[613,995,42,49,21.7,49],[571,995,40,51,20.0,51],[429,995,39,53,19.8,53],[930,915,38,56,19.3,56],[708,915,45,57,21.3,57]],"cfeather":[[970,915,52,56,25.3,56],[334,995,47,54,22.7,54],[383,995,44,54,22.3,54],[470,995,54,53,22.2,53],[193,995,54,55,22.5,55],[0,995,46,56,21.2,56],[48,995,44,56,20.9,56],[94,995,49,56,22.3,56],[145,995,46,56,21.1,56],[755,915,44,57,21.3,57]],"reunion":[[86,463,138,120,63.6,120],[740,463,111,118,53.9,118],[187,585,104,117,54.7,117],[853,463,103,118,53.2,118],[293,585,112,117,58.1,117],[226,463,123,120,59.0,120],[351,463,125,120,56.4,120],[681,322,119,121,61.2,121]],"hens":[[342,817,80,92,41.9,92],[865,817,82,78,36.5,78],[780,817,83,79,36.3,79],[0,915,88,78,41.7,78],[424,817,80,92,42.2,92],[713,704,84,97,44.1,97],[0,817,83,96,44.0,96],[85,817,82,96,42.7,96],[799,704,84,97,44.6,97],[885,704,85,97,44.8,97],[169,817,84,96,43.8,96],[506,817,88,88,41.6,88],[596,817,91,88,43.3,88],[689,817,89,87,39.3,87],[255,817,85,96,44.5,96],[287,915,98,70,48.5,70],[90,915,97,74,48.2,74],[189,915,96,73,47.0,73],[387,915,95,70,46.6,70],[484,915,97,69,47.9,69]],"rooster":[[0,322,110,139,59.1,139],[803,0,115,141,61.6,141],[454,0,108,149,58.7,149],[334,0,118,151,62.5,151],[564,0,124,149,62.5,149],[690,0,111,143,59.1,143]],"coop":[[0,0,332,320,165.9,320]],"feather":[[583,915,36,60,17.0,60]]};let huOK=false;HU.onload=()=>{huOK=true};HU.src='sprites/huhn.webp';
-const HUR=4,PEN={x0:56.8*T,x1:64.6*T},CHX=250,CHB=5;
+const HUR=4,PEN={x0:X(56.8)*T,x1:X(64.6)*T},CHX=250,CHB=5;
 let CH=null;
 function mkChick(){return{st:'search',mx:PEN.x0+3*T,md:1,mt:2,mm:'walk',bub:0,bonus:false,ht:0,hx:0,
   c:{st:'hide',x:7.5*T,y:KFL*T,t:0,face:-1,hop:null,v:0,dist:0},fe:null}}
@@ -2340,7 +2379,7 @@ function draw(now){
   drawClouds(P,t);
   // ===== Ebene 2: Landschaft (Hügel und Wälder, Parallaxe) =====
   const fb=256+(88-cam.y)*.15,cl=v=>Math.max(0,Math.min(1,v)),wf=feOK?cl(1-(Math.abs(P.s-1)-.25)/.5):0,wh=hfOK?(feOK?cl((.75-P.s)/.5):cl((2-P.s)/.6)):0;let pa=wh+wf,wp=1-pa;const 
-    fmix=cl(.04+Math.max(0,P.s-1)*.4),wk=kuOK?cl((cam.x+VWz/2-168*T)/(10*T)):0,PZ=[['far','mid','mid',wh,Math.min(.6,.08+P.s*.3),Math.min(.6,.05+P.s*.3),[114,160,122],[95,126,23]],['ffar','fmid','fmid',wf*(1-wk),fmix,fmix,FEI.ffar.bot,FEI.fmid.bot],['kfar','kmid','kmid',wf*wk,fmix,fmix,KUI.kfar.bot,KUI.kmid.bot]];
+    fmix=cl(.04+Math.max(0,P.s-1)*.4),wk=kuOK?cl((cam.x+VWz/2-338*T)/(10*T)):0,PZ=[['far','mid','mid',wh,Math.min(.6,.08+P.s*.3),Math.min(.6,.05+P.s*.3),[114,160,122],[95,126,23]],['ffar','fmid','fmid',wf*(1-wk),fmix,fmix,FEI.ffar.bot,FEI.fmid.bot],['kfar','kmid','kmid',wf*wk,fmix,fmix,KUI.kfar.bot,KUI.kmid.bot]];
     for(const [z,f_,m_,ok,ms] of [[2,'wfar','wmid',z2OK,.5],[3,'dfar','dmid',z2OK,.56],[4,'bfar','bmid',z3OK,.56],[5,'nfar','afar',z3OK,.5]])if(ok){const w=cl(1-(Math.abs(P.s-z)-.25)/.5);PZ.push([f_,m_,m_,w,0,0,ZI[f_].bot,ZI[m_].bot,ms])}
     {const tot=PZ.reduce((a,z)=>a+z[3],0);pa=Math.min(1,tot);wp=1-pa}
     const _pz=0,
@@ -2375,7 +2414,7 @@ function draw(now){
   if(mode==='kurbis')kRoomBg(t);
   if(mode==='main')kHouse();
   for(const tr of trees)if(tr.cx>cam.x-220&&tr.cx<cam.x+VWz+220)platTree(tr,t);
-  if(mode==='main'&&PILE.x1+80>cam.x&&PILE.x0-80<cam.x+VWz)drawPile(t);
+  if(mode==='main'&&PILE.x1+80>cam.x&&PILE.x0-80<cam.x+VWz){cx.save();cx.translate(DC*T,0);drawPile(t);cx.restore()}
   if(mode==='main')drawMillScene(t);
   // ===== Ebene 4: Spielebene (Boden, Plattformen, Sammelobjekte, Gegner, Figur) =====
   // Erdlöcher: Innenwand aus Erde, die nach unten in den Schatten fällt
@@ -2502,9 +2541,9 @@ function draw(now){
     else if(tile(x,y-1)==='B'&&sc<=1){ // loses Heu am Fuß der Ballen
       cx.lineWidth=1;cx.lineCap='round';for(let k=0;k<9;k++){const hx=px-6+rn()*(T+12);if(solid(Math.floor(hx/T),y-1)&&tile(Math.floor(hx/T),y-1)!=='B')continue;const l=4+rn()*7,a=(rn()-.5)*.8;cx.strokeStyle=k%3?'rgba(225,190,105,.9)':'rgba(170,125,50,.8)';cx.beginPath();cx.moveTo(hx,py+1+rn()*2);cx.lineTo(hx+Math.cos(a)*l,py+1+Math.sin(a)*l-1);cx.stroke()}}
   }
-  if(mode==='main'&&PILE.x1+80>cam.x&&PILE.x0-80<cam.x+VWz)cliffFoot(t);
+  if(mode==='main'&&PILE.x1+80>cam.x&&PILE.x0-80<cam.x+VWz){cx.save();cx.translate(DC*T,0);cliffFoot(t);cx.restore()}
   // Felsblock der Höhle vor der Erdkante des Hügels (gleiches Bild, nur der rechte Teil)
-  if(mode==='main'&&cvOK&&PILE.x1+80>cam.x&&PILE.x0-80<cam.x+VWz){cx.save();cx.beginPath();cx.rect(319.7*T,0,4*T,13*T);cx.clip();caveImg(t);cx.restore()}
+  if(mode==='main'&&cvOK&&PILE.x1+80>cam.x&&PILE.x0-80<cam.x+VWz){cx.save();cx.translate(DC*T,0);cx.beginPath();cx.rect(319.7*T,0,4*T,13*T);cx.clip();caveImg(t);cx.restore()}
   // Gruben: unten dunkel auslaufen lassen statt harter Kante
   if(mode==='cave'){roomFg(t);bearFlies(t,fdt)}
   if(mode==='mill')millFg(t);
@@ -2654,7 +2693,7 @@ function loop(now){
   last=now;draw(now);requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__dbg={ks:()=>({mode,zoom:+zoom.toFixed(3),VWz:Math.round(VWz),camx:Math.round(cam.x),px:+(p.x/T).toFixed(1),py:+(p.y/T).toFixed(1),door:!!atDoor(),dbl:p.dbl,c:CH.c.st,cx:+(CH.c.x/T).toFixed(1),cy:CH.c.y,en:enemies.filter(e=>e.chk).map(e=>[e.alive,+(e.x/T).toFixed(1),e.st])}),kkill:()=>{for(const e of enemies)if(e.chk)e.alive=false},chick:()=>({st:CH.st,c:{st:CH.c.st,x:Math.round(CH.c.x/T*10)/10,y:Math.round(CH.c.y)},mx:Math.round(CH.mx/T*10)/10,bonus:CH.bonus,dbl:p.dbl,seeds,seedsTotal,fe:!!CH.fe,chk:enemies.filter(e=>e.chk).map(e=>[e.alive,Math.round(e.x/T*10)/10,e.st])}),killChk:()=>{for(const e of enemies)if(e.chk)e.alive=false},ck:()=>[CH.c.st,K.st,!!CH.surv,!!CH.eaten],hit:()=>{p.inv=0;p.hp=3;hurt(K.x+K.w/2)},md:()=>MDROP.map(d=>[d.k[0],+(d.x/T).toFixed(1),+(d.y/T).toFixed(1),d.rest,!!d.gone]),chickAt:(x,st)=>{Object.assign(CH.c,{st:st||'follow',x:x*T,y:11*T,t:3,vx:0,vy:0,gr:false})},orch:()=>({front:ORCH.front.map(q=>[Math.round(q.x),q.k,+q.s.toFixed(2)]),cross:CROSS.x,at:ATREE.x}),fb:()=>({...FBR,cx:cam.x}),col:(a,b)=>{const o=[];for(let x=a;x<=b;x++){let r='';for(let y=0;y<H;y++)r+=g[y][x];o.push(x+' '+r)}return o.join('\n')},W:()=>W,props:()=>(PROPS||[]).map(q=>[q.k,q.x/T|0,q.b/T]),trs:()=>trees.map(t=>[t.cx,t.top,t.tx,t.tb,t.sd,t.x0,t.x1,t.bot,t.rooted,Math.round(colP[Math.floor(t.cx/T)].s)]),aps:()=>apples.filter(a=>a.hang).map(a=>[Math.round(a.x),Math.round(a.y)]),rvs:a=>{ravens=a},scr:o=>{if(o){bearWoke=o.w;bearCalm=o.c;bearOut=o.o}return {lit:lit.size,litTotal,bearWoke,bearCalm,bearOut}},rv:()=>ravens.map(r=>[r.vx,r.loot]),en:()=>enemies.filter(e=>e.alive).map(e=>[e.x,e.y,e.w]),st:()=>({seeds,seedsTotal}),ap:()=>({left:dropsLeft,list:apples.filter(a=>!a.got).map(a=>[Math.round(a.x/32),Math.round(a.y),!!a.fall,a.got])}),map:()=>g.map(r=>r.join?r.join(""):r),lvl:()=>{if(!AU.an){AU.an=ac.createAnalyser();AU.an.fftSize=2048;AU.lim.connect(AU.an);AU.pk=0;AU.sum=0;AU.n=0;setInterval(()=>{const d=new Float32Array(2048);AU.an.getFloatTimeDomainData(d);for(const v of d){AU.pk=Math.max(AU.pk,Math.abs(v));AU.sum+=v*v;AU.n++}},40)}const r={peak:+AU.pk.toFixed(3),rms:+Math.sqrt(AU.sum/Math.max(1,AU.n)).toFixed(4)};AU.pk=0;AU.sum=0;AU.n=0;return r},au:()=>({mood:AU.mood,step:AU.step,on:AU.on,st:ac&&ac.state}),boss2:()=>({st:K.st,tm:K.tm}),crown:()=>K.crown&&{x:K.crown.x,y:K.crown.y,rest:K.crown.rest},warpPx:(x,y)=>{p.x=x-p.w/2;p.y=y-p.h;p.vx=p.vy=0},kill:()=>{p.hp=1;p.inv=0;hurt(K.x)},K:()=>({x:K.x/T,y:K.y/T,g:K.ground,inv:K.inv,py:p.y/T,pvy:p.vy}),hp:()=>p.hp,boss:()=>({st:K.st,hp:K.hp,y:K.y,h:K.h,glide:K.glide}),stomp:()=>{K.inv=0;K.st='walk';p.x=K.x+K.w/2-9;p.y=K.y-p.h-4;p.vy=200;p.vx=0},get:()=>({x:p.x/T,y:p.y/T,deaths,seeds,dbl:p.dbl,st,mode,applesGot,applesTotal}),warp:(x,y)=>{p.x=x*T+6;p.y=(y+1)*T-p.h;p.vx=p.vy=0;cam.x=Math.max(0,p.x-VW/2);p.dbl=x>210||p.dbl}};
+window.__dbg={ks:()=>({mode,zoom:+zoom.toFixed(3),VWz:Math.round(VWz),camx:Math.round(cam.x),px:+(p.x/T).toFixed(1),py:+(p.y/T).toFixed(1),door:!!atDoor(),dbl:p.dbl,c:CH.c.st,cx:+(CH.c.x/T).toFixed(1),cy:CH.c.y,en:enemies.filter(e=>e.chk).map(e=>[e.alive,+(e.x/T).toFixed(1),e.st])}),kkill:()=>{for(const e of enemies)if(e.chk)e.alive=false},chick:()=>({st:CH.st,c:{st:CH.c.st,x:Math.round(CH.c.x/T*10)/10,y:Math.round(CH.c.y)},mx:Math.round(CH.mx/T*10)/10,bonus:CH.bonus,dbl:p.dbl,seeds,seedsTotal,fe:!!CH.fe,chk:enemies.filter(e=>e.chk).map(e=>[e.alive,Math.round(e.x/T*10)/10,e.st])}),killChk:()=>{for(const e of enemies)if(e.chk)e.alive=false},ck:()=>[CH.c.st,K.st,!!CH.surv,!!CH.eaten],hit:()=>{p.inv=0;p.hp=3;hurt(K.x+K.w/2)},md:()=>MDROP.map(d=>[d.k[0],+(d.x/T).toFixed(1),+(d.y/T).toFixed(1),d.rest,!!d.gone]),chickAt:(x,st)=>{Object.assign(CH.c,{st:st||'follow',x:x*T,y:11*T,t:3,vx:0,vy:0,gr:false})},orch:()=>({front:ORCH.front.map(q=>[Math.round(q.x),q.k,+q.s.toFixed(2)]),cross:CROSS.x,at:ATREE.x}),fb:()=>({...FBR,cx:cam.x}),col:(a,b)=>{const o=[];for(let x=a;x<=b;x++){let r='';for(let y=0;y<H;y++)r+=g[y][x];o.push(x+' '+r)}return o.join('\n')},W:()=>W,props:()=>(PROPS||[]).map(q=>[q.k,q.x/T|0,q.b/T]),trs:()=>trees.map(t=>[t.cx,t.top,t.tx,t.tb,t.sd,t.x0,t.x1,t.bot,t.rooted,Math.round(colP[Math.floor(t.cx/T)].s)]),aps:()=>apples.filter(a=>a.hang).map(a=>[Math.round(a.x),Math.round(a.y)]),rvs:a=>{ravens=a},scr:o=>{if(o){bearWoke=o.w;bearCalm=o.c;bearOut=o.o}return {lit:lit.size,litTotal,bearWoke,bearCalm,bearOut}},rv:()=>ravens.map(r=>[r.vx,r.loot]),en:()=>enemies.filter(e=>e.alive).map(e=>[e.x,e.y,e.w]),st:()=>({seeds,seedsTotal}),ap:()=>({left:dropsLeft,list:apples.filter(a=>!a.got).map(a=>[Math.round(a.x/32),Math.round(a.y),!!a.fall,a.got])}),map:()=>g.map(r=>r.join?r.join(""):r),lvl:()=>{if(!AU.an){AU.an=ac.createAnalyser();AU.an.fftSize=2048;AU.lim.connect(AU.an);AU.pk=0;AU.sum=0;AU.n=0;setInterval(()=>{const d=new Float32Array(2048);AU.an.getFloatTimeDomainData(d);for(const v of d){AU.pk=Math.max(AU.pk,Math.abs(v));AU.sum+=v*v;AU.n++}},40)}const r={peak:+AU.pk.toFixed(3),rms:+Math.sqrt(AU.sum/Math.max(1,AU.n)).toFixed(4)};AU.pk=0;AU.sum=0;AU.n=0;return r},au:()=>({mood:AU.mood,step:AU.step,on:AU.on,st:ac&&ac.state}),boss2:()=>({st:K.st,tm:K.tm}),crown:()=>K.crown&&{x:K.crown.x,y:K.crown.y,rest:K.crown.rest},warpPx:(x,y)=>{p.x=x-p.w/2;p.y=y-p.h;p.vx=p.vy=0},kill:()=>{p.hp=1;p.inv=0;hurt(K.x)},K:()=>({x:K.x/T,y:K.y/T,g:K.ground,inv:K.inv,py:p.y/T,pvy:p.vy}),hp:()=>p.hp,boss:()=>({st:K.st,hp:K.hp,y:K.y,h:K.h,glide:K.glide}),stomp:()=>{K.inv=0;K.st='walk';p.x=K.x+K.w/2-9;p.y=K.y-p.h-4;p.vy=200;p.vx=0},get:()=>({x:p.x/T,y:p.y/T,deaths,seeds,dbl:p.dbl,st,mode,applesGot,applesTotal}),warp:(x,y)=>{p.x=x*T+6;p.y=(y+1)*T-p.h;p.vx=p.vy=0;cam.x=Math.max(0,p.x-VW/2);p.dbl=x>420||p.dbl},god:()=>{p.inv=999;p.hp=9;p.mx=9}};
 }
 </script>
 </body>
