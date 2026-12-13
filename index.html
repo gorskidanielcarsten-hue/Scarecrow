@@ -1019,7 +1019,7 @@ function drawFarmSpr(b,t){
   const vn=FAM.vane,px=tl+76.6/FAD,ang=Math.sin(t*.45)*.9+Math.sin(t*1.7)*.15,sx=Math.cos(ang);
   cx.save();cx.translate(px,tt);cx.scale(Math.abs(sx)<.12?.12*Math.sign(sx||1):sx,1);cx.drawImage(FA,vn[0],vn[1],vn[2],vn[3],-76.6/FAD,-vn[3]/FAD+1,vn[2]/FAD,vn[3]/FAD);cx.restore();
   // Scheune
-  const bn=FAM.barn,bt=yb+2-bn[3]/FAD,bx=FS.bx+fPar(FS.bx+bn[2]/FAD/2,FPAR.barn);baseShadow(bx,bn[2]/FAD,yb);fSpr('barn',bx,bt);
+  const bn=FAM.barn,bt=yb+9-bn[3]/FAD,bx=FS.bx+fPar(FS.bx+bn[2]/FAD/2,FPAR.barn);baseShadow(bx,bn[2]/FAD,yb+7);fSpr('barn',bx,bt);
   // Haus
   const hs=FAM.house,hx0=FS.hx,hx=hx0+fPar(hx0+hs[2]/FAD/2,FPAR.house),ht=yb+2-hs[3]/FAD,door=hx+117.6,door0=hx0+117.6;baseShadow(hx,hs[2]/FAD,yb);
   // Kaminrauch
