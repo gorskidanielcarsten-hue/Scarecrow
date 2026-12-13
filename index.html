@@ -603,13 +603,18 @@ function surfMix(x){const s=colP[x].s,i=Math.min(5,Math.floor(s)),f=s-i,o=[[SURF
 // ---------- Hof: Hofplatz, gemalte Hügel, gepflügtes Feld, Pferde ----------
 const HF=new Image(),HFM={"mid":[0,0,1718,184],"far":[0,188,1718,117],"hb0":[1722,188,126,116],"hb3":[1852,188,142,116],"hw0":[0,309,153,116],"hw6":[157,309,128,116],"hw1":[289,309,150,112],"hw2":[443,309,147,107],"hw5":[594,309,148,107],"hw4":[746,309,147,105],"hw3":[897,309,149,104],"hw7":[1050,309,138,97],"plow":[0,429,1080,92],"hb1":[1084,429,128,91],"hw8":[1216,429,135,87],"hb2":[1355,429,122,83],"yardM":[1481,429,451,72],"yardL":[1936,429,76,72],"yardR":[0,525,74,72]},HFI={"yard":{"top":39,"bot":197,"h":240,"K":0.3,"Mw":447},"far":{"Mw":1714,"h":117},"mid":{"Mw":1714,"h":184},"hb0":{"ax":49.9},"hb1":{"ax":50.1},"hb2":{"ax":63.0},"hb3":{"ax":68.9},"hw0":{"ax":78.7},"hw1":{"ax":79.2},"hw2":{"ax":78.5},"hw3":{"ax":78.9},"hw4":{"ax":77.6},"hw5":{"ax":78.2},"hw6":{"ax":53.4},"hw7":{"ax":55.6},"hw8":{"ax":71.9}};let hfOK=false;HF.onload=()=>{hfOK=true};HF.src='sprites/hof.webp';
 const FE=new Image(),FEM={"fmid":[0,0,1718,263],"ffar":[0,267,1718,158],"l3":[1722,267,159,76],"l2":[1885,267,79,52],"l0":[0,429,152,48],"l1":[156,429,76,40],"l4":[236,429,45,34],"l5":[285,429,59,22]},FEI={"ffar":{"Mw":1714,"h":158,"bot":[121,126,31]},"fmid":{"Mw":1714,"h":263,"bot":[131,125,22]},"l0":{"h":24},"l1":{"h":20},"l2":{"h":26},"l3":{"h":38},"l4":{"h":17},"l5":{"h":11}};let feOK=false;FE.onload=()=>{feOK=true};FE.src='sprites/feld.webp';
-const SK=new Image(),SKM={"b4":[0,0,1672,941],"b1":[0,945,1024,576],"b2":[1028,945,1024,576],"b3":[0,1525,1024,576],"sun":[1028,1525,256,256],"moon":[1288,1525,256,256]};let skOK=false;SK.onload=()=>{skOK=true};SK.src='sprites/sky.webp';
+const SK=new Image(),SKM={"b4":[0,0,1672,941],"b1":[0,945,1024,576],"b2":[1028,945,1024,576],"b3":[0,1525,1024,576],"sun":[1028,1525,256,256],"moon":[1288,1525,256,256]};let skOK=false;SK.onload=()=>{skOK=true;setTimeout(skPrep,50)};SK.src='sprites/sky.webp';
 // gemalter Himmel: vier Stimmungen über den Weg, je zwei benachbarte überblendet
 const SKYA=[['b1',0],['b2',1.4],['b3',3.4],['b4',4.8]];
 function skyPaint(s){let i=0;while(i<SKYA.length-2&&s>SKYA[i+1][1])i++;const [a,sa]=SKYA[i],[b,sb]=SKYA[i+1],u=Math.max(0,Math.min(1,(s-sa)/(sb-sa)));
-  const one=(n,al)=>{if(al<=.01)return;const f=SKM[n],k=Math.max(VW/f[2],VH/f[3]),w=f[2]*k,h=f[3]*k;cx.globalAlpha=al;cx.drawImage(SK,f[0],f[1],f[2],f[3],(VW-w)/2,VH-h,w,h)};
+  const one=(n,al)=>{if(al<=.01)return;const f=SKM[n],k=Math.max(VW/f[2],VH/f[3]),w=f[2]*k,h=f[3]*k,o=skB(n);cx.globalAlpha=al;if(o)cx.drawImage(o,(VW-w)/2,VH-h,w,h);else cx.drawImage(SK,f[0],f[1],f[2],f[3],(VW-w)/2,VH-h,w,h)};
   one(a,1);one(b,u);cx.globalAlpha=1}
-function skyBody(n,x,y,r,al,gc){if(al<=.01)return;const f=SKM[n];cx.globalAlpha=al;glow(x,y,r*5,gc);cx.drawImage(SK,f[0],f[1],f[2],f[3],x-r,y-r,r*2,r*2);cx.globalAlpha=1}
+function skyBody(n,x,y,r,al,gc){if(al<=.01)return;const f=SKM[n],o=skB(n);cx.globalAlpha=al;glow(x,y,r*5,gc);if(o){const R=r*(1+2*o.P/f[2]);cx.drawImage(o,x-R,y-R,R*2,R*2)}else cx.drawImage(SK,f[0],f[1],f[2],f[3],x-r,y-r,r*2,r*2);cx.globalAlpha=1}
+// Himmel, Sonne und Mond einmalig gaußweich vorberechnet (nacheinander, damit kein Ruckeln entsteht)
+const SKB={},SKSIG={b1:2.6,b2:2.6,b3:2.6,b4:3.4,sun:5,moon:2.6};
+function skB(n){const o=SKB[n];return o&&o!=='…'?o:null}
+function skPrep(){const n=Object.keys(SKSIG).find(k=>!SKB[k]);if(!n)return;const f=SKM[n],c=document.createElement('canvas');c.width=f[2];c.height=f[3];c.getContext('2d').drawImage(SK,f[0],f[1],f[2],f[3],0,0,f[2],f[3]);
+  const P=n==='sun'||n==='moon'?16:0;SKB[n]=gaussBlur(c,P,SKSIG[n]);setTimeout(skPrep,30)}
 const Z2=new Image(),Z3=new Image(),CL=new Image(),Z2M={"dmid":[0,0,1718,544],"wmid":[0,548,1718,421],"dfar":[0,973,1718,270],"wfar":[0,1247,1718,214]},Z3M={"bmid":[0,0,1718,558],"bfar":[0,562,1718,450],"afar":[0,1016,1718,274],"nfar":[0,1294,1718,225],"k3":[0,1523,152,80],"k0":[156,1523,237,52],"k2":[397,1523,103,48],"k1":[504,1523,118,44],"k4":[626,1523,55,36],"k5":[685,1523,67,26]},CLM={"k20":[0,0,346,178],"k11":[350,0,370,169],"k01":[724,0,336,164],"k10":[1064,0,358,158],"k21":[0,182,365,158],"k00":[369,182,348,152],"k22":[721,182,291,109],"k12":[1016,182,298,106],"k13":[0,344,301,106],"k02":[305,344,256,98],"k03":[565,344,268,94],"k23":[837,344,341,92],"k14":[1182,344,251,42],"k24":[0,454,314,41],"k04":[318,454,172,40],"k15":[494,454,281,40],"k25":[779,454,266,32],"k05":[1049,454,171,29]},ZI={"wfar":{"Mw":1714,"h":214,"bot":[86,95,52]},"wmid":{"Mw":1714,"h":421,"bot":[94,93,29]},"dfar":{"Mw":1714,"h":270,"bot":[49,42,57]},"dmid":{"Mw":1714,"h":544,"bot":[78,44,37]},"bfar":{"Mw":1714,"h":450,"bot":[26,25,37]},"bmid":{"Mw":1714,"h":558,"bot":[57,25,18]},"afar":{"Mw":1714,"h":274,"bot":[28,31,41]},"nfar":{"Mw":1714,"h":225,"bot":[14,32,64]},"k0":{"h":26},"k1":{"h":22},"k2":{"h":24},"k3":{"h":40},"k4":{"h":18},"k5":{"h":13}};let z2OK=false,z3OK=false,clOK=false;Z2.onload=()=>{z2OK=true};Z3.onload=()=>{z3OK=true};CL.onload=()=>{clOK=true};Z2.src='sprites/zone2.webp';Z3.src='sprites/zone3.webp';CL.src='sprites/clouds.webp';
 const atlOf=n=>FEM[n]?[FE,FEM[n],FEI[n]]:Z2M[n]?[Z2,Z2M[n],ZI[n]]:Z3M[n]?[Z3,Z3M[n],ZI[n]]:[HF,HFM[n],HFI[n]];
 const MEADC={};function meadowCanvas(n='mid'){if(MEADC[n])return MEADC[n];const [im,f]=atlOf(n),h=Math.round(f[3]*.4),c=document.createElement('canvas');c.width=f[2];c.height=h;const q=c.getContext('2d');
@@ -620,9 +625,28 @@ let PLOWC=null;function plowCanvas(){if(PLOWC)return PLOWC;const f=HFM.plow,c=do
   q.globalCompositeOperation='source-atop';const gh=q.createLinearGradient(0,0,0,f[3]);gh.addColorStop(0,'rgba(196,206,190,.35)');gh.addColorStop(.45,'rgba(196,206,190,.08)');gh.addColorStop(.75,'rgba(0,0,0,0)');gh.addColorStop(1,'rgba(30,20,10,.18)');q.fillStyle=gh;q.fillRect(0,0,f[2],f[3]);return PLOWC=c}
 function hfDraw(n,x,y,w,h){const f=HFM[n];cx.drawImage(HF,f[0],f[1],f[2],f[3],x,y,w,h)}
 // gemaltes Panorama, nahtlos wiederholt; tint: Zonenfarbe, Stärke
+// Lebendiges Feuer: die gemalten Flammen werden als Maske herausgelöst und darüber flackernd, züngelnd und nach oben wandernd überblendet
+const FIREN={bfar:1,bmid:1},FIREC={};
+function fireMask(n){if(FIREC[n]!==undefined)return FIREC[n];const [im,f]=atlOf(n),D=2,w=Math.ceil(f[2]/D),h=Math.ceil(f[3]/D);
+  const c=document.createElement('canvas');c.width=w;c.height=h;const q=c.getContext('2d');q.drawImage(im,f[0],f[1],f[2],f[3],0,0,w,h);
+  let id;try{id=q.getImageData(0,0,w,h)}catch(e){return FIREC[n]=null}
+  const d=id.data,lo=new ImageData(w,h),dk=new ImageData(w,h),L=lo.data,K=dk.data;
+  for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2],hot=Math.max(0,Math.min(1,(r-150)/70))*Math.max(0,Math.min(1,(r-b-90)/70))*Math.max(0,Math.min(1,(g-50)/60));if(hot<=0)continue;
+    L[i]=255;L[i+1]=Math.min(255,g*1.1+40);L[i+2]=Math.min(255,b*.5+20);L[i+3]=hot*255;K[i]=70;K[i+1]=16;K[i+2]=6;K[i+3]=hot*255}
+  const mk=x=>{const o=document.createElement('canvas');o.width=w;o.height=h;o.getContext('2d').putImageData(x,0,0);return o};
+  const sh=3,rows=[];for(let r=0;r*sh<h;r++){let any=0;for(let yy=r*sh;yy<Math.min(h,r*sh+sh)&&!any;yy++)for(let x=0;x<w;x+=2)if(K[(yy*w+x)*4+3]>20){any=1;break}if(any)rows.push(r)}
+  return FIREC[n]={lo:mk(lo),dk:mk(dk),D,w,h,sh,rows}}
+function fireAnim(n,sx,y,sc,al){const F=fireMask(n);if(!F)return;const t=lastNow/1000,S=F.D*sc,sh=F.sh;
+  cx.save();
+  for(const j of F.rows){const sy=j*sh,yy=y+sy*S,lift=sy*.045,
+      dx=(Math.sin(lift-t*5.2+sx*.01)+.6*Math.sin(lift*2.3-t*8.7))*(1.1+.3*Math.sin(t*1.3)),
+      up=Math.sin(lift*1.6+t*7.5)*.5+.5,fl=.6+.4*Math.sin(t*11+j*.9)*Math.sin(t*6.1+j*.37);
+    cx.globalCompositeOperation='lighter';cx.globalAlpha=al*.55*up*fl;cx.drawImage(F.lo,0,sy,F.w,sh,sx+dx,yy,F.w*S,sh*S+.5);
+    cx.globalCompositeOperation='source-over';cx.globalAlpha=al*.4*(1-up)*(1.1-fl);cx.drawImage(F.dk,0,sy,F.w,sh,sx-dx*.6,yy,F.w*S,sh*S+.5)}
+  cx.restore()}
 function panoStrip(n,off,bot,sc,col,mix,al,botCol){const [im,f,fi]=atlOf(n),Pw=fi.Mw*sc,h=f[3]*sc,y=bot-h;if(al<=.01)return;
   const src=mix>.02?tinted(im,f,col,Math.round(mix*20)/20):null;cx.globalAlpha=al;
-  for(let sx=-(((off%Pw)+Pw)%Pw);sx<VW;sx+=Pw-.5){if(src)cx.drawImage(src,0,0,f[2],f[3],sx,y,f[2]*sc,h);else cx.drawImage(im,f[0],f[1],f[2],f[3],sx,y,f[2]*sc,h)}
+  for(let sx=-(((off%Pw)+Pw)%Pw);sx<VW;sx+=Pw-.5){if(src)cx.drawImage(src,0,0,f[2],f[3],sx,y,f[2]*sc,h);else cx.drawImage(im,f[0],f[1],f[2],f[3],sx,y,f[2]*sc,h);if(FIREN[n])fireAnim(n,sx,y,sc,al)}
   const [r,g,b]=qCol(col),m=Math.round(mix*20)/20;cx.fillStyle=`rgb(${botCol.map((v,i)=>Math.round(v*(1-m)+[r,g,b][i]*m)).join(',')})`;cx.fillRect(0,bot-.5,VW,VH-bot+1);cx.globalAlpha=1}
 function hofYard(b){const Y=HFI.yard,yb=b-FARM.yard,ws=22/(Y.bot-Y.top)/Y.K,top=yb-3-Y.top*Y.K*ws,M=HFM.yardM,h=M[3]*ws,Pw=Y.Mw*ws;
   const x0=FARM.silo-56,x1=FARM.house+FARM.hw+86;cx.save();cx.beginPath();cx.rect(x0,top-20,x1-x0,h+40);cx.clip();
