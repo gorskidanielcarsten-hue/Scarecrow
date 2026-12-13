@@ -139,7 +139,7 @@ function build(){
   const rground=(x0,x1,top)=>rfill(x0,x1,top,H-1),rrow=(x0,x1,y,c)=>rfill(x0,x1,y,y,c),rput=(x,y,c)=>{g[y][x]=c};
   // Apfelwiese (Start) und Hof mit Scheune, Heuballen, Pferdekoppel
   rground(0,59,11);rfill(15,18,10,10);rrow(16,17,8,'o');rrow(21,23,9,'o');
-  rfill(38,39,10,10,'B');rfill(40,41,9,10,'B');rrow(40,41,8,'o');rrow(47,51,9,'o');rput(58,10,'C');
+  rfill(38,39,10,10,'B');rfill(40,41,9,10,'B');rrow(40,41,8,'o');rrow(47,51,9,'o');rput(74,10,'C');
   // ab hier der bisherige Level, um O Kacheln verschoben
   const O=60,fill=(x0,x1,y0,y1,c)=>rfill(x0+O,x1+O,y0,y1,c),ground=(x0,x1,top)=>rground(x0+O,x1+O,top),row=(x0,x1,y,c)=>rrow(x0+O,x1+O,y,c),put=(x,y,c)=>rput(x+O,y,c);
   // Hof (Fortsetzung)
@@ -1582,18 +1582,18 @@ function win(){
   let rec='';
   if(!best||time<best){best=time;rec='Neue Bestzeit!';try{localStorage.setItem('scarecrow-best',time)}catch(e){}}
   // Wertung: Glühwürmchen, Äpfel, Tempo, Neustarts
-  const pF=seeds*10,pA=applesGot*50,pT=Math.max(0,Math.round((300-time)*10)),pD=-deaths*100,pBW=bearWoke?150:0,pBC=bearCalm?250:0,pBO=-bearOut*150,allL=lit.size>=litTotal,pL=allL?300:0,pG=p.mx>2?200:0,tot=Math.max(0,pF+pA+pT+pD+pBW+pBC+pBO+pL+pG);
+  const pF=seeds*10,pA=applesGot*50,pT=Math.max(0,Math.round((300-time)*10)),pD=-deaths*100,pBW=bearWoke?150:0,pBC=bearCalm?250:0,pBO=-bearOut*150,allL=lit.size>=litTotal,pL=allL?300:0,pK=CH&&CH.st==='hug'?300:0,tot=Math.max(0,pF+pA+pT+pD+pBW+pBC+pBO+pL+pK);
   let nS=0;document.getElementById('ovRec').innerHTML='';for(let i=0;i<5;i++)if(tot>=TH[i])nS=i+1;
   let hi=0;try{hi=+localStorage.getItem('scarecrow-score')||0}catch(e){}const newHi=tot>hi;if(newHi)try{localStorage.setItem('scarecrow-score',tot)}catch(e){}
   let hint='';if(nS<5){const need=TH[nS]-tot,fl=Math.ceil(need/10),sec=Math.ceil(need/10),ap=Math.ceil(need/50),opt=[];
-    if(seedsTotal-seeds>=fl)opt.push(`${fl} Glühwürmchen mehr`);if(applesTotal-applesGot>=ap)opt.push(`${ap} Äpfel mehr`);if(time-sec>95)opt.push(`${sec} s schneller`);if(deaths>0&&deaths*100>=need)opt.push('ohne Neustart');if(!allL&&300>=need)opt.push('alle Kürbislichter entzünden');if(!bearCalm&&250>=need)opt.push(bearWoke?'den Bären wieder einschlafen lassen':'den Bären wecken und wieder einschlafen lassen');if(bearOut&&bearOut*150>=need)opt.push('nicht vom Bären vertrieben werden');if(!pG&&200>=need)opt.push('den goldenen Apfel finden');
+    if(seedsTotal-seeds>=fl)opt.push(`${fl} Glühwürmchen mehr`);if(applesTotal-applesGot>=ap)opt.push(`${ap} Äpfel mehr`);if(time-sec>95)opt.push(`${sec} s schneller`);if(deaths>0&&deaths*100>=need)opt.push('ohne Neustart');if(!allL&&300>=need)opt.push('alle Kürbislichter entzünden');if(!bearCalm&&250>=need)opt.push(bearWoke?'den Bären wieder einschlafen lassen':'den Bären wecken und wieder einschlafen lassen');if(bearOut&&bearOut*150>=need)opt.push('nicht vom Bären vertrieben werden');if(!pK&&300>=need)opt.push('das Küken zu seiner Mama bringen');
     hint=`Noch <b>${need}</b> Punkte bis ${'★'.repeat(nS+1)} „${RK[nS]}“${opt.length?' – z. B. '+opt.join(' oder '):''}.`}
   else hint='Die höchste Wertung! Schaffst du noch mehr Punkte?';
   ovT.textContent='Der Rabenkönig ist besiegt';
   ovP.innerHTML=`<span class="intro">Du hast seine Krone an dich genommen, und seine Raben müssen nie wieder für ihn rauben.</span>
     <div class="stars" id="stars">${'<span>★</span>'.repeat(5)}</div><div class="rank" id="rank">&nbsp;</div>
     <table class="sc"><tr><td>Glühwürmchen ${seeds} / ${seedsTotal}</td><td>${pF}</td></tr><tr><td>Äpfel ${applesGot} / ${applesTotal}</td><td>${pA}</td></tr>
-    <tr><td>Tempo ${time.toFixed(1)} s</td><td>${pT}</td></tr>${deaths?`<tr><td>Neustarts an Kürbislichtern ${deaths}</td><td>${pD}</td></tr>`:''}<tr><td>Kürbislichter ${Math.min(lit.size,litTotal)} / ${litTotal}${allL?' – alle!':''}</td><td>${pL}</td></tr>${pG?`<tr><td>Goldener Apfel</td><td>+${pG}</td></tr>`:''}${bearWoke?`<tr><td>Bär geweckt</td><td>+${pBW}</td></tr>`:''}${bearCalm?`<tr><td>Bär wieder eingeschlafen</td><td>+${pBC}</td></tr>`:''}${bearOut?`<tr><td>Vom Bären vertrieben ${bearOut>1?bearOut+'×':''}</td><td>${pBO}</td></tr>`:''}
+    <tr><td>Tempo ${time.toFixed(1)} s</td><td>${pT}</td></tr>${deaths?`<tr><td>Neustarts an Kürbislichtern ${deaths}</td><td>${pD}</td></tr>`:''}<tr><td>Kürbislichter ${Math.min(lit.size,litTotal)} / ${litTotal}${allL?' – alle!':''}</td><td>${pL}</td></tr>${pK?`<tr><td>Küken zur Mama gebracht</td><td>+${pK}</td></tr>`:''}${bearWoke?`<tr><td>Bär geweckt</td><td>+${pBW}</td></tr>`:''}${bearCalm?`<tr><td>Bär wieder eingeschlafen</td><td>+${pBC}</td></tr>`:''}${bearOut?`<tr><td>Vom Bären vertrieben ${bearOut>1?bearOut+'×':''}</td><td>${pBO}</td></tr>`:''}
     <tr class="tot"><td>Punkte</td><td id="tot">0</td></tr></table>
     <div class="hint">${newHi?'<span class="rec">Neuer Rekord!</span> ':hi?`Rekord: ${hi} · `:''}${rec?'<span class="rec">'+rec+'</span> ':'Bestzeit: '+best.toFixed(1)+' s'}<br>${hint}</div>`;
   go.textContent='Nochmal spielen – schaffst du mehr?';ov.classList.remove('hide');
@@ -1878,14 +1878,25 @@ function huShadow(x,b,w){cx.fillStyle='rgba(30,20,10,.22)';cx.beginPath();cx.ell
 const CSOL=k=>k==='#'||k==='W'||k==='X';   // Heuballen zählen nicht: das Küken läuft davor vorbei
 const chkSolid=(x,y)=>CSOL(tile(Math.floor(x/T),Math.floor(y/T)));
 // Küken als kleiner Körper: läuft zum Ziel, hüpft über Stufen und Lücken
-function chickPhys(c,tx,dt,mxs){const dx=tx-c.x,want=Math.abs(dx)>8?Math.sign(dx)*Math.min(mxs,40+Math.abs(dx)*1.6):0;
+function chickPhys(c,tx,dt,mxs,fl){
+  if(c.hop){const h=c.hop;h.u=Math.min(1,h.u+dt/h.d);const u=h.u;c.x=h.x0+(h.x1-h.x0)*u;c.y=h.y0+(h.y1-h.y0)*u-h.a*4*u*(1-u);c.v=150;c.gr=false;
+    if(u>=1){c.hop=null;c.gr=true;c.vy=0;c.vx=Math.sign(h.x1-h.x0)*60}return}
+  const dx=tx-c.x;let want=Math.abs(dx)>8?Math.sign(dx)*Math.min(mxs,40+Math.abs(dx)*1.6):0;
+  // Grube voraus: nur springen, wenn das Ziel jenseits liegt – dann sicher bis zur anderen Kante; sonst an der Kante warten
+  const dir=Math.sign(want);
+  if(c.gr&&dir&&fl===undefined){const ax=c.x+dir*7;let gap=true;for(let k=0;k<3;k++)if(chkSolid(ax,c.y+2+k*T)){gap=false;break}
+    if(gap){const r0=Math.round(c.y/T),c0=Math.floor(ax/T);let land=null;
+      for(let i=0;i<=8&&!land;i++){const cc=c0+dir*i;for(let r=r0-2;r<=r0+3;r++)if(CSOL(tile(cc,r))&&!CSOL(tile(cc,r-1))&&!CSOL(tile(cc,r-2))){land={cc,r};break}}
+      if(land&&(dir>0?tx>land.cc*T+4:tx<(land.cc+1)*T-4)){const x1=dir>0?land.cc*T+12:(land.cc+1)*T-12,y1=land.r*T;
+        c.hop={x0:c.x,y0:c.y,x1,y1,u:0,d:.32+.06*Math.abs(x1-c.x)/T,a:16+Math.max(0,c.y-y1)+Math.abs(x1-c.x)*.12};c.face=dir;sfx(1700,.06,'sine',2300,.02);return}
+      want=0;c.vx=0}}
   c.vx+=(want-c.vx)*Math.min(1,dt*(c.gr?10:2.5));if(Math.abs(c.vx)>10)c.face=Math.sign(c.vx);
   const nx=c.x+c.vx*dt,fx=nx+Math.sign(c.vx)*5;
   if(c.vx&&(chkSolid(fx,c.y-3)||chkSolid(fx,c.y-12))){if(c.gr&&Math.abs(dx)>12){c.vy=-350;c.gr=false}c.vx=0}else c.x=nx;
-  if(c.gr&&Math.abs(dx)>20){const ax=c.x+Math.sign(dx)*9;let gap=true;for(let k=0;k<3;k++)if(chkSolid(ax,c.y+2+k*T)){gap=false;break}
-    if(gap){c.vy=-330;c.vx=Math.sign(dx)*Math.min(mxs,190);c.gr=false}}
-  c.vy=Math.min(c.vy+1000*dt,700);const ny=c.y+c.vy*dt;c.gr=false;
-  if(c.vy>=0&&chkSolid(c.x,ny)){c.y=Math.floor(ny/T)*T;c.vy=0;c.gr=true}
+  c.vy=Math.min(c.vy+1000*dt,700);const py=c.y,ny=c.y+c.vy*dt;c.gr=false;
+  const top=(x,y)=>{const k=tile(Math.floor(x/T),Math.floor(y/T));return CSOL(k)||(k==='-'||k==='B')&&py<=Math.floor(y/T)*T+1};   // Stege und Ballen: nur von oben
+  if(fl!==undefined&&ny>=fl){c.y=fl;c.vy=0;c.gr=true}
+  else if(c.vy>=0&&top(c.x,ny)){c.y=Math.floor(ny/T)*T;c.vy=0;c.gr=true}
   else if(c.vy<0&&chkSolid(c.x,ny-12))c.vy=0;else c.y=ny;
   c.v=Math.abs(c.vx)}
 // Sprechblase über einer Figur (Weltkoordinaten)
@@ -1920,7 +1931,7 @@ function updChick(dt){if(!CH)return;const c=CH.c;c.t+=dt;
       if(Math.abs(c.x-CH.mx)<6*T&&Math.abs(pcx-CH.mx)<10*T){c.st='home';c.t=0}   // am Hof: allein zur Mama
       else{chickPhys(c,pcx-p.face*22,dt,200);
         const dx=Math.abs(pcx-c.x);c.stk=(dx>3*T&&c.v<12)?(c.stk||0)+dt:0;
-        if((c.y>H*T+20||dx>VWz*.75||c.stk>1.4)&&p.ground&&!p.dead&&fade<=0){c.x=pcx-p.face*14;c.y=p.y+p.h;c.vx=c.vy=0;c.stk=0;burst(c.x,c.y-6,10,'#ffe7a8',80,.4);sfx(1500,.08,'sine',1900,.03)}}}
+        if(!c.hop&&(c.y>H*T+20||dx>VWz*.75||c.stk>1.4)&&p.ground&&!p.dead&&fade<=0){c.x=pcx-p.face*14;c.y=p.y+p.h;c.vx=c.vy=0;c.stk=0;c.hop=null;burst(c.x,c.y-6,10,'#ffe7a8',80,.4);sfx(1500,.08,'sine',1900,.03)}}}
     if(c.st==='home'){chickPhys(c,CH.mx,dt,70);
       if(Math.abs(c.x-CH.mx)<26&&CH.st!=='hug'){CH.st='hug';CH.ht=0;CH.hx=(c.x+CH.mx)/2;CH.hy=11*T-30;c.st='with'}}}
   else if(c.st==='ride'){
@@ -1928,7 +1939,7 @@ function updChick(dt){if(!CH)return;const c=CH.c;c.t+=dt;
     else if(mode==='mill'&&K.st!=='wait'&&K.st!=='dead'&&p.y<(AF+1)*T){c.st='arena';c.x=pcx-p.face*10;c.y=p.y+10;c.vx=-p.face*90;c.vy=-220;c.gr=false;c.t=0}}
   else if(c.st==='arena'){const kc=K.x+K.w/2;
     if(mode!=='mill'||K.st==='wait'){c.st='ride'}
-    else{const tx=K.st==='dead'?pcx-p.face*22:(kc<9*T?15.4*T:2.6*T);chickPhys(c,tx,dt,K.st==='dead'?150:85);c.x=Math.max(1.8*T,Math.min(16.2*T,c.x));if(c.y>=AF*T){c.y=AF*T;c.vy=0;c.gr=true}
+    else{const tx=K.st==='dead'?pcx-p.face*22:(kc<9*T?15.4*T:2.6*T);chickPhys(c,tx,dt,K.st==='dead'?150:85,AF*T);c.x=Math.max(1.8*T,Math.min(16.2*T,c.x));
       if(K.st!=='dead'&&K.ground&&(K.st==='land'&&K.tm<.15&&Math.abs(kc-c.x)<K.w*.55||Math.abs(kc-c.x)<K.w*.3)){
         c.st='gone';burst(c.x,c.y-6,30,'#ffe07a',170,.8);caw();shake=Math.max(shake,.4);say('Oh nein! Der Rabenkönig hat das Küken geschnappt!')}
       if(K.st==='dead'&&!CH.bonus){CH.bonus=true;CH.bt=0;CH.hx=c.x;CH.hy=c.y-30;say('Das Küken hat den Kampf überstanden! 5 Glühwürmchen.')}}}
