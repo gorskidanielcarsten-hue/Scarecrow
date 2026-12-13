@@ -691,10 +691,10 @@ function bigTreeSpr(tr,t,sc){
 // Obstbaum / großer Apfelbaum: Fußpunkt (Mitte unten) in Quell-Pixeln, leichtes Wiegen per Scherung
 const TFOOT={o0:[238,577],o1:[208,650],o2:[220,557],o3:[161,477],o4:[192,494],at:[550,1178]};
 // Apfelgrößen: Deko-Äpfel einheitlich, sammelbare etwas größer, goldener noch größer, Königsapfelbaum am Anfang doppelt
-const APS={deco:16,take:20,gold:23,king:21};
+const APS={deco:16,take:20,gold:23,king:26};
 // gemalte Äpfel in den Baum-Vorlagen (Atlas-Pixel) – werden mit einheitlich großen Äpfeln übermalt
 // Kronenstellen der Vordergrund-Bäume (Atlas-Pixel), an denen die sammelbaren Äpfel hängen – die gemalten Äpfel sind aus den Vorlagen entfernt
-const PAINTED={o0:[[123,64],[170,105],[55,126],[109,162],[192,170]],o3:[[58,76],[118,118]],at:[[334,100],[218,146],[382,214],[124,215],[548,262],[76,314],[560,370],[119,393]]};
+const PAINTED={o0:[[123,64],[170,105],[55,126],[109,162],[192,170]],o3:[[58,76],[118,118]],at:[[334,100],[218,146],[382,214],[124,215],[548,262],[76,314],[515,322],[119,393]]};
 // gleiches leichtes Dreieck in jeder Krone: unten links, unten rechts, oben mittig (Atlas-Pixel)
 const APTRI={o0:[[80,145],[166,145],[123,80]],o3:[[56,108],[120,108],[88,58]]};
 const crownPt=(n,ax,ay,x,b,g)=>[x+(ax*2-TFOOT[n][0])*g,b+(ay*2-TFOOT[n][1])*g];
