@@ -247,8 +247,8 @@ function atDoor(){
 function doorAct(){const d=atDoor();if(!d)return;p.door=.55;if(d.to!=='main')lastDoor=d;trans=1;transTo=d.to;sfx(180,.3,'triangle',120,.06)}
 const caw=()=>{if(ac&&AU.master)ravenCaw(ac.currentTime,.2,0,2,.5);else{sfx(560,.16,'sawtooth',380,.05);setTimeout(()=>sfx(520,.2,'sawtooth',340,.05),200)}};
 // ---------- Rabenkönig (Endgegner) ----------
-const KFO=6,KS=2.2,KW=Math.round(80*KS/3.2*1.2),KH=Math.round(92*KS/3.2)+10;const K={x:12*T,y:AF*T-KH,w:KW,h:KH,vx:0,vy:0,hp:3,st:'wait',tm:0,face:-1,inv:0,ground:false,crown:null};
-function bossReset(){Object.assign(K,{x:12*T,y:AF*T-KH,vx:0,vy:0,hp:3,st:'wait',tm:0,face:-1,inv:0,crown:null})}
+const KFO=6,KS=2.2,KW=Math.round(80*KS/3.2*1.2),KH=Math.round(92*KS/3.2)+10;const K={x:3*T,y:AF*T-KH,w:KW,h:KH,vx:0,vy:0,hp:3,st:'wait',tm:0,face:1,inv:0,ground:false,crown:null};
+function bossReset(){Object.assign(K,{x:3*T,y:AF*T-KH,vx:0,vy:0,hp:3,st:'wait',tm:0,face:1,inv:0,crown:null})}
 function updateBoss(){
   K.inv=Math.max(0,K.inv-dt);K.tm+=dt;
   const pc=p.x+p.w/2,kc=K.x+K.w/2;
