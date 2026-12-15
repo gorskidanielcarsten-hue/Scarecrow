@@ -1291,8 +1291,17 @@ function drawOrchard(b,t){
   // hintere Wiese: durchgehender Boden, auf dem die hintere Baumreihe steht (läuft in den Hofplatz aus)
   const yb=b-16,xe=79*T;
   if(hfOK){const M=meadowCanvas(),sc=.5,w=M.width*sc,h=M.height*sc,xa=Math.max(-60,cam.x-40),xz=Math.min(xe+30,cam.x+VWz+40);
-    if(xz>xa){cx.save();cx.beginPath();{let c0=null;for(let c=Math.floor(xa/T);c<=Math.ceil(xz/T)+1;c++){const ok=surfRow(c)>0;if(ok&&c0===null)c0=c;if((!ok||c>Math.ceil(xz/T))&&c0!==null){cx.rect(Math.max(xa,c0*T+(surfRow(c0-1)>0?0:6)),yb-30,(c-c0)*T-(surfRow(c0-1)>0?0:6)-(ok?0:6),b-yb+40);c0=null}}}cx.clip();for(let x=Math.floor(xa/w)*w;x<xz;x+=w-.5)cx.drawImage(M,x,yb-14,w,h);
-      cx.fillStyle='rgb(95,126,23)';cx.fillRect(xa,yb-14+h-1,xz-xa,b+6-(yb-14+h));cx.restore()}}
+    if(xz>xa){// Wiesenstreifen in eine Zwischenfläche malen und über Gruben weich ausblenden (keine harten Fenster)
+      const k=cx.getTransform().a,y0=yb-30,bh=b+10-y0,cw=Math.ceil((xz-xa)*k),ch=Math.ceil(bh*k);
+      if(!drawOrchard.oc)drawOrchard.oc=document.createElement('canvas');const oc=drawOrchard.oc;if(oc.width!==cw||oc.height!==ch){oc.width=cw;oc.height=ch}
+      const o=oc.getContext('2d');o.setTransform(1,0,0,1,0,0);o.clearRect(0,0,cw,ch);o.setTransform(k,0,0,k,-xa*k,-y0*k);
+      for(let x=Math.floor(xa/w)*w;x<xz;x+=w-.5)o.drawImage(M,x,yb-14,w,h);o.fillStyle='rgb(95,126,23)';o.fillRect(xa,yb-14+h-1,xz-xa,b+6-(yb-14+h));
+      o.globalCompositeOperation='destination-out';
+      for(let c=Math.floor(xa/T)-1;c<=Math.ceil(xz/T)+1;c++){if(surfRow(c)>0)continue;let e=c;while(surfRow(e+1)<=0&&e<c+40)e++;
+        const L=c*T,R=(e+1)*T,F=Math.min(30,(R-L)/2),gr=o.createLinearGradient(L,0,R,0),f=F/(R-L);
+        gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(f,'rgba(0,0,0,1)');gr.addColorStop(1-f,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');
+        o.fillStyle=gr;o.fillRect(L,y0,R-L,bh);c=e}
+      o.globalCompositeOperation='source-over';cx.drawImage(oc,xa,y0,cw/k,ch/k)}}
   else{cx.fillStyle='#86b257';cx.beginPath();cx.moveTo(-60,b+4);cx.lineTo(-60,yb);
   for(let x=-60;x<=xe;x+=12)cx.lineTo(x,yb+2*Math.sin(x*.03));cx.quadraticCurveTo(xe+40,yb+2,xe+70,b+4);cx.fill();
   cx.fillStyle='#78a64c';cx.fillRect(-60,yb+6,xe+60,b-yb)}
