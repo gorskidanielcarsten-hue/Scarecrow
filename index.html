@@ -151,10 +151,10 @@ const SEGS=[
   rav:[[20,10],[45,10]],props:[['bale',5,14],['bale',39,11],['bush',27,0]]},
  // Hof B: Felder hinter dem Hof
  {s:147,n:55,g:[[0,10,11],[11,18,10],[22,36,11],[37,39,10],[40,43,9],[47,54,11]],add:(F,K,s)=>{F(s+5,s+6,10,10,'B');F(s+5,s+6,9,9,'o');F(s+12,s+16,9,9,'o');F(s+25,s+28,8,8,'-');F(s+25,s+28,7,7,'o');F(s+32,s+33,10,10,'^');F(s+40,s+43,8,8,'o');F(s+49,s+49,10,10,'C');F(s+51,s+53,10,10,'o')},
-  rav:[[8,10],[30,10],[52,10]],props:[['bale',2,13],['bale',23,15],['crow',35,0],['bale',48,12]]},
+  rav:[[8,10],[30,10],[52,10]],props:[['bale',2,13],['bale',23,15],['bale',48,12]]},
  // Weizenfeld: Strohballen-Treppen, Brett über einer Grube
  {s:247,n:60,g:[[0,12,11],[16,30,11],[34,45,11],[50,59,11]],add:(F,K,s)=>{F(s+5,s+6,9,10,'B');F(s+5,s+6,8,8,'o');F(s+19,s+22,8,8,'-');F(s+19,s+22,7,7,'o');F(s+26,s+27,10,10,'B');F(s+28,s+29,9,10,'B');F(s+28,s+29,8,8,'o');F(s+38,s+39,10,10,'^');F(s+41,s+44,9,9,'o');F(s+46,s+49,8,8,'-');F(s+46,s+49,7,7,'o');F(s+52,s+52,10,10,'C');F(s+54,s+57,10,10,'o')},
-  rav:[[9,10],[24,10],[43,10],[56,10]],props:[['bale',1,14],['bale',17,11],['crow',33,0],['log',36,2],['bale',58,12]]},
+  rav:[[9,10],[24,10],[43,10],[56,10]],props:[['bale',1,14],['bale',17,11],['log',36,2],['bale',58,12]]},
  // Kürbisfeld links vom Riesenkürbis
  {s:342,n:20,g:[[0,11,11],[15,19,11]],add:(F,K,s)=>{K(s+3,10,2,1,0,false,true);F(s+3,s+4,9,9,'o');K(s+7,9,2,2,1,false,true);F(s+7,s+8,7,7,'o');F(s+12,s+14,8,8,'o');F(s+16,s+18,10,10,'o')},
   rav:[[10,10]],props:[['kd',1,4],['kd',5,2],['kd',17,6]]},
@@ -178,6 +178,7 @@ const SEGS=[
   rav:[[8,9],[17,10],[33,8],[46,9]],props:[['bush',1,0],['rocks',15,2],['log',24,4],['rocks',40,3],['bush',49,0],['rocks',57,1]]}];
 const NEWRAV=SEGS.flatMap(q=>q.rav.map(([x,y])=>[q.s+x,y])),NEWPROPS=SEGS.flatMap(q=>q.props.map(([k,c,r])=>[k,q.s+c,r]));
 function newSegs(F,K){for(const q of SEGS){F(q.s,q.s+q.n-1,0,H-1,'.');for(const [a,b,top] of q.g)F(q.s+a,q.s+b,top,H-1);q.add(F,K,q.s)}}
+const CKX=[220,340,420,540,680,800];let CKZ={};   // Zonengrenzen (Spalten) der Speicher-Vogelscheuchen
 function build(){
   g=[...Array(H)].map(()=>Array(W).fill('.'));
   const Rf=(x0,x1,y0,y1,c='#')=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)g[y][x]=c},rfill=(x0,x1,y0,y1,c='#')=>Rf(X(x0),X(x1),y0,y1,c);
@@ -218,6 +219,10 @@ function build(){
   put(302,9,'C');row(306,309,9,'o');row(317,319,8,'-');row(317,319,7,'o');
   ground(321,359,11);row(331,333,10,'^');ground(340,359,9);row(342,345,8,'o');Rf(goal.x,goal.x,goal.y,goal.y,'G');fill(359,359,0,8);
   newSegs(Rf,pk);
+  // Speicherpunkte: statt Kürbislichtern steht an jedem Zonenübergang eine Vogelscheuche, die die zurückgelegte Zone zeigt
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(g[y][x]==='C')g[y][x]='.';
+  CKZ={};CKX.forEach((tx,i)=>{const top=c=>{for(let y=0;y<H;y++)if(SOL.has(g[y][c]))return y;return -1};
+    for(const d of[-3,-4,-2,-5,-1,-6,-7,0,-8,1,-9]){const c=tx+d,t0=top(c);if(t0>1&&top(c-1)===t0&&top(c+1)===t0&&g[t0-1][c]==='.'){g[t0-1][c]='C';CKZ[c]=i;break}}});
   trees=[];TREEPL=new Set();
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(g[y][x]==='-'&&(x===0||g[y][x-1]!=='-')&&!(x>=ROCKZ[0]&&x<=ROCKZ[1])){
     let e=x;while(e+1<W&&g[y][e+1]==='-')e++;
@@ -416,8 +421,8 @@ function fSpr(k,x,y,sx=1){const f=FAM[k];if(sx===1){cx.drawImage(FA,f[0],f[1],f[
 function fBot(k,cxp,b,sx){const f=FAM[k];fSpr(k,cxp-f[2]/FAD/2,b-f[3]/FAD,sx)}
 function fShadow(x,b,w){cx.fillStyle='rgba(0,0,0,.2)';cx.beginPath();cx.ellipse(x+3,b+1,w,3.5,0,0,7);cx.fill()}
 const PK=new Image(),PKM=[[0,0,109,96,52.4,96.0,55.1,48.1],[111,0,108,96,52.5,96.0,64.0,57.4],[221,0,108,96,52.3,96.0,63.6,56.5],[331,0,108,96,52.1,96.0,63.0,57.3],[441,0,84,150,14.6,150.0,42.9,57.1],[527,0,83,150,13.6,150.0,48.6,54.9],[612,0,83,149,14.1,149.0,48.9,52.8],[697,0,83,150,14.6,150.0,48.2,54.4]];let pkOK=false;PK.onload=()=>{pkOK=true};PK.src='sprites/pumpkin.webp';const PD=3;
-function pumpGeo(x,y){const stake=Math.round(x/60)%2===0,f=PKM[stake?4:0],ax=stake?f[6]:f[4],sink=stake?7:2;return{stake,ax,sink,fx:x*T+16+(f[6]-ax)/PD,fy:y*T+T+sink/PD*3-(f[5]-f[7])/PD}}
-function drawPump(x,y,on,ln,sc,t){const G=pumpGeo(x,y),k=(G.stake?4:0)+(ln?(sc>=4?3:on?2:1):0),f=PKM[k],bx=x*T+16,by=y*T+T+G.sink/PD*3;
+function pumpGeo(x,y){if(mode==='main')return{fx:x*T+16+27,fy:y*T+T-36};const stake=Math.round(x/60)%2===0,f=PKM[stake?4:0],ax=stake?f[6]:f[4],sink=stake?7:2;return{stake,ax,sink,fx:x*T+16+(f[6]-ax)/PD,fy:y*T+T+sink/PD*3-(f[5]-f[7])/PD}}
+function drawPump(x,y,on,ln,sc,t){if(mode==='main')return ckCrow(x,y,on,ln,t);const G=pumpGeo(x,y),k=(G.stake?4:0)+(ln?(sc>=4?3:on?2:1):0),f=PKM[k],bx=x*T+16,by=y*T+T+G.sink/PD*3;
   if(ln){const pu=.75+.25*Math.sin(t*5.3+x)*Math.sin(t*3.1+y),cx_=G.fx,cy_=G.fy;cx.save();cx.globalCompositeOperation='lighter';glow(cx_,cy_,(on?52:34)*pu,`rgba(255,200,70,${on?.32:.2})`);glow(cx_,cy_,14,`rgba(255,240,150,${.25*pu})`);cx.restore()}
   cx.fillStyle='rgba(0,0,0,.22)';cx.beginPath();cx.ellipse(bx,y*T+T,G.stake?8:16,3,0,0,7);cx.fill();
   cx.drawImage(PK,f[0],f[1],f[2],f[3],bx-G.ax/PD,by-f[5]/PD,f[2]/PD,f[3]/PD);
@@ -1172,8 +1177,17 @@ let PROPS=null,PROPS_G=null;
 function surfRow(c){for(let y=0;y<H;y++){const v=g[y][c];if(v==='U')continue;if(SOL.has(v)||v==='-'||v==='^')return SOL.has(v)?y:-1}return -1}
 function buildProps(){const out=[];
   const ok=c=>{const y=surfRow(c);return y>0&&surfRow(c-1)===y&&surfRow(c+1)===y?y:-1};
-  for(const [k,c,r] of[['kd',171,3],['kd',173,1],['kd',174,5],['kd',183,2],['kd',191,6],['kd',206,1],['kd',207,7],['kd',209,3],['bale',116,14],['bale',124,11],['crow',138,0],['bale',152,15],['bale',161,12],['bush',216,0],['log',230,0],['log',128,2],['log',222,4],['log',250,1],['log',269,3],['log',289,5],['log',315,4],['clog',344,0],['clog',351,4],['clog',361,2],['clog',378,3],['clog',384,1],['clog',393,5],['log',323,1],['bush',246,0],['bush',262,0],['bush',358,0],['bush',396,0],['bush',424,0],['rocks',211,3],['rocks',238,2],['rocks',276,4],['rocks',303,3],['rocks',336,2],['rocks',364,4],['rocks',391,3],['rocks',432,2]].map(([k,c,r])=>[k,X(c),r]).concat(NEWPROPS)){const y=ok(c);if(y>0)out.push({k,x:c*T+16,b:y*T,r})}
+  for(const [k,c,r] of[['kd',171,3],['kd',173,1],['kd',174,5],['kd',183,2],['kd',191,6],['kd',206,1],['kd',207,7],['kd',209,3],['bale',116,14],['bale',124,11],['bale',152,15],['bale',161,12],['bush',216,0],['log',230,0],['log',128,2],['log',222,4],['log',250,1],['log',269,3],['log',289,5],['log',315,4],['clog',344,0],['clog',351,4],['clog',361,2],['clog',378,3],['clog',384,1],['clog',393,5],['log',323,1],['bush',246,0],['bush',262,0],['bush',358,0],['bush',396,0],['bush',424,0],['rocks',211,3],['rocks',238,2],['rocks',276,4],['rocks',303,3],['rocks',336,2],['rocks',364,4],['rocks',391,3],['rocks',432,2]].map(([k,c,r])=>[k,X(c),r]).concat(NEWPROPS)){const y=ok(c);if(y>0)out.push({k,x:c*T+16,b:y*T,r})}
   return out}
+// Speicher-Vogelscheuche mit Laterne in der Hand (Platzhalter, bis die Zonen-Vogelscheuchen als Bilder kommen)
+function ckCrow(x,y,on,ln,t){const bx=x*T+16,b=y*T+T,G=pumpGeo(x,y),k=1.25;
+  cx.fillStyle='rgba(0,0,0,.22)';cx.beginPath();cx.ellipse(bx,b+1,18,3.5,0,0,7);cx.fill();
+  cx.save();cx.translate(bx,b);cx.scale(k,k);cx.translate(-bx,-b);oldScarecrow(bx,b,t);cx.restore();
+  const sw=Math.sin(t*1.7+x)*.12,lx=G.fx,ly=G.fy;cx.save();cx.translate(lx,ly-12);cx.rotate(sw);
+  cx.strokeStyle='#3a2a1e';cx.lineWidth=1.2;cx.beginPath();cx.moveTo(0,0);cx.lineTo(0,6);cx.stroke();
+  if(ln){const pu=.75+.25*Math.sin(t*5.3+x)*Math.sin(t*3.1+y);cx.save();cx.globalCompositeOperation='lighter';glow(0,13,(on?52:34)*pu,`rgba(255,200,70,${on?.32:.2})`);glow(0,13,12,`rgba(255,240,150,${.3*pu})`);cx.restore()}
+  cx.fillStyle='#2b2420';rr(-5,5,10,3,1.5,1.5,0,0);rr(-5,19,10,3,0,0,1.5,1.5);cx.fillStyle=ln?'#ffd98a':'rgba(40,52,56,.8)';cx.fillRect(-4,8,8,11);
+  cx.strokeStyle='#2b2420';cx.lineWidth=1;cx.strokeRect(-4,8,8,11);cx.beginPath();cx.moveTo(0,8);cx.lineTo(0,19);cx.stroke();cx.restore()}
 function oldScarecrow(x,b,t){
   if(stOK){const g=72/669;sFoot('fscare',227.4,669,x,b+2,g);cx.fillStyle='#16171c';cx.beginPath();cx.ellipse(x+18,b-47,4,2.6,0,0,7);cx.fill();circ(x+21,b-49,1.8);return}
   cx.fillStyle='#6b4a2f';cx.fillRect(x-2,b-62,4,62);cx.fillRect(x-22,b-46,44,4);
@@ -1275,7 +1289,8 @@ function drawOrchard(b,t){
   else{cx.fillStyle='#86b257';cx.beginPath();cx.moveTo(-60,b+4);cx.lineTo(-60,yb);
   for(let x=-60;x<=xe;x+=12)cx.lineTo(x,yb+2*Math.sin(x*.03));cx.quadraticCurveTo(xe+40,yb+2,xe+70,b+4);cx.fill();
   cx.fillStyle='#78a64c';cx.fillRect(-60,yb+6,xe+60,b-yb)}
-  for(const q of ORCH.back)if(q.x>cam.x-80&&q.x<cam.x+VWz+80&&q.x<xe-20){fruitTree(q.x,yb+2,q.s,q.k,t,q.ph,true);cx.fillStyle='rgba(60,90,40,.35)';cx.beginPath();cx.ellipse(q.x,yb+3,16*q.s*1.4,3,0,0,7);cx.fill()}
+  const pitN=x=>{for(let c=Math.floor((x-44)/T);c<=Math.floor((x+44)/T);c++)if(surfRow(c)<=0)return true;return false};
+  for(const q of ORCH.back)if(q.x>cam.x-80&&q.x<cam.x+VWz+80&&q.x<xe-20&&!pitN(q.x)){fruitTree(q.x,yb+2,q.s,q.k,t,q.ph,true);cx.fillStyle='rgba(60,90,40,.35)';cx.beginPath();cx.ellipse(q.x,yb+3,16*q.s*1.4,3,0,0,7);cx.fill()}
   // vordere Reihe nur auf ebenem Boden (nicht an Hügelkanten)
   const fr=ORCH.front.filter(q=>flat(q.x-20)&&flat(q.x+20));
   for(const q of fr)if(q.x>cam.x-80&&q.x<cam.x+VWz+80){const bb=base(q.x);cx.fillStyle='rgba(40,60,25,.35)';cx.beginPath();cx.ellipse(q.x,bb,22*q.s,4,0,0,7);cx.fill();fruitTree(q.x,bb,q.s,q.k,t,q.ph,false)}
@@ -1618,7 +1633,7 @@ function step(){
       const c=tile(x,y);
       if(c==='o'){g[y][x]='.';gotFly(x*T+16,y*T+16)}
       else if(c==='^'&&p.x+p.w>x*T+5&&p.x<x*T+27&&p.y+p.h>y*T+14){if(p.inv<=0&&!p.dead){let s0=x;while(tile(s0-1,y)==='^')s0--;hedgeHit[s0+','+(y*T+T)]=time;const sc_=Math.round(colP[Math.min(W-1,x)].s);burst(x*T+16,y*T+14,10,sc_>=4?'#ff8a3a':'#5a8a3a',90,.5)}hurt(x*T+16)}
-      else if(c==='C'&&(check.x!==x||check.y!==y)){check={x,y};{const lk=mode+x+','+y;if(!lit.has(lk)){lit.add(lk);const G=pumpGeo(x,y);lanternFeed(lk,G.fx,G.fy)}}sfx(520,.4,'sine',1040,.06);burst(x*T+16,y*T+4,24,'#ffc560',120,.8);say('Kürbislicht entzündet')}
+      else if(c==='C'&&(check.x!==x||check.y!==y)){check={x,y};{const lk=mode+x+','+y;if(!lit.has(lk)){lit.add(lk);const G=pumpGeo(x,y);lanternFeed(lk,G.fx,G.fy)}}sfx(520,.4,'sine',1040,.06);burst(x*T+16,y*T+4,24,'#ffc560',120,.8);say(mode==='main'?'Vogelscheuche: Speicherpunkt':'Kürbislicht entzündet')}
       else if(c==='D'){g[y][x]='.';p.dbl=true;sfx(400,.6,'sine',1600,.08);burst(x*T+16,y*T+16,40,'#ffe7a8',200,1);say('Federlicht! Springe in der Luft ein zweites Mal.')}
     }
     for(const a of apples)if(a.fall&&!a.got){a.vy=Math.min(a.vy+900*dt,600);a.y+=a.vy*dt;const fy=floorY(a.x,a.y+5);if(fy!==null&&a.y+5>=fy&&a.vy>0){a.y=fy-5;if(a.vy>160){a.vy*=-.3}else{a.fall=false;a.vy=0}}if(a.y>H*T+60)a.got=true}
@@ -1683,14 +1698,14 @@ function win(){
   let nS=0;document.getElementById('ovRec').innerHTML='';for(let i=0;i<5;i++)if(tot>=TH[i])nS=i+1;
   let hi=0;try{hi=+localStorage.getItem('scarecrow-score')||0}catch(e){}const newHi=tot>hi;if(newHi)try{localStorage.setItem('scarecrow-score',tot)}catch(e){}
   let hint='';if(nS<5){const need=TH[nS]-tot,fl=Math.ceil(need/10),sec=Math.ceil(need/10),ap=Math.ceil(need/50),opt=[];
-    if(seedsTotal-seeds>=fl)opt.push(`${fl} Glühwürmchen mehr`);if(applesTotal-applesGot>=ap)opt.push(`${ap} Äpfel mehr`);if(time-sec>95)opt.push(`${sec} s schneller`);if(deaths>0&&deaths*100>=need)opt.push('ohne Neustart');if(!allL&&300>=need)opt.push('alle Kürbislichter entzünden');if(!bearCalm&&250>=need)opt.push(bearWoke?'den Bären wieder einschlafen lassen':'den Bären wecken und wieder einschlafen lassen');if(bearOut&&bearOut*150>=need)opt.push('nicht vom Bären vertrieben werden');if(!pK&&300>=need)opt.push('das Küken zu seiner Mama bringen');if(pKE&&200>=need)opt.push('das Küken im Bosskampf beschützen');
+    if(seedsTotal-seeds>=fl)opt.push(`${fl} Glühwürmchen mehr`);if(applesTotal-applesGot>=ap)opt.push(`${ap} Äpfel mehr`);if(time-sec>95)opt.push(`${sec} s schneller`);if(deaths>0&&deaths*100>=need)opt.push('ohne Neustart');if(!allL&&300>=need)opt.push('alle Lichter entzünden');if(!bearCalm&&250>=need)opt.push(bearWoke?'den Bären wieder einschlafen lassen':'den Bären wecken und wieder einschlafen lassen');if(bearOut&&bearOut*150>=need)opt.push('nicht vom Bären vertrieben werden');if(!pK&&300>=need)opt.push('das Küken zu seiner Mama bringen');if(pKE&&200>=need)opt.push('das Küken im Bosskampf beschützen');
     hint=`Noch <b>${need}</b> Punkte bis ${'★'.repeat(nS+1)} „${RK[nS]}“${opt.length?' – z. B. '+opt.join(' oder '):''}.`}
   else hint='Die höchste Wertung! Schaffst du noch mehr Punkte?';
   ovT.textContent='Der Rabenkönig ist besiegt';
   ovP.innerHTML=`<span class="intro">Du hast seine Krone an dich genommen, und seine Raben müssen nie wieder für ihn rauben.</span>
     <div class="stars" id="stars">${'<span>★</span>'.repeat(5)}</div><div class="rank" id="rank">&nbsp;</div>
     <table class="sc"><tr><td>Glühwürmchen ${seeds} / ${seedsTotal}</td><td>${pF}</td></tr><tr><td>Äpfel ${applesGot} / ${applesTotal}</td><td>${pA}</td></tr>
-    <tr><td>Tempo ${time.toFixed(1)} s</td><td>${pT}</td></tr>${deaths?`<tr><td>Neustarts an Kürbislichtern ${deaths}</td><td>${pD}</td></tr>`:''}<tr><td>Kürbislichter ${Math.min(lit.size,litTotal)} / ${litTotal}${allL?' – alle!':''}</td><td>${pL}</td></tr>${pK?`<tr><td>Küken zur Mama gebracht</td><td>+${pK}</td></tr>`:''}${pKS?`<tr><td>Küken hat den Bosskampf überlebt</td><td>+${pKS}</td></tr>`:''}${pKE?`<tr><td>Küken vom Rabenkönig gefressen</td><td>${pKE}</td></tr>`:''}${bearWoke?`<tr><td>Bär geweckt</td><td>+${pBW}</td></tr>`:''}${bearCalm?`<tr><td>Bär wieder eingeschlafen</td><td>+${pBC}</td></tr>`:''}${bearOut?`<tr><td>Vom Bären vertrieben ${bearOut>1?bearOut+'×':''}</td><td>${pBO}</td></tr>`:''}
+    <tr><td>Tempo ${time.toFixed(1)} s</td><td>${pT}</td></tr>${deaths?`<tr><td>Neustarts ${deaths}</td><td>${pD}</td></tr>`:''}<tr><td>Lichter ${Math.min(lit.size,litTotal)} / ${litTotal}${allL?' – alle!':''}</td><td>${pL}</td></tr>${pK?`<tr><td>Küken zur Mama gebracht</td><td>+${pK}</td></tr>`:''}${pKS?`<tr><td>Küken hat den Bosskampf überlebt</td><td>+${pKS}</td></tr>`:''}${pKE?`<tr><td>Küken vom Rabenkönig gefressen</td><td>${pKE}</td></tr>`:''}${bearWoke?`<tr><td>Bär geweckt</td><td>+${pBW}</td></tr>`:''}${bearCalm?`<tr><td>Bär wieder eingeschlafen</td><td>+${pBC}</td></tr>`:''}${bearOut?`<tr><td>Vom Bären vertrieben ${bearOut>1?bearOut+'×':''}</td><td>${pBO}</td></tr>`:''}
     <tr class="tot"><td>Punkte</td><td id="tot">0</td></tr></table>
     <div class="hint">${newHi?'<span class="rec">Neuer Rekord!</span> ':hi?`Rekord: ${hi} · `:''}${rec?'<span class="rec">'+rec+'</span> ':'Bestzeit: '+best.toFixed(1)+' s'}<br>${hint}</div>`;
   go.textContent='Nochmal spielen – schaffst du mehr?';ov.classList.remove('hide');
@@ -2421,8 +2436,8 @@ function draw(now){
   if(mode==='main'){const top=c=>{for(let y=0;y<H;y++)if(solid(c,y))return y;return H};
     for(let x=Math.max(1,x0-6);x<=x1;x++){if(solid(x,H-1)||solid(x-1,H-1)===false)continue;let e=x;while(e+1<W&&!solid(e+1,H-1))e++;
       // oben durchsichtig (Hintergrund bleibt sichtbar), nach unten in Schwarz auslaufend – kein dunkler Schein über die Kante
-      const lip=Math.max(top(x-1),top(e+1))*T+16,X0=x*T-2,X1=(e+1)*T+2,D=2.3*T,gr=cx.createLinearGradient(0,lip,0,lip+D);
-      gr.addColorStop(0,'rgba(5,3,2,0)');gr.addColorStop(.35,'rgba(5,3,2,.35)');gr.addColorStop(.7,'rgba(4,2,2,.85)');gr.addColorStop(1,'rgba(3,2,1,1)');
+      const lip=Math.max(top(x-1),top(e+1))*T+34,X0=x*T-2,X1=(e+1)*T+2,D=2*T,gr=cx.createLinearGradient(0,lip,0,lip+D);
+      gr.addColorStop(0,'rgba(5,3,2,0)');gr.addColorStop(.5,'rgba(5,3,2,.28)');gr.addColorStop(.85,'rgba(4,2,2,.75)');gr.addColorStop(1,'rgba(3,2,1,1)');
       cx.fillStyle=gr;cx.fillRect(X0,lip,X1-X0,D);cx.fillStyle='rgb(3,2,1)';cx.fillRect(X0,lip+D-.5,X1-X0,H*T+80-lip-D);
       x=e}}
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
