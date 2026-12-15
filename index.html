@@ -1209,9 +1209,12 @@ function buildProps(){const out=[];
   return out}
 // Speicher-Vogelscheuchen: je Zone eine eigene; ein Glühwürmchen fliegt in den Kopf, dann glühen die Augen auf
 // Durchgehendes Panorama (Hof → Weizenfeld): ein gemaltes Bild statt gekachelter Streifen
-const PANO={im:new Image(),ok:false,c:null,f:.2,mid:1036,wc:131*32,top:255,fade:220};PANO.im.onload=()=>{const c=document.createElement('canvas'),w=PANO.im.width,h=PANO.im.height;c.width=w;c.height=h;const q=c.getContext('2d');q.drawImage(PANO.im,0,0);q.globalCompositeOperation='destination-out';
-  for(const [a,b] of[[0,PANO.fade],[w,w-PANO.fade]]){const g=q.createLinearGradient(a,0,b,0);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=g;q.fillRect(Math.min(a,b),0,PANO.fade,h)}PANO.c=c;PANO.ok=true};PANO.im.src='sprites/panoA.webp';
-function panoGeo(){const wc=cam.x+VWz/2,sx=VW/2-PANO.mid-(wc-PANO.wc)*PANO.f,w=PANO.im.width,l=Math.max(0,sx),r=Math.min(VW,sx+w),cov=PANO.ok?Math.max(0,Math.min(1,(Math.min(sx+w-PANO.fade,VW)-Math.max(sx+PANO.fade,0))/VW)):0;return{sx,cov,vis:PANO.ok&&r>l}}
+// Durchgehende Panoramen (Ebene 5: entfernt, Ebene 6: hinterste): gemalte Bilder statt gekachelter Streifen
+function mkPano(src,o){const P=Object.assign({im:new Image(),ok:false,c:null,fade:220},o);P.im.onload=()=>{const c=document.createElement('canvas'),w=P.im.width,h=P.im.height;c.width=w;c.height=h;const q=c.getContext('2d');q.drawImage(P.im,0,0);q.globalCompositeOperation='destination-out';
+  for(const [a,b] of[[0,P.fade],[w,w-P.fade]]){const g=q.createLinearGradient(a,0,b,0);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=g;q.fillRect(Math.min(a,b),0,P.fade,h)}P.c=c;P.ok=true};P.im.src=src;return P}
+const PANO=mkPano('sprites/panoA.webp',{f:.2,mid:1036,wc:131*32,y:170-255}),PANOF=mkPano('sprites/panoF.webp',{f:.1,mid:969,wc:65.5*32,y:-78});
+function panoGeo(P=PANO){const wc=cam.x+VWz/2,sx=VW/2-P.mid-(wc-P.wc)*P.f,w=P.im.width,l=Math.max(0,sx),r=Math.min(VW,sx+w),cov=P.ok?Math.max(0,Math.min(1,(Math.min(sx+w-P.fade,VW)-Math.max(sx+P.fade,0))/VW)):0;return{sx,cov,vis:P.ok&&r>l}}
+function panoDraw(P,G){if(G.vis)cx.drawImage(P.c,Math.round(G.sx),P.y+(88-cam.y)*P.f)}
 const CKC=new Image();let ckOK=false;CKC.onload=()=>{ckOK=true};CKC.src='sprites/ckcrow.webp';
 const CKF=[{"f":[0,0,202,300],"ax":101.1,"ay":299.6,"eyes":[[-14.4,-235.5,2.6],[7.9,-239.0,2.5]],"lan":[75.0,-139.9]},{"f":[206,0,197,300],"ax":96.3,"ay":299.6,"eyes":[[-10.9,-237.1,2.8],[11.2,-239.8,2.9]],"lan":[72.2,-139.2]},{"f":[407,0,196,300],"ax":97.2,"ay":299.6,"eyes":[[-8.5,-237.4,2.8],[11.0,-240.0,2.8]],"lan":[71.9,-139.9]},{"f":[607,0,199,300],"ax":96.1,"ay":299.8,"eyes":[[-11.0,-234.9,3.5],[10.9,-238.5,3.5]],"lan":[74.0,-138.8]},{"f":[810,0,196,300],"ax":95.3,"ay":299.6,"eyes":[[-9.3,-235.9,2.1],[10.9,-238.7,2.7]],"lan":[72.4,-139.7]},{"f":[1010,0,196,300],"ax":96.7,"ay":299.8,"eyes":[[-9.8,-237.0,2.6],[11.1,-239.0,2.6]],"lan":[71.2,-140.1]}],CKH=96,CKS=4,CKE={};
 function ckCrow(x,y,on,ln,t){const i=CKZ[x]||0,m=CKF[i],k=CKH/300,bx=x*T+16,b=y*T+T+CKS,lk=mode+x+','+y;
@@ -2444,14 +2447,14 @@ function draw(now){
     {const tot=PZ.reduce((a,z)=>a+z[3],0);pa=Math.min(1,tot);wp=1-pa}
     const _pz=0,
     painted=(k,fn)=>{let acc=0;for(const z of PZ){if(z[3]<=.005)continue;acc+=z[3];fn(z,z[3]/acc)}};
-  painted(0,(z,a)=>panoStrip(z[0],cam.x*.15,fb-8,.5,P.far,z[4],a,z[6]));
+  const PF=panoGeo(PANOF);if(PF.cov<.999)painted(0,(z,a)=>panoStrip(z[0],cam.x*.15,fb-8,.5,P.far,z[4],a,z[6]));panoDraw(PANOF,PF);
   if(wp>.005){cx.globalAlpha=wp;cx.fillStyle=P.far;cx.beginPath();cx.moveTo(0,VH);
   for(let sx=0;sx<=VW;sx+=4){const lx=sx+cam.x*.15;let y=fb-40-24*Math.sin(lx*.006)-14*Math.sin(lx*.017+1);if(P.jag>0)y-=P.jag*(Math.sin(lx*.055)**2*22+Math.sin(lx*.019+2)**2*14);cx.lineTo(sx,y)}
   cx.lineTo(VW,VH);cx.fill();cx.globalAlpha=1}
   if(P.jag>.05&&bgtOK&&wp>.01){cx.globalAlpha=wp;const zs=Math.round(colP[Math.min(W-1,Math.max(0,Math.floor((cam.x+VWz/2)/T)))].s),st=22,o0=(cam.x*.15)%st;
     for(let sx=-o0-st;sx<=VW+st;sx+=st){const lx=sx+cam.x*.15,i=Math.floor(lx/st+.5),hs=((i*2654435761)>>>0)%1000/1000;let y=fb-40-24*Math.sin(lx*.006)-14*Math.sin(lx*.017+1)-P.jag*(Math.sin(lx*.055)**2*22+Math.sin(lx*.019+2)**2*14)*.55;
       const n=zs>=5?'d0':hs<.5?'f0':'f1';bgTree(n,sx+(hs-.5)*8,y+6,(zs>=5?34:30+hs*22)*P.jag,P.far,1)}}cx.globalAlpha=1;
-  const PG=panoGeo();
+  const PG=panoGeo(PANO);
   if(PG.cov<.999)for(const L of LAY){const b=L.base+(88-cam.y)*L.f,off=cam.x*L.f,und=lx=>5*Math.sin(lx*.009+L.f*7)+3.5*Math.sin(lx*.023+L.f*3);
     if(L.key==='mid')painted(0,(z,a)=>panoStrip(z[1],off,b+12,z[8]||.5,P.mid,z[5],a,z[7]));
     for(const e of L.els){const x=e.lx-off;if(pa>.5&&e.sc>=3&&(L.key==='mid'||e.k==='trunk'||e.k==='burn'))continue;if(x>-140&&x<VW+60)el(e,x,b+und(e.lx),L.z,t)}
@@ -2463,7 +2466,7 @@ function draw(now){
       const dg=cx.createLinearGradient(0,y+h,0,y+h+90);dg.addColorStop(0,`rgba(${bc},.15)`);dg.addColorStop(1,`rgba(${bc},.55)`);cx.fillStyle=dg;cx.fillRect(0,y+h-1,VW,VH);cx.globalAlpha=1});
     if(wp>.005){cx.globalAlpha=wp;cx.fillStyle=P[L.key];cx.beginPath();cx.moveTo(0,VH);for(let sx=0;sx<=VW+6;sx+=6)cx.lineTo(sx,b+4+und(sx+off));cx.lineTo(VW,VH);cx.fill();cx.globalAlpha=1}
     if(L.key==='near')farField(b+4,off,t)}
-  if(PG.vis){const y=170-PANO.top+(88-cam.y)*.2;cx.drawImage(PANO.c,Math.round(PG.sx),y);const yb=y+PANO.c.height;if(yb<VH){cx.save();cx.translate(0,yb*2);cx.scale(1,-1);cx.drawImage(PANO.c,0,PANO.c.height-(yb*2-VH)+0,PANO.c.width,VH-yb+2,Math.round(PG.sx),yb-2,PANO.c.width,VH-yb+2);cx.restore()}}
+  panoDraw(PANO,PG);
   if(P.dk>0){cx.fillStyle=`rgba(0,0,0,${P.dk})`;cx.fillRect(0,0,VW,VH)}
   bgSoften();
   }
