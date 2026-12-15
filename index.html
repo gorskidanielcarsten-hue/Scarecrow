@@ -147,7 +147,7 @@ const start={x:3,y:10},goal={x:910,y:8};
 // je Abschnitt: Startspalte (neu) und Bauplan relativ dazu; g=Boden [x0,x1,oben], p=Grube (bleibt leer)
 const SEGS=[
  // Hof A: Obstwiese läuft weiter (Hügel, Leiterbrett, Heuballen)
- {s:25,n:55,g:[[0,13,11],[17,33,11],[37,54,11]],add:(F,K,s)=>{F(s+9,s+11,10,10);F(s+3,s+6,10,10,'o');F(s+9,s+11,9,9,'o');F(s+22,s+25,8,8,'-');F(s+22,s+25,7,7,'o');F(s+29,s+30,10,10,'B');F(s+31,s+32,9,10,'B');F(s+31,s+32,8,8,'o');F(s+42,s+43,10,10,'^');F(s+46,s+50,9,9,'o');F(s+52,s+52,10,10,'C')},
+ {s:25,n:55,g:[[0,13,11],[17,33,11],[37,54,11]],add:(F,K,s)=>{F(s+9,s+11,10,10);F(s+3,s+6,10,10,'o');F(s+9,s+11,9,9,'o');F(s+22,s+25,9,9,'o');F(s+29,s+30,10,10,'B');F(s+31,s+32,9,10,'B');F(s+31,s+32,8,8,'o');F(s+42,s+43,10,10,'^');F(s+46,s+50,9,9,'o');F(s+52,s+52,10,10,'C')},
   rav:[[20,10],[45,10]],props:[['bale',5,14],['bale',39,11],['bush',27,0]]},
  // Hof B: Felder hinter dem Hof
  {s:147,n:55,g:[[0,10,11],[11,18,10],[22,36,11],[37,39,10],[40,43,9],[47,54,11]],add:(F,K,s)=>{F(s+5,s+6,10,10,'B');F(s+5,s+6,9,9,'o');F(s+12,s+16,9,9,'o');F(s+25,s+28,8,8,'-');F(s+25,s+28,7,7,'o');F(s+32,s+33,10,10,'^');F(s+40,s+43,8,8,'o');F(s+49,s+49,10,10,'C');F(s+51,s+53,10,10,'o')},
@@ -242,7 +242,7 @@ function build(){
     const hangA=(x,cy,sz)=>apples.push({x,y:cy-1,hang:true,got:false,ph:Math.random()*6,sz}),fallA=(x,sz)=>apples.push({x,y:sr(Math.floor(x/T))*T-8,hang:false,got:false,ph:0,sz});
     // vordere Obstbäume: höchstens 3 Äpfel je Baum – 3 oben, oder 2 oben und 1 darunter (am Leiterbaum nichts auf der Leiterseite)
     const fr=ORCH.front.filter(q=>q.x>5*T&&flat(q.x-20)&&flat(q.x+20)).slice(0,4);   // nicht der Baum über der Bank
-    fr.forEach((q,i)=>{q.k='apfel';const n=q.ph>3?'o3':'o0',bb=sr(Math.floor(q.x/T))*T+2,g=118*q.s/583;
+    fr.forEach((q,i)=>{q.k='apfel';q.coll=true;const n=q.ph>3?'o3':'o0',bb=sr(Math.floor(q.x/T))*T+2,g=118*q.s/583;
       const tri=APTRI[n],pts=i%2?tri.slice(0,1).concat(tri.slice(2)):tri;
       for(const [ax,ay] of pts){const [px,py]=crownPt(n,ax,ay,q.x,bb,g);hangA(px,py)}
       if(i%2){const [px]=crownPt(n,tri[1][0],tri[1][1],q.x,bb,g);fallA(px-9)}});}
@@ -1182,16 +1182,16 @@ function buildProps(){const out=[];
   return out}
 // Speicher-Vogelscheuchen: je Zone eine eigene; ein Glühwürmchen fliegt in den Kopf, dann glühen die Augen auf
 const CKC=new Image();let ckOK=false;CKC.onload=()=>{ckOK=true};CKC.src='sprites/ckcrow.webp';
-const CKF=[{"f":[0,0,202,300],"ax":101.1,"ay":299.6,"eyes":[[-14.4,-235.5,2.6],[7.9,-239.0,2.5]],"lan":[75.0,-139.9]},{"f":[206,0,197,300],"ax":96.3,"ay":299.6,"eyes":[[-10.9,-237.1,2.8],[11.2,-239.8,2.9]],"lan":[72.2,-139.2]},{"f":[407,0,196,300],"ax":97.2,"ay":299.6,"eyes":[[-8.5,-237.4,2.8],[11.0,-240.0,2.8]],"lan":[71.9,-139.9]},{"f":[607,0,199,300],"ax":96.1,"ay":299.8,"eyes":[[-11.0,-234.9,3.5],[10.9,-238.5,3.5]],"lan":[74.0,-138.8]},{"f":[810,0,196,300],"ax":95.3,"ay":299.6,"eyes":[[-9.3,-235.9,2.1],[10.9,-238.7,2.7]],"lan":[72.4,-139.7]},{"f":[1010,0,196,300],"ax":96.7,"ay":299.8,"eyes":[[-9.8,-237.0,2.6],[11.1,-239.0,2.6]],"lan":[71.2,-140.1]}],CKH=124,CKS=5,CKE={};
+const CKF=[{"f":[0,0,202,300],"ax":101.1,"ay":299.6,"eyes":[[-14.4,-235.5,2.6],[7.9,-239.0,2.5]],"lan":[75.0,-139.9]},{"f":[206,0,197,300],"ax":96.3,"ay":299.6,"eyes":[[-10.9,-237.1,2.8],[11.2,-239.8,2.9]],"lan":[72.2,-139.2]},{"f":[407,0,196,300],"ax":97.2,"ay":299.6,"eyes":[[-8.5,-237.4,2.8],[11.0,-240.0,2.8]],"lan":[71.9,-139.9]},{"f":[607,0,199,300],"ax":96.1,"ay":299.8,"eyes":[[-11.0,-234.9,3.5],[10.9,-238.5,3.5]],"lan":[74.0,-138.8]},{"f":[810,0,196,300],"ax":95.3,"ay":299.6,"eyes":[[-9.3,-235.9,2.1],[10.9,-238.7,2.7]],"lan":[72.4,-139.7]},{"f":[1010,0,196,300],"ax":96.7,"ay":299.8,"eyes":[[-9.8,-237.0,2.6],[11.1,-239.0,2.6]],"lan":[71.2,-140.1]}],CKH=60,CKS=3,CKE={};
 function ckCrow(x,y,on,ln,t){const i=CKZ[x]||0,m=CKF[i],k=CKH/300,bx=x*T+16,b=y*T+T+CKS,lk=mode+x+','+y;
   if(!ckOK){cx.save();cx.translate(bx,b);cx.scale(1.25,1.25);cx.translate(-bx,-b);oldScarecrow(bx,b,t);cx.restore();return}
-  cx.fillStyle='rgba(0,0,0,.25)';cx.beginPath();cx.ellipse(bx,b-CKS+1,20,4,0,0,7);cx.fill();
+  cx.fillStyle='rgba(0,0,0,.25)';cx.beginPath();cx.ellipse(bx,b-CKS+1,11,2.5,0,0,7);cx.fill();
   const f=m.f;cx.drawImage(CKC,f[0],f[1],f[2],f[3],bx-m.ax*k,b-m.ay*k,f[2]*k,f[3]*k);
   const fed=ln&&(LF[lk]||0)>0;if(fed&&CKE[lk]===undefined)CKE[lk]=t;
   const e=fed?Math.min(1,(t-CKE[lk])/.7):0,pu=.8+.2*Math.sin(t*3.1+x)*Math.sin(t*1.7);
-  if(ln){const [lx,ly]=m.lan;cx.save();cx.globalCompositeOperation='lighter';glow(bx+lx*k,b+ly*k,(on?30:20)*pu,`rgba(255,200,80,${on?.28:.16})`);cx.restore()}
+  if(ln){const [lx,ly]=m.lan;cx.save();cx.globalCompositeOperation='lighter';glow(bx+lx*k,b+ly*k,(on?16:11)*pu,`rgba(255,200,80,${on?.28:.16})`);cx.restore()}
   if(e>0){const col=i===5?'255,150,60':'255,215,110';cx.save();cx.globalCompositeOperation='lighter';
-    for(const [dx,dy,r] of m.eyes){const ex=bx+dx*k,ey=b+dy*k,rr=Math.max(2.2,r*k*2.2);glow(ex,ey,rr*5*e*pu,`rgba(${col},${.35*e})`);cx.fillStyle=`rgba(${col},${.85*e*pu})`;circ(ex,ey,rr*.75);cx.fillStyle=`rgba(255,250,220,${.8*e})`;circ(ex,ey,rr*.35)}
+    for(const [dx,dy,r] of m.eyes){const ex=bx+dx*k,ey=b+dy*k,rr=Math.max(1.3,r*k*2.2);glow(ex,ey,rr*6*e*pu,`rgba(${col},${.35*e})`);cx.fillStyle=`rgba(${col},${.85*e*pu})`;circ(ex,ey,rr*.75);cx.fillStyle=`rgba(255,250,220,${.8*e})`;circ(ex,ey,rr*.35)}
     cx.restore()}}
 function oldScarecrow(x,b,t){
   if(stOK){const g=72/669;sFoot('fscare',227.4,669,x,b+2,g);cx.fillStyle='#16171c';cx.beginPath();cx.ellipse(x+18,b-47,4,2.6,0,0,7);cx.fill();circ(x+21,b-49,1.8);return}
@@ -1241,7 +1241,7 @@ function drawMillScene(t){
 // ---------- Obstplantage am Anfang ----------
 // Reihen kleiner Obstbäume (Apfel, Birne, Kirsche, Pflaume), Blumenwiese, Leiter und Obstkisten
 const ORCH=(()=>{let sd=31;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,back=[],front=[],fl=[];
-  const kinds=['apfel','birne','apfel','pflaume','apfel'];
+  const kinds=['apfel'];   // in der Startregion nur Apfelbäume
   for(let x=-20;x<78*T;x+=58+r()*30)back.push({x,k:kinds[Math.floor(r()*kinds.length)],s:.55+r()*.12,ph:r()*6});
   for(let x=40;x<77*T;x+=120+r()*50){if(x>CROSS.x-70&&x<ATREE.x+120)continue;front.push({x,k:kinds[Math.floor(r()*kinds.length)],s:.78+r()*.14,ph:r()*6})}
   for(let x=4;x<78*T;x+=5+r()*9)fl.push({x,h:7+r()*15,c:Math.floor(r()*5),ph:r()*6,big:r()<.25});
@@ -1298,7 +1298,7 @@ function drawOrchard(b,t){
   for(const q of ORCH.back)if(q.x>cam.x-80&&q.x<cam.x+VWz+80&&q.x<xe-20&&!pitN(q.x)){fruitTree(q.x,yb+2,q.s,q.k,t,q.ph,true);cx.fillStyle='rgba(60,90,40,.35)';cx.beginPath();cx.ellipse(q.x,yb+3,16*q.s*1.4,3,0,0,7);cx.fill()}
   // vordere Reihe nur auf ebenem Boden (nicht an Hügelkanten)
   const fr=ORCH.front.filter(q=>flat(q.x-20)&&flat(q.x+20));
-  for(const q of fr)if(q.x>cam.x-80&&q.x<cam.x+VWz+80){const bb=base(q.x);cx.fillStyle='rgba(40,60,25,.35)';cx.beginPath();cx.ellipse(q.x,bb,22*q.s,4,0,0,7);cx.fill();fruitTree(q.x,bb,q.s,q.k,t,q.ph,false)}
+  for(const q of fr)if(q.x>cam.x-80&&q.x<cam.x+VWz+80){const bb=base(q.x);cx.fillStyle='rgba(40,60,25,.35)';cx.beginPath();cx.ellipse(q.x,bb,22*q.s,4,0,0,7);cx.fill();fruitTree(q.x,bb,q.s,q.k,t,q.ph,false);if(!q.coll&&trOK){const n=q.ph>3?'o3':'o0',g=118*q.s/583,sk=Math.sin(t*.8+q.ph)*.012;for(const [ax,ay] of APTRI[n]){const [px,py]=crownPt(n,ax,ay,q.x,bb+2,g);lootSpr('apple',px+sk*(py-bb),py,8,(ax%7)*.04)}}}
   // Leiter am letzten ebenen Baum, Kiste daneben nur auf ebenem Boden
   const lt=fr[fr.length-1];if(lt){const lx=lt.x,lb=base(lx);if(stOK){const g=72/669;cx.save();cx.translate(lx+30,lb+1);cx.rotate(-.26);sDraw('ladder',-148.6*g,-669*g,sW('ladder')*g,sH('ladder')*g);cx.restore()}else{cx.strokeStyle='#8a6440';cx.lineWidth=2.4;cx.beginPath();cx.moveTo(lx+18,lb);cx.lineTo(lx-2,lb-66);cx.moveTo(lx+30,lb);cx.lineTo(lx+10,lb-66);for(let k=8;k<64;k+=10){const u=k/66;cx.moveTo(lx+18-20*u,lb-k);cx.lineTo(lx+30-20*u,lb-k)}cx.stroke()}
     for(const dx of[52,-44])if(flat(lx+dx)&&base(lx+dx)===lb){crate(lx+dx,lb);break}}
