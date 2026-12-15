@@ -222,7 +222,8 @@ function build(){
   // Speicherpunkte: statt Kürbislichtern steht an jedem Zonenübergang eine Vogelscheuche, die die zurückgelegte Zone zeigt
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(g[y][x]==='C')g[y][x]='.';
   CKZ={};CKX.forEach((tx,i)=>{const top=c=>{for(let y=0;y<H;y++)if(SOL.has(g[y][c]))return y;return -1};
-    for(const d of[-3,-4,-2,-5,-1,-6,-7,0,-8,1,-9]){const c=tx+d,t0=top(c);if(t0>1&&top(c-1)===t0&&top(c+1)===t0&&g[t0-1][c]==='.'){g[t0-1][c]='C';CKZ[c]=i;break}}});
+    const hz=c=>{for(let q=c-4;q<=c+2;q++)for(let y=0;y<H;y++)if(g[y][q]==='^')return true;return false};   // nicht direkt hinter einer Dornenhecke
+    for(const d of[-3,-4,-2,-5,-1,-6,-7,0,-8,1,-9,-10,-11,-12]){const c=tx+d,t0=top(c);if(t0>1&&top(c-1)===t0&&top(c+1)===t0&&g[t0-1][c]==='.'&&!hz(c)){g[t0-1][c]='C';CKZ[c]=i;break}}});
   trees=[];TREEPL=new Set();
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(g[y][x]==='-'&&(x===0||g[y][x-1]!=='-')&&!(x>=ROCKZ[0]&&x<=ROCKZ[1])){
     let e=x;while(e+1<W&&g[y][e+1]==='-')e++;
