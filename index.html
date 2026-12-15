@@ -219,6 +219,7 @@ function build(){
   put(302,9,'C');row(306,309,9,'o');row(317,319,8,'-');row(317,319,7,'o');
   ground(321,359,11);row(331,333,10,'^');ground(340,359,9);row(342,345,8,'o');Rf(goal.x,goal.x,goal.y,goal.y,'G');fill(359,359,0,8);
   newSegs(Rf,pk);
+  {const k=Math.round(KX/T-1.6);Rf(k,k+3,6,6,'U');Rf(k-1,k-1,7,7,'U');Rf(k+4,k+4,7,7,'U');Rf(k-2,k-2,8,8,'U');Rf(k+5,k+5,8,8,'U');Rf(k,k+3,5,5,'o');Rf(k+1,k+2,4,4,'o')}   // oben auf dem Riesenkürbis
   // Speicherpunkte: statt Kürbislichtern steht an jedem Zonenübergang eine Vogelscheuche, die die zurückgelegte Zone zeigt
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(g[y][x]==='C')g[y][x]='.';
   CKZ={};CKX.forEach((tx,i)=>{const top=c=>{for(let y=0;y<H;y++)if(SOL.has(g[y][c]))return y;return -1};
@@ -1273,7 +1274,7 @@ function fruitTree(x,b,s,k,t,ph,back){
 }
 function flowerMeadow(b,t){
   const cols=['#e0402e','#4a78d0','#f4f1e6','#f0c030','#d870b0'];
-  for(const f of ORCH.fl){if(f.x<cam.x-20||f.x>cam.x+VWz+20)continue;const c=Math.floor(f.x/T),fx_=f.x-c*T;if((fx_<5&&surfRow(c-1)!==surfRow(c))||(fx_>T-5&&surfRow(c+1)!==surfRow(c)))continue;const y=(surfRow(c)>0?surfRow(c):11)*T,sw=Math.sin(t*1.4+f.ph)*2;
+  for(const f of ORCH.fl){if(f.x<cam.x-20||f.x>cam.x+VWz+20)continue;const c=Math.floor(f.x/T),fx_=f.x-c*T;if(surfRow(c)<=0)continue;if((fx_<5&&surfRow(c-1)!==surfRow(c))||(fx_>T-5&&surfRow(c+1)!==surfRow(c)))continue;const y=(surfRow(c)>0?surfRow(c):11)*T,sw=Math.sin(t*1.4+f.ph)*2;
     cx.strokeStyle='#4a8a3a';cx.lineWidth=1.2;cx.beginPath();cx.moveTo(f.x,y+2);cx.quadraticCurveTo(f.x,y-f.h*.6,f.x+sw,y-f.h);cx.stroke();
     cx.fillStyle=cols[f.c];const r=f.big?3.6:2.4;
     if(f.c===2||f.c===3){for(let i=0;i<5;i++){const a=i/5*6.283;circ(f.x+sw+Math.cos(a)*r*.9,y-f.h+Math.sin(a)*r*.9,r*.6)}cx.fillStyle=f.c===2?'#f0c030':'#c89020';circ(f.x+sw,y-f.h,r*.5)}
@@ -1290,7 +1291,7 @@ function drawOrchard(b,t){
   // hintere Wiese: durchgehender Boden, auf dem die hintere Baumreihe steht (läuft in den Hofplatz aus)
   const yb=b-16,xe=79*T;
   if(hfOK){const M=meadowCanvas(),sc=.5,w=M.width*sc,h=M.height*sc,xa=Math.max(-60,cam.x-40),xz=Math.min(xe+30,cam.x+VWz+40);
-    if(xz>xa){cx.save();cx.beginPath();cx.rect(xa,yb-30,xz-xa,b-yb+40);cx.clip();for(let x=Math.floor(xa/w)*w;x<xz;x+=w-.5)cx.drawImage(M,x,yb-14,w,h);
+    if(xz>xa){cx.save();cx.beginPath();{let c0=null;for(let c=Math.floor(xa/T);c<=Math.ceil(xz/T)+1;c++){const ok=surfRow(c)>0;if(ok&&c0===null)c0=c;if((!ok||c>Math.ceil(xz/T))&&c0!==null){cx.rect(Math.max(xa,c0*T+(surfRow(c0-1)>0?0:6)),yb-30,(c-c0)*T-(surfRow(c0-1)>0?0:6)-(ok?0:6),b-yb+40);c0=null}}}cx.clip();for(let x=Math.floor(xa/w)*w;x<xz;x+=w-.5)cx.drawImage(M,x,yb-14,w,h);
       cx.fillStyle='rgb(95,126,23)';cx.fillRect(xa,yb-14+h-1,xz-xa,b+6-(yb-14+h));cx.restore()}}
   else{cx.fillStyle='#86b257';cx.beginPath();cx.moveTo(-60,b+4);cx.lineTo(-60,yb);
   for(let x=-60;x<=xe;x+=12)cx.lineTo(x,yb+2*Math.sin(x*.03));cx.quadraticCurveTo(xe+40,yb+2,xe+70,b+4);cx.fill();
@@ -2419,7 +2420,7 @@ function draw(now){
     if(L.key==='near')painted(0,(z,a)=>{const M=meadowCanvas(z[2]),sc=.62,w=M.width*sc,h=M.height*sc,o=((off*1.0)%w+w)%w,y=b-6;cx.globalAlpha=a;for(let sx=-o;sx<VW;sx+=w-.5){cx.drawImage(M,sx,y,w,h);if(FLAM[z[2]]){const f3=atlOf(z[2])[1][3];drawFlames(z[2],sx,y,sc,a,f3-M.height,M.height);cx.globalAlpha=a}}
       const [r,g2,bb]=qCol(P.near),m=z[5];const bc=z[7].map((v,i)=>Math.round(v*(1-m)+[r,g2,bb][i]*m)).join(',');
       // Hintergrund nach unten fortsetzen (gespiegelte Bodenstreifen statt Farbfläche), damit er in den Gruben durchscheint
-      for(let yy=y+h-1,fl=1;yy<VH;yy+=h-1,fl^=1)for(let sx=-o;sx<VW;sx+=w-.5){if(fl){cx.save();cx.translate(0,yy);cx.scale(1,-1);cx.drawImage(M,sx,-h,w,h);cx.restore()}else cx.drawImage(M,sx,yy,w,h)}
+      {const sy=M.height*.8,sh=M.height-sy,hb=h*.2;for(let yy=y+h-1,fl=1;yy<VH;yy+=hb-1,fl^=1)for(let sx=-o;sx<VW;sx+=w-.5){if(fl){cx.save();cx.translate(0,yy);cx.scale(1,-1);cx.drawImage(M,0,sy,M.width,sh,sx,-hb,w,hb);cx.restore()}else cx.drawImage(M,0,sy,M.width,sh,sx,yy,w,hb)}}
       const dg=cx.createLinearGradient(0,y+h,0,y+h+90);dg.addColorStop(0,`rgba(${bc},.15)`);dg.addColorStop(1,`rgba(${bc},.55)`);cx.fillStyle=dg;cx.fillRect(0,y+h-1,VW,VH);cx.globalAlpha=1});
     if(wp>.005){cx.globalAlpha=wp;cx.fillStyle=P[L.key];cx.beginPath();cx.moveTo(0,VH);for(let sx=0;sx<=VW+6;sx+=6)cx.lineTo(sx,b+4+und(sx+off));cx.lineTo(VW,VH);cx.fill();cx.globalAlpha=1}
     if(L.key==='near')farField(b+4,off,t)}
