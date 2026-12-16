@@ -112,6 +112,10 @@ html.app{
 <p class="note">Prototyp mit Platzhalter-Grafik, alles per Code gezeichnet. Deine eigenen Bilder ersetzen sie später.</p>
 </div>
 <script>
+// Ladesperre: alle Bilder des Spiels werden erfasst; gezeichnet und gespielt wird erst, wenn sie geladen sind (keine Ersatzgrafik mehr sichtbar)
+const IMGS=[],_Img=window.Image;window.Image=function(...a){const i=new _Img(...a);IMGS.push(i);return i};window.Image.prototype=_Img.prototype;
+let IMG_READY=false,IMG_ALL=0;const T0LOAD=performance.now();
+function imgReady(){if(IMG_READY)return true;const n=IMGS.filter(i=>i.src&&!i.complete).length;const now=performance.now();if(n>0)IMG_ALL=0;else if(!IMG_ALL)IMG_ALL=now;if(IMG_ALL&&now-IMG_ALL>150||now-T0LOAD>25000)IMG_READY=true;return IMG_READY}   // kurz warten, bis alle onload-Handler gelaufen sind
 {
 const T=32,VW=640,VH=360;const WO=920;let W=1400,H=14,zoom=1,VWz=VW,VHz=VH;
 const stage=document.getElementById('stage'),cv=document.getElementById('c'),cx=cv.getContext('2d');
@@ -2887,7 +2891,14 @@ function draw(now){
 
 reset();
 let last=performance.now(),acc=0;
+function drawLoading(now){const done=IMGS.filter(i=>!i.src||i.complete).length,pr=IMGS.length?done/IMGS.length:0;
+  cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#000';cx.fillRect(0,0,cv.width,cv.height);cx.setTransform(scale,0,0,scale,ox,oy);
+  const gr=cx.createLinearGradient(0,0,0,VH);gr.addColorStop(0,'#2a4a6a');gr.addColorStop(1,'#0f1a24');cx.fillStyle=gr;cx.fillRect(0,0,VW,VH);
+  cx.font='600 22px Fraunces,Georgia,serif';cx.textAlign='center';cx.fillStyle='#ffe7a8';cx.fillText('Scarecrow',VW/2,VH/2-22);
+  cx.font='600 13px Nunito,sans-serif';cx.fillStyle='#ffffffb0';cx.fillText('Lädt … '+Math.round(pr*100)+' %',VW/2,VH/2+4);
+  const bw=200;cx.fillStyle='#ffffff22';cx.fillRect(VW/2-bw/2,VH/2+16,bw,4);cx.fillStyle='#ffd98a';cx.fillRect(VW/2-bw/2,VH/2+16,bw*pr,4);cx.textAlign='left'}
 function loop(now){
+  if(!imgReady()){drawLoading(now);last=now;requestAnimationFrame(loop);return}
   if(st==='play'){acc+=Math.min(.1,(now-last)/1000);while(acc>=dt){step();acc-=dt}}
   last=now;draw(now);requestAnimationFrame(loop);
 }
