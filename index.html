@@ -1370,9 +1370,7 @@ function drawOrchard(b,t){
       for(let x=Math.floor(xa/w)*w;x<xz;x+=w-.5)o.drawImage(M,x,yb-14,w,h);o.fillStyle='rgb(95,126,23)';o.fillRect(xa,yb-14+h-1,xz-xa,b+6-(yb-14+h));
       o.globalCompositeOperation='destination-out';
       for(let c=Math.floor(xa/T)-1;c<=Math.ceil(xz/T)+1;c++){if(surfRow(c)>0)continue;let e=c;while(surfRow(e+1)<=0&&e<c+40)e++;
-        const L=c*T,R=(e+1)*T,F=Math.min(30,(R-L)/2),gr=o.createLinearGradient(L,0,R,0),f=F/(R-L);
-        gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(f,'rgba(0,0,0,1)');gr.addColorStop(1-f,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');
-        o.fillStyle=gr;o.fillRect(L,y0,R-L,bh);c=e}
+        o.fillStyle='#000';o.fillRect(c*T-1,y0,(e+1-c)*T+2,bh);c=e}   // über Gruben komplett entfernen
       o.globalCompositeOperation='source-over';cx.drawImage(oc,xa,y0,cw/k,ch/k)}}
   else{cx.fillStyle='#86b257';cx.beginPath();cx.moveTo(-60,b+4);cx.lineTo(-60,yb);
   for(let x=-60;x<=xe;x+=12)cx.lineTo(x,yb+2*Math.sin(x*.03));cx.quadraticCurveTo(xe+40,yb+2,xe+70,b+4);cx.fill();
