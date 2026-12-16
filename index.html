@@ -1228,6 +1228,11 @@ function drawFarmSpr(b,t){
   cx.fillStyle='#b8a07a';for(const [sx_,sy,r] of[[-4,yb+4,4],[5,yb+8,4.5],[-6,yb+13,5]]){const f=(sy-yb)/(b+2-yb),dx=door+(door0-door)*f;cx.beginPath();cx.ellipse(dx+sx_*hsc,sy,r*1.4*hsc,r*.55,0,0,7);cx.fill()}
   // Strohballen, Schubkarre, Kisten
   balePair(tl0-24,b);balePair(FS.bx-6,b,-1);fShadow(bx+bW+4,b,20);
+  // Staketenzaun mit offenem Gartentor
+  const gs=FSC.gate,g0=door-22*gs,g1=door+20*gs;   // Tor genau vor der Haustür; offen, der Bauer passt hindurch
+  picketRun(tl0+tW*.5+20,g0,b);
+  cx.save();cx.translate(g0,b+1);cx.scale(gs,gs);fSpr('gate',-23.5/FAD,-FAM.gate[3]/FAD);cx.restore();
+  cx.save();cx.translate(g1,b+1);cx.scale(gs,gs);fSpr('post',-14.5/FAD,-FAM.post[3]/FAD);cx.restore();picketRun(g1,hx0+hW+12,b);
 }
 function baseShadow(x,w,yb){const gr=cx.createLinearGradient(0,yb-2,0,yb+7);gr.addColorStop(0,'rgba(60,40,20,.3)');gr.addColorStop(1,'rgba(60,40,20,0)');cx.fillStyle=gr;cx.beginPath();cx.ellipse(x+w/2,yb+2,w*.52,5,0,0,7);cx.fill();
 }
