@@ -1161,6 +1161,7 @@ function roundBale(x,b,r){cx.fillStyle='#c99a3a';cx.beginPath();cx.ellipse(x,b-r
   cx.strokeStyle='rgba(150,100,30,.6)';cx.lineWidth=1;cx.beginPath();for(let k=.3;k<1;k+=.25){cx.ellipse(x+r*.25,b-r,r*.55*k,r*.92*k,0,0,7)}cx.stroke()}
 // Hof aus gemalten Bögen: Turm mit drehendem Wetterhahn, Fachwerkhaus, Scheune, Staketenzaun mit Tor
 const FS={hx:2650,bx:3010};   // Haus und Scheune (größer: Tür passt zum Bauern)
+function picketFit(xa,xe,b){const k=FSC.picket,sw=FAM.picket[2]/FAD*k,o=16/FAD*k,L=xe-xa;if(L<sw*.5)return;const n=Math.max(1,Math.ceil((L-sw)/(sw*.72))+1),st=n>1?(L-sw)/(n-1):0;for(let i=0;i<n;i++){cx.save();cx.translate(xa+o+i*st,b+1);cx.scale(k,k);fSpr('picket',-16/FAD,-FAM.picket[3]/FAD);cx.restore()}}   // Zaunstück, das genau von xa bis xe reicht
 function picketRun(xa,xe,b){const k=FSC.picket,st=31*k,n=Math.max(1,Math.round((xe-xa)/st));for(let i=0;i<n;i++){cx.save();cx.translate(xa+i*st,b+1);cx.scale(k,k);fSpr('picket',-16/FAD,-FAM.picket[3]/FAD);cx.restore()}}   // Staketenzaun hüfthoch zum Bauern
 // Leichter 3D-Effekt: Seitenwände und Dachflächen, die beim Vorbeilaufen sichtbar werden (Fluchtpunkt = Bildmitte)
 const BG3={
@@ -1224,11 +1225,8 @@ function drawFarmSpr(b,t){
   glow(hx+170.6*hsc,ht+70*hsc,16*hsc,'rgba(255,190,100,.16)');cx.restore();
   // Strohballen, Schubkarre, Kisten
   balePair(tl0-24,b);balePair(FS.bx-6,b,-1);fShadow(bx+bW+4,b,20);
-  // Staketenzaun mit offenem Gartentor
-  const gs=FSC.gate,g0=door-22*gs,g1=door+20*gs;   // Tor genau vor der Haustür; offen, der Bauer passt hindurch
-  picketRun(tl0+tW*.5+20,g0,b);
-  cx.save();cx.translate(g0,b+1);cx.scale(gs,gs);fSpr('gate',-23.5/FAD,-FAM.gate[3]/FAD);cx.restore();
-  cx.save();cx.translate(g1,b+1);cx.scale(gs,gs);fSpr('post',-14.5/FAD,-FAM.post[3]/FAD);cx.restore();picketRun(g1,hx0+hW+12,b);
+  // Staketenzaun links und rechts der Haustür, Lücke für den Bauern; bewegt sich mit dem Haus (gleiche Tiefe)
+  const po=hx-hx0,gap=24*hsc;picketFit(tl0+tW*.5+20+po,door-gap,b);picketFit(door+gap,hx+hW+12,b);
 }
 function baseShadow(x,w,yb){const gr=cx.createLinearGradient(0,yb-2,0,yb+7);gr.addColorStop(0,'rgba(60,40,20,.3)');gr.addColorStop(1,'rgba(60,40,20,0)');cx.fillStyle=gr;cx.beginPath();cx.ellipse(x+w/2,yb+2,w*.52,5,0,0,7);cx.fill();
 }
