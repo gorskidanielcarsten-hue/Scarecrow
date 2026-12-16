@@ -304,8 +304,11 @@ function build(){
     trees.push({cx:(xs+e+1)/2*T,top:y*T,bot:by<H?by*T:H*T+40,rooted:by<H,x0:xs*T,x1:(e+1)*T,tx,tb,sd});for(let q=xs;q<=e;q++)TREEPL.add(y*1000+q);x=ee;
   }
   apples=[];
-  for(const tr of trees){const sc=Math.round(colP[Math.min(W-1,Math.floor(tr.cx/T))].s);if(sc>2)continue;const cw=(tr.x1-tr.x0)/2+22;
-    if(tr.tx!==null){const inCrown=Math.round(sAt(tr.tx))<=3,cc=inCrown?tr.tx+tr.sd*22:(tr.sd>0?tr.x1:tr.x0)-tr.sd*Math.min(60,(tr.x1-tr.x0)/2);for(const [dx,dy] of inCrown?[[-30,-38],[30,-38],[0,-72]]:[[-24,-44],[24,-44],[0,-72]])apples.push({x:cc+dx,y:tr.top+dy,hang:true,got:false,ph:Math.random()*6});continue}
+  let bigN=0;for(const tr of trees){const sc=Math.round(colP[Math.min(W-1,Math.floor(tr.cx/T))].s);if(sc>2)continue;const cw=(tr.x1-tr.x0)/2+22;
+    if(tr.tx!==null){const inCrown=Math.round(sAt(tr.tx))<=3,cc=inCrown?tr.tx+tr.sd*22:(tr.sd>0?tr.x1:tr.x0)-tr.sd*Math.min(60,(tr.x1-tr.x0)/2),fell=bigN++%2===1;   // jeder zweite große Baum: ein Apfel liegt schon unten
+      for(const [dx,dy] of (inCrown?[[-30,-38],[30,-38],[0,-72]]:[[-24,-44],[24,-44],[0,-72]]).slice(fell?1:0))apples.push({x:cc+dx,y:tr.top+dy,hang:true,got:false,ph:Math.random()*6});
+      if(fell){const fx=tr.tx-tr.sd*34,fc=Math.floor(fx/T);let fy=-1;for(let y=0;y<H;y++)if(SOL.has(g[y][fc])&&g[y][fc]!=='U'){fy=y;break}if(fy>0&&surfRow(fc)===fy)apples.push({x:fx,y:fy*T-8,hang:false,got:false,ph:0})}
+      continue}
     for(const [dx,dy] of[[-.5,-44],[.5,-44],[0,-72]])apples.push({x:tr.cx+dx*cw,y:tr.top+dy,hang:true,got:false,ph:Math.random()*6});}
   {const sr=c=>{const y=surfRow(c);return y>0?y:11},flat=x=>{const c=Math.floor(x/T);return sr(c-1)===sr(c)&&sr(c)===sr(c+1)};
     const hangA=(x,cy,sz)=>apples.push({x,y:cy-1,hang:true,got:false,ph:Math.random()*6,sz}),fallA=(x,sz)=>apples.push({x,y:sr(Math.floor(x/T))*T-8,hang:false,got:false,ph:0,sz});
@@ -313,7 +316,7 @@ function build(){
     const pit=x=>{for(let c=Math.floor((x-44)/T);c<=Math.floor((x+44)/T);c++)if(surfRow(c)<=0)return true;return false};
     const fr=ORCH.front.filter(q=>q.x>5*T&&flat(q.x-20)&&flat(q.x+20)&&!pit(q.x)).slice(0,4);   // nicht der Baum über der Bank
     fr.forEach((q,i)=>{q.k='apfel';q.coll=true;const n=q.ph>3?'o3':'o0',bb=sr(Math.floor(q.x/T))*T+2,g=118*q.s/583;
-      const tri=APTRI[n],pts=i%2?tri.slice(0,1).concat(tri.slice(2)):tri;
+      const tri=APTRI[n],pts=[tri[2]];   // kleine Bäume: nur ein Apfel in der Krone
       for(const [ax,ay] of pts){const [px,py]=crownPt(n,ax,ay,q.x,bb,g);hangA(px,py)}
       if(i%2){const [px]=crownPt(n,tri[1][0],tri[1][1],q.x,bb,g);fallA(px-9)}});}
   dropsLeft=DROPS;dropCD=0;
@@ -848,7 +851,7 @@ function hofYard(b){const Y=HFI.yard,yb=b-FARM.yard,ws=22/(Y.bot-Y.top)/Y.K,top=
   const x0=FARM.silo-56,x1=FARM.house+FARM.hw+86;cx.save();cx.beginPath();cx.rect(x0,top-20,x1-x0,h+40);cx.clip();
   for(let x=x0-((x0%Pw)+Pw)%Pw;x<x1;x+=Pw-.5)cx.drawImage(HF,M[0],M[1],M[2]-4,M[3],x,top,(M[2]-4)*ws,h);cx.restore();
   const L=HFM.yardL,R=HFM.yardR;cx.drawImage(HF,L[0],L[1],L[2],L[3],x0-L[2]*ws*.45,top,L[2]*ws,h);cx.drawImage(HF,R[0],R[1],R[2],R[3],x1-R[2]*ws*.55,top,R[2]*ws,h)}
-function horseSpr(n,x,b,dir){const f=HFM[n],s=.5,ax=HFI[n].ax;cx.save();cx.translate(x,b);cx.scale(dir,1);cx.drawImage(HF,f[0],f[1],f[2],f[3],-ax*s,-f[3]*s,f[2]*s,f[3]*s);cx.restore()}
+function horseSpr(n,x,b,dir){const f=HFM[n],s=.8,ax=HFI[n].ax;cx.save();cx.translate(x,b);cx.scale(dir,1);cx.drawImage(HF,f[0],f[1],f[2],f[3],-ax*s,-f[3]*s,f[2]*s,f[3]*s);cx.restore()}
 const CROSS_UP=42;
 const HAYB={hay0:[6,331,6,300],hay1:[7,585,6,298],hay2:[7,338,53,347],hay3:[7,600,6,295]};
 function hayBale(bx,by,bw,bh,pair,up,x,y){const n=pair?((x+y)%2?'hay1':'hay3'):(up?'hay0':((x*3+y)%2?'hay2':'hay0')),[x0,x1,y0,y1]=HAYB[n],sx=(bw+3)/(x1-x0),sy=(bh+2)/(y1-y0);
@@ -1018,14 +1021,15 @@ function horse(x,b,t,o){
   cx.restore();
 }
 function drawPaddock(b,t){
-  const {x0,x1}=PAD,mid=(x0+x1)/2,range=(x1-x0)/2-70,hx=mid+40+Math.sin(t*.18)*range,hd=Math.cos(t*.18)>=0?1:-1;
-  cx.strokeStyle=faOK?'#6a4a2e':'#7a5636';cx.lineCap='round';cx.lineWidth=faOK?3:4;cx.beginPath();cx.moveTo(x0,b-30);cx.lineTo(x1,b-30);cx.moveTo(x0,b-16);cx.lineTo(x1,b-16);cx.stroke();
+  const {x0,x1}=PAD,mid=(x0+x1)/2,range=(x1-x0)/2-95,hx=mid+40+Math.sin(t*.18)*range,hd=Math.cos(t*.18)>=0?1:-1;
+  cx.strokeStyle=faOK?'#6a4a2e':'#7a5636';cx.lineCap='round';cx.lineWidth=faOK?3:4;cx.beginPath();cx.moveTo(x0,b-44);cx.lineTo(x1,b-44);cx.moveTo(x0,b-23);cx.lineTo(x1,b-23);cx.stroke();
+  if(HOF.pr.ok){const f=HOFM.pr.trough,H=40,w=f[2]*H/f[3],tx=x0+205;cx.fillStyle='rgba(40,30,15,.2)';cx.beginPath();cx.ellipse(tx,b-2,w*.45,3,0,0,7);cx.fill();cx.drawImage(HOF.pr,f[0],f[1],f[2],f[3],tx-w/2,b+1-H,w,H)}   // Trog in der Koppel, hinter dem Zaun
   const gzA=Math.min(1,Math.max(0,.5+Math.sin(t*.32)*1.6)),mv=Math.abs(Math.cos(t*.18))>.12;
-  if(hfOK){const bn=gzA<.3?(Math.sin(t*.7)>.8?'hb3':'hb0'):gzA<.75?'hb1':'hb2';cx.fillStyle='rgba(40,30,15,.2)';cx.beginPath();cx.ellipse(x0+80,b-3,24,3,0,0,7);cx.ellipse(hx,b-3,24,3,0,0,7);cx.fill();horseSpr(bn,x0+80,b-2,1);
+  if(hfOK){const bn=gzA<.3?(Math.sin(t*.7)>.8?'hb3':'hb0'):gzA<.75?'hb1':'hb2';cx.fillStyle='rgba(40,30,15,.2)';cx.beginPath();cx.ellipse(x0+80,b-3,38,4,0,0,7);cx.ellipse(hx,b-3,38,4,0,0,7);cx.fill();horseSpr(bn,x0+80,b-2,1);
     const gz2=mv?0:Math.min(1,Math.max(0,.5+Math.sin(t*.5+2)*1.6)),wn=mv?'hw'+(Math.floor(((hx*.12/(Math.PI*2))%1+1)%1*6)):gz2<.3?'hw6':gz2<.75?'hw7':'hw8';horseSpr(wn,hx,b-2,hd)}
   else{horse(x0+80,b-4,t,{col:'#8a5a36',dark:'#6a4329',mane:'#2e1c10',ph:0,dir:1,lp:0,moving:false,gz:gzA});
   horse(hx,b-4,t,{col:'#e9e2d4',dark:'#c4bbab',mane:'#a39a8c',ph:2,dir:hd,lp:hx*.12,moving:mv,gz:mv?.12:Math.min(1,Math.max(0,.5+Math.sin(t*.5+2)*1.6))})}
-  if(faOK){for(let x=x0;x<x1-4;x+=60)fSpr('paddock',x-12,b+2-FAM.paddock[3]/FAD);return}
+  if(faOK){const k=1.45;for(let x=x0;x<x1-4;x+=60*k){cx.save();cx.translate(x-12*k,b+2);cx.scale(k,k);fSpr('paddock',0,-FAM.paddock[3]/FAD);cx.restore()}return}
   cx.strokeStyle='#8a6440';cx.lineWidth=4;cx.beginPath();cx.moveTo(x0,b-26);cx.lineTo(x1,b-26);cx.moveTo(x0,b-10);cx.lineTo(x1,b-10);cx.stroke();
   cx.fillStyle='#6b4a2f';for(let x=x0;x<=x1+1;x+=52)rr(x-4,b-42,8,44,3,3,0,0);
 }
@@ -1157,7 +1161,7 @@ function roundBale(x,b,r){cx.fillStyle='#c99a3a';cx.beginPath();cx.ellipse(x,b-r
   cx.strokeStyle='rgba(150,100,30,.6)';cx.lineWidth=1;cx.beginPath();for(let k=.3;k<1;k+=.25){cx.ellipse(x+r*.25,b-r,r*.55*k,r*.92*k,0,0,7)}cx.stroke()}
 // Hof aus gemalten Bögen: Turm mit drehendem Wetterhahn, Fachwerkhaus, Scheune, Staketenzaun mit Tor
 const FS={hx:2650,bx:3010};   // Haus und Scheune (größer: Tür passt zum Bauern)
-function picketRun(xa,xe,b){const st=31,n=Math.max(1,Math.round((xe-xa)/st));for(let i=0;i<n;i++)fSpr('picket',xa+i*st-16/FAD,b+1-FAM.picket[3]/FAD)}
+function picketRun(xa,xe,b){const k=FSC.picket,st=31*k,n=Math.max(1,Math.round((xe-xa)/st));for(let i=0;i<n;i++){cx.save();cx.translate(xa+i*st,b+1);cx.scale(k,k);fSpr('picket',-16/FAD,-FAM.picket[3]/FAD);cx.restore()}}   // Staketenzaun hüfthoch zum Bauern
 // Leichter 3D-Effekt: Seitenwände und Dachflächen, die beim Vorbeilaufen sichtbar werden (Fluchtpunkt = Bildmitte)
 const BG3={
  house:{L:16,R:228,top:84,bot:186,base:[170,15,231],apex:[124,2],eL:[0,82],eR:[249.6,82],beams:[88,105,163],dep:130,st:'fach',chim:[205,8,50]},
@@ -1197,7 +1201,7 @@ function bSides(k,ox,oy){
 // Tiefenstaffelung: Gebäude stehen hinter der Laufebene und wandern beim Vorbeilaufen etwas langsamer mit
 const FPAR={tower:.075,house:.06,barn:.07};const fPar=(x,k)=>(cam.x+VWz/2-x)*k;
 // Maßstab: der Bauer ist 80 px groß, alle Türen ~90 px (Haus 1,35×, Scheune 1,8×, Turm wie das Haus)
-const FSC={tower:1.35,house:1.35,barn:1.8,gate:1.35};
+const FSC={tower:1.35,house:1.35,barn:1.8,gate:1.6,picket:1.6};
 function drawFarmSpr(b,t){
   const yb=b-FARM.yard;
   // Turm (Körper) + Wetterhahn, der sich im Wind dreht (Drehung um die Stange = Stauchung in x)
@@ -1227,7 +1231,7 @@ function drawFarmSpr(b,t){
   // Bauerngarten
   for(let i=0;i<12;i++){const fx=hx0+18+i*9*hsc;if(Math.abs(fx-door0)<32||fx>hx0+hW-10)continue;cx.fillStyle='#4a7a3a';circ(fx,b-5,4);cx.fillStyle=['#e04a3a','#f0c040','#e07ab0'][i%3];circ(fx,b-8,2)}
   // Staketenzaun mit offenem Gartentor
-  const gs=FSC.gate,g0=door0-22*gs,g1=door0+20*gs;
+  const gs=FSC.gate,g0=door-22*gs,g1=door+20*gs;   // Tor genau vor der Haustür; offen, der Bauer passt hindurch
   picketRun(tl0+tW*.5+20,g0,b);
   cx.save();cx.translate(g0,b+1);cx.scale(gs,gs);fSpr('gate',-23.5/FAD,-FAM.gate[3]/FAD);cx.restore();
   cx.save();cx.translate(g1,b+1);cx.scale(gs,gs);fSpr('post',-14.5/FAD,-FAM.post[3]/FAD);cx.restore();picketRun(g1,hx0+hW+12,b);
@@ -1274,7 +1278,7 @@ function surfRow(c){for(let y=0;y<H;y++){const v=g[y][c];if(v==='U')continue;if(
 function buildProps(){const out=[];
   const ok=c=>{const y=surfRow(c);return y>0&&surfRow(c-1)===y&&surfRow(c+1)===y?y:-1};
   for(const [k,c,r] of[['kd',171,3],['kd',173,1],['kd',174,5],['kd',183,2],['kd',191,6],['kd',206,1],['kd',207,7],['kd',209,3],['bale',116,14],['bale',124,11],['bale',152,15],['bale',161,12],['bush',216,0],['log',230,0],['log',128,2],['log',222,4],['log',250,1],['log',269,3],['log',289,5],['log',315,4],['clog',344,0],['clog',351,4],['clog',361,2],['clog',378,3],['clog',384,1],['clog',393,5],['log',323,1],['bush',246,0],['bush',262,0],['bush',358,0],['bush',396,0],['bush',424,0],['rocks',211,3],['rocks',238,2],['rocks',276,4],['rocks',303,3],['rocks',336,2],['rocks',364,4],['rocks',391,3],['rocks',432,2]].map(([k,c,r])=>[k,X(c),r]).concat(NEWPROPS)){if(c!==c)continue;const y=ok(c);if(y>0)out.push({k,x:c*T+16,b:y*T,r})}
-  for(const [r,c0] of HOFPROPS)for(const d of[0,1,-1,2,-2,3,-3,4,-4]){const y=ok(c0+d);if(y>0){out.push({k:'hp',x:(c0+d)*T+16,b:y*T,r});break}}
+  for(const [r,c0,lb] of HOFPROPS)for(const d of[0,1,-1,2,-2,3,-3,4,-4,5,-5,6,-6]){const c=c0+d,y=ok(c);if(y>0&&(!lb||!CKX.some(k=>Math.abs(k-c)<3)&&!Object.keys(CKZ).some(k=>Math.abs(k-c)<5))){out.push({k:'hp',x:c*T+16,b:y*T,r,lb});break}}
   // Kletterbare Requisiten: ganze Breite muss auf ebenem, freiem Boden stehen (sonst seitlich verschieben, notfalls klein als Deko lassen)
   const used=new Set(),free=(c,y)=>{if(surfRow(c)!==y||used.has(c))return false;for(let k=CKX.length-1;k>=0;k--)if(Math.abs(c-CKX[k])<4)return false;for(const ck in CKZ)if(Math.abs(c-ck)<3)return false;
       if(Math.abs(c*T-KX)<5*T||Math.abs(c-goal.x)<6)return false;for(let yy=Math.max(0,y-4);yy<y;yy++){const v=g[yy][c];if(v!=='.'&&v!=='o')return false}return true};
@@ -1304,8 +1308,12 @@ let HSP=null;const hofSoil=()=>{if(!HSP&&HOF.so&&HOF.so.ok){HSP=cx.createPattern
 const SOILAT=i=>SOILP[i];
 function hofSky(s){const a=Math.max(0,Math.min(1,1-s));if(a<=.01||!HOF.sky.ok)return;const h=VH*1.12,w=h*1.5,o=cam.x*.02,k0=Math.floor(o/w);cx.globalAlpha=a;
   for(let i=k0,x=k0*w-o;x<VW;i++,x+=w){if(i%2){cx.save();cx.translate(x+w,0);cx.scale(-1,1);cx.drawImage(HOF.sky,0,VH-h,w+.5,h);cx.restore()}else cx.drawImage(HOF.sky,x,VH-h,w+.5,h)}cx.globalAlpha=1}
-const HPH={fence:42,hay:44,cart:58,trough:33,barrel:28,wood:30,sign:68,crates:46},HOFPROPS=[['wood',14],['barrel',30],['cart',55],['trough',123],['barrel',129],['hay',150],['fence',160],['crates',172],['sign',190]];
-function hofProp(q){if(!HOF.pr.ok)return;const f=HOFM.pr[q.r],H=q.r==='cart'&&propGeo(q)?32:HPH[q.r],w=f[2]*H/f[3];cx.fillStyle='rgba(0,0,0,.18)';cx.beginPath();cx.ellipse(q.x,q.b+1,w*.42,3.5,0,0,7);cx.fill();cx.drawImage(HOF.pr,f[0],f[1],f[2],f[3],q.x-w/2,q.b+3-H,w,H)}
+const HPH={fence:42,hay:44,cart:58,trough:33,barrel:28,wood:30,sign:96,crates:46},HOFPROPS=[['wood',14],['barrel',30],['cart',55],['barrel',129],['hay',150],['fence',160],['crates',172],['sign',190,['Hof','Windmühle']],['sign',296,['Hof','Kürbisfeld']],['sign',612,['Kürbisfeld','Wald']],['sign',792,['Wiese','Windmühle']],['sign',1196,['Wald','Windmühle']]];
+function hofProp(q){if(!HOF.pr.ok)return;const f=HOFM.pr[q.r],H=q.r==='cart'&&propGeo(q)?32:HPH[q.r],w=f[2]*H/f[3];cx.fillStyle='rgba(0,0,0,.18)';cx.beginPath();cx.ellipse(q.x,q.b+1,w*.42,3.5,0,0,7);cx.fill();cx.drawImage(HOF.pr,f[0],f[1],f[2],f[3],q.x-w/2,q.b+3-H,w,H);
+  if(q.lb){const k=H/f[3],X=u=>q.x-w/2+u*k,Yv=v=>q.b+3-H+v*k;   // Wegweiser: oben nach rechts, unten nach links (Bildkoordinaten der Vorlage)
+    cx.save();cx.fillStyle='#3a2212';cx.textAlign='center';cx.textBaseline='middle';
+    const fit=(txt,cxp,cyp,maxw)=>{let fs=9;cx.font=`800 ${fs}px Nunito,sans-serif`;const tw=cx.measureText(txt).width;if(tw>maxw){fs*=maxw/tw;cx.font=`800 ${fs}px Nunito,sans-serif`}cx.globalAlpha=.9;cx.fillText(txt,cxp,cyp)};
+    fit(q.lb[1],X(68),Yv(37),74*k);fit(q.lb[0],X(54),Yv(76),74*k);cx.restore()}}
 const HFXB={};function hofFx(q,t){const i=Math.floor(q.ph*1.99)%12,k=HFXN[i],f=HOFM.fx[k],ty=k[0],sz=(ty==='p'?9+q.s:ty==='d'?13+q.s*1.5:ty==='s'?15+q.s*2:13+q.s*1.8),sc=sz/Math.max(f[2],f[3]),
   fl=ty==='d'?1:Math.cos(t*(1.6+q.ph*.25)+q.ph*4),fx=Math.sign(fl||1)*Math.max(.18,Math.abs(fl)),rot=ty==='d'?Math.sin(t*1.4+q.ph*3)*.35:q.r;
   let o=HFXB[k];if(!o){const a=document.createElement('canvas');a.width=f[2];a.height=f[3];a.getContext('2d').drawImage(HOF.fx,f[0],f[1],f[2],f[3],0,0,f[2],f[3]);o=HFXB[k]=gaussBlur(a,10,3.2)}
@@ -1463,7 +1471,7 @@ function drawOrchard(b,t){
   if(DEV.orch)for(const q of ORCH.back)if(q.x>cam.x-80&&q.x<cam.x+VWz+80&&q.x<xe-20&&!pitN(q.x)){fruitTree(q.x,yb+2,q.s,q.k,t,q.ph,true);cx.fillStyle='rgba(60,90,40,.35)';cx.beginPath();cx.ellipse(q.x,yb+3,16*q.s*1.4,3,0,0,7);cx.fill()}
   // vordere Reihe nur auf ebenem Boden (nicht an Hügelkanten)
   const fr=ORCH.front.filter(q=>flat(q.x-20)&&flat(q.x+20)&&!pitN(q.x));
-  for(const q of fr)if(q.x>cam.x-80&&q.x<cam.x+VWz+80){const bb=base(q.x);cx.fillStyle='rgba(40,60,25,.35)';cx.beginPath();cx.ellipse(q.x,bb,22*q.s,4,0,0,7);cx.fill();fruitTree(q.x,bb,q.s,q.k,t,q.ph,false);if(!q.coll&&trOK){const n=q.ph>3?'o3':'o0',g=118*q.s/583,sk=Math.sin(t*.8+q.ph)*.012;for(const [ax,ay] of APTRI[n]){const [px,py]=crownPt(n,ax,ay,q.x,bb+2,g);lootSpr('apple',px+sk*(py-bb),py,8,(ax%7)*.04)}}}
+  for(const q of fr)if(q.x>cam.x-80&&q.x<cam.x+VWz+80){const bb=base(q.x);cx.fillStyle='rgba(40,60,25,.35)';cx.beginPath();cx.ellipse(q.x,bb,22*q.s,4,0,0,7);cx.fill();fruitTree(q.x,bb,q.s,q.k,t,q.ph,false);if(!q.coll&&trOK){const n=q.ph>3?'o3':'o0',g=118*q.s/583,sk=Math.sin(t*.8+q.ph)*.012;for(const [ax,ay] of [APTRI[n][2]]){const [px,py]=crownPt(n,ax,ay,q.x,bb+2,g);lootSpr('apple',px+sk*(py-bb),py,8,(ax%7)*.04)}}}
   // Leiter am letzten ebenen Baum, Kiste daneben nur auf ebenem Boden
   const lt=fr[fr.length-1];if(lt){const lx=lt.x,lb=base(lx);if(stOK){const g=104/669;cx.save();cx.translate(lx+36,lb+1);cx.rotate(-.26);sDraw('ladder',-148.6*g,-669*g,sW('ladder')*g,sH('ladder')*g);cx.restore()}else{cx.strokeStyle='#8a6440';cx.lineWidth=2.4;cx.beginPath();cx.moveTo(lx+18,lb);cx.lineTo(lx-2,lb-66);cx.moveTo(lx+30,lb);cx.lineTo(lx+10,lb-66);for(let k=8;k<64;k+=10){const u=k/66;cx.moveTo(lx+18-20*u,lb-k);cx.lineTo(lx+30-20*u,lb-k)}cx.stroke()}
     for(const dx of[52,-44])if(flat(lx+dx)&&base(lx+dx)===lb){crate(lx+dx,lb);break}}
@@ -2183,7 +2191,7 @@ function ravenBody(t,ph,rate,loot,glint,dT=0,big=false){
 // Die Henne sucht vor dem Gehege ihr Küken; das Küken wird im Feld von zwei Bodenraben bedrängt,
 // schenkt nach der Rettung seine Feder (Doppelsprung) und läuft heim. Wer das Wiedersehen anschaut, bekommt 5 Glühwürmchen.
 const HU=new Image(),HUM={"mwalk":[[0,585,92,117,50.1,117],[0,704,96,111,50.2,111],[819,585,98,112,50.2,112],[609,704,102,99,49.0,99],[624,585,97,113,50.8,113],[526,585,96,114,49.2,114],[98,704,100,110,51.5,110],[94,585,91,117,49.3,117]],"mlook":[[478,463,86,119,46.5,119],[586,322,93,121,47.5,121],[802,322,86,120,46.8,120],[890,322,84,120,46.2,120],[486,322,98,122,49.6,122],[0,463,84,120,46.2,120],[566,463,83,119,45.2,119],[651,463,87,119,46.1,119]],"mjoy":[[723,585,94,113,50.5,113],[919,585,97,112,50.2,112],[200,704,100,110,51.4,110],[302,704,102,107,52.3,107],[406,704,101,107,51.5,107],[509,704,98,107,51.2,107],[371,322,113,126,56.4,126],[112,322,114,128,53.9,128],[407,585,117,116,56.6,116],[228,322,141,127,65.6,127]],"cwalk":[[801,915,41,56,20.4,56],[664,915,42,57,20.7,57],[844,915,41,56,20.1,56],[249,995,41,54,20.1,54],[526,995,43,52,21.2,52],[292,995,40,54,19.5,54],[887,915,41,56,20.0,56],[621,915,41,58,20.6,58]],"cscared":[[801,995,45,47,23.7,47],[657,995,46,48,24.5,48],[705,995,47,48,25.0,48],[848,995,44,47,23.1,47],[754,995,45,48,23.4,48],[613,995,42,49,21.7,49],[571,995,40,51,20.0,51],[429,995,39,53,19.8,53],[930,915,38,56,19.3,56],[708,915,45,57,21.3,57]],"cfeather":[[970,915,52,56,25.3,56],[334,995,47,54,22.7,54],[383,995,44,54,22.3,54],[470,995,54,53,22.2,53],[193,995,54,55,22.5,55],[0,995,46,56,21.2,56],[48,995,44,56,20.9,56],[94,995,49,56,22.3,56],[145,995,46,56,21.1,56],[755,915,44,57,21.3,57]],"reunion":[[86,463,138,120,63.6,120],[740,463,111,118,53.9,118],[187,585,104,117,54.7,117],[853,463,103,118,53.2,118],[293,585,112,117,58.1,117],[226,463,123,120,59.0,120],[351,463,125,120,56.4,120],[681,322,119,121,61.2,121]],"hens":[[342,817,80,92,41.9,92],[865,817,82,78,36.5,78],[780,817,83,79,36.3,79],[0,915,88,78,41.7,78],[424,817,80,92,42.2,92],[713,704,84,97,44.1,97],[0,817,83,96,44.0,96],[85,817,82,96,42.7,96],[799,704,84,97,44.6,97],[885,704,85,97,44.8,97],[169,817,84,96,43.8,96],[506,817,88,88,41.6,88],[596,817,91,88,43.3,88],[689,817,89,87,39.3,87],[255,817,85,96,44.5,96],[287,915,98,70,48.5,70],[90,915,97,74,48.2,74],[189,915,96,73,47.0,73],[387,915,95,70,46.6,70],[484,915,97,69,47.9,69]],"rooster":[[0,322,110,139,59.1,139],[803,0,115,141,61.6,141],[454,0,108,149,58.7,149],[334,0,118,151,62.5,151],[564,0,124,149,62.5,149],[690,0,111,143,59.1,143]],"coop":[[0,0,332,320,165.9,320]],"feather":[[583,915,36,60,17.0,60]]};let huOK=false;HU.onload=()=>{huOK=true};HU.src='sprites/huhn.webp';
-const HUR=4,PEN={x0:3770,x1:4020},CHX=250,CHB=5;
+const HUR=4,PEN={x0:3770,x1:4060},CHX=250,CHB=5;
 let CH=null;
 function mkChick(){return{st:'search',mx:PEN.x0+3*T,md:1,mt:2,mm:'walk',bub:0,bonus:false,ht:0,hx:0,
   c:{st:'hide',x:7.5*T,y:KFL*T,t:0,face:-1,hop:null,v:0,dist:0},fe:null}}
@@ -2232,7 +2240,7 @@ function drawPen(b,t){if(!huOK||PEN.x1<cam.x-60||PEN.x0>cam.x+VWz+60)return;
   // Hahn kräht alle paar Sekunden auf dem Dachfirst
   const rc=(t%9)/9,rf=rc<.62?(Math.sin(t*.7)>.6?1:0):[2,3,4,4,3,5][Math.min(5,Math.floor((rc-.62)/.38*6))];
   huSpr('rooster',rf,cxp+cw*.687,ctop+5,-1,.9);
-  const HN=[[0,PEN.x0+3.6*T,1,1.6],[1,PEN.x0+5.2*T,-1,.9],[2,PEN.x0+6.4*T,1,1.2],[3,PEN.x0+4.4*T,-1,.5]];
+  const HN=[[0,PEN.x0+3.8*T,1,1.6],[1,PEN.x0+6*T,-1,.9],[2,PEN.x0+7.6*T,1,1.2],[3,PEN.x0+4.9*T,-1,.5]];
   for(const [r,hx,fc,sp] of HN){const n=Math.floor(t*sp*3+r*1.7),k=n%8,i=k<5?k:8-k;huShadow(hx,b-4,8);huSpr('hens',r*5+i,hx,b-4,fc,1)}
   // kleiner Zaun aus dem Koppelzaun
   const pd=FAM.paddock,fs=.5,fw=pd[2]/FAD*fs,fh=pd[3]/FAD*fs;if(faOK)for(let x=PEN.x0-4;x<PEN.x1-8;x+=fw-8)cx.drawImage(FA,pd[0],pd[1],pd[2],pd[3],x,b+3-fh,fw,fh)}
