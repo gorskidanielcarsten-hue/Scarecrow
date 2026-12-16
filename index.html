@@ -1304,7 +1304,7 @@ const SOILAT=i=>SOILP[i];
 function hofSky(s){const a=Math.max(0,Math.min(1,1-s));if(a<=.01||!HOF.sky.ok)return;const h=VH*1.12,w=h*1.5,o=cam.x*.02,k0=Math.floor(o/w);cx.globalAlpha=a;
   for(let i=k0,x=k0*w-o;x<VW;i++,x+=w){if(i%2){cx.save();cx.translate(x+w,0);cx.scale(-1,1);cx.drawImage(HOF.sky,0,VH-h,w+.5,h);cx.restore()}else cx.drawImage(HOF.sky,x,VH-h,w+.5,h)}cx.globalAlpha=1}
 const HPH={fence:42,hay:44,cart:58,trough:33,barrel:28,wood:30,sign:68,crates:46},HOFPROPS=[['wood',12],['barrel',30],['cart',55],['trough',123],['barrel',129],['hay',150],['fence',160],['crates',172],['sign',190]];
-function hofProp(q){if(!HOF.pr.ok)return;const f=HOFM.pr[q.r],H=HPH[q.r],w=f[2]*H/f[3];cx.fillStyle='rgba(0,0,0,.18)';cx.beginPath();cx.ellipse(q.x,q.b+1,w*.42,3.5,0,0,7);cx.fill();cx.drawImage(HOF.pr,f[0],f[1],f[2],f[3],q.x-w/2,q.b+3-H,w,H)}
+function hofProp(q){if(!HOF.pr.ok)return;const f=HOFM.pr[q.r],H=q.r==='cart'&&propGeo(q)?32:HPH[q.r],w=f[2]*H/f[3];cx.fillStyle='rgba(0,0,0,.18)';cx.beginPath();cx.ellipse(q.x,q.b+1,w*.42,3.5,0,0,7);cx.fill();cx.drawImage(HOF.pr,f[0],f[1],f[2],f[3],q.x-w/2,q.b+3-H,w,H)}
 const HFXB={};function hofFx(q,t){const i=Math.floor(q.ph*1.99)%12,k=HFXN[i],f=HOFM.fx[k],ty=k[0],sz=(ty==='p'?9+q.s:ty==='d'?13+q.s*1.5:ty==='s'?15+q.s*2:13+q.s*1.8),sc=sz/Math.max(f[2],f[3]),
   fl=ty==='d'?1:Math.cos(t*(1.6+q.ph*.25)+q.ph*4),fx=Math.sign(fl||1)*Math.max(.18,Math.abs(fl)),rot=ty==='d'?Math.sin(t*1.4+q.ph*3)*.35:q.r;
   let o=HFXB[k];if(!o){const a=document.createElement('canvas');a.width=f[2];a.height=f[3];a.getContext('2d').drawImage(HOF.fx,f[0],f[1],f[2],f[3],0,0,f[2],f[3]);o=HFXB[k]=gaussBlur(a,10,3.2)}
@@ -1337,14 +1337,14 @@ function oldScarecrow(x,b,t){
   cx.fillStyle='#16171c';cx.beginPath();cx.ellipse(x+14,b-48,4,2.6,0,0,7);cx.fill();circ(x+17,b-50,1.8);
 }
 // ===== Kletterbare Requisiten (Heuballen, Baumstämme, Stümpfe, Kisten, Fass, Holzstapel): doppelt so groß, Lauffläche aus dem Bild =====
-const PSC=2,CLIMBHP=new Set(['crates','hay','barrel','wood']);
+const PSC=2,CLIMBHP=new Set(['crates','hay','barrel','wood','cart']);
 function propBox(q){   // Lage in Originalgröße (vor der Verdopplung um den Fußpunkt q.x,q.b)
   if(q.small)return null;
   if(q.k==='bale'&&q.r>=13){const f=FAM.bales,w=f[2]/FAD,h=f[3]/FAD,cxp=q.x+5;return{img:FA,f,dx:cxp-w/2,dy:q.b+1-h,w,h,fl:q.r===15,ok:faOK}}
-  if(q.k==='log'){const n='l'+q.r,f=FEM[n],h=FEI[n].h,w=f[2]*h/f[3];return{img:FE,f,dx:q.x-w/2,dy:q.b+3-h,w,h,fl:false,ok:feOK}}
-  if(q.k==='clog'){const n='k'+q.r,f=Z3M[n],h=ZI[n].h,w=f[2]*h/f[3];return{img:Z3,f,dx:q.x-w/2,dy:q.b+3-h,w,h,fl:false,ok:z3OK}}
+  if(q.k==='log'){const n='l'+q.r,f=FEM[n],h=FEI[n].h,w=f[2]*h/f[3];return{img:FE,f,dx:q.x-w/2,dy:q.b+3+(q.r===3?6:0)-h,w,h,fl:false,ok:feOK}}
+  if(q.k==='clog'){const n='k'+q.r,f=Z3M[n],h=ZI[n].h,w=f[2]*h/f[3];return{img:Z3,f,dx:q.x-w/2,dy:q.b+3+(q.r===3?6:0)-h,w,h,fl:false,ok:z3OK}}
   if(q.k==='kd'&&q.r===4){const f=KUM.d4,s=.4,w=f[2]*s,h=f[3]*s;return{img:KU,f,dx:q.x-w/2,dy:q.b+2-f[4]*s,w,h,fl:(q.x>>5)%3===1,ok:kuOK}}   // Kürbiskarren (wird verdoppelt)
-  if(q.k==='hp'&&CLIMBHP.has(q.r)){const f=HOFM.pr[q.r],h=HPH[q.r],w=f[2]*h/f[3];return{img:HOF.pr,f,dx:q.x-w/2,dy:q.b+3-h,w,h,fl:false,ok:!!HOF.pr.ok}}
+  if(q.k==='hp'&&CLIMBHP.has(q.r)){const f=HOFM.pr[q.r],h=q.r==='cart'?32:HPH[q.r],w=f[2]*h/f[3];return{img:HOF.pr,f,dx:q.x-w/2,dy:q.b+3-h,w,h,fl:false,ok:!!HOF.pr.ok}}
   return null}
 const propGeo=q=>{const G=propBox(q);return G&&G.ok?G:null};
 const propRect=q=>{const G=propBox(q);return G&&{x:q.x+(G.dx-q.x)*PSC,y:q.b+(G.dy-q.b)*PSC,w:G.w*PSC,h:G.h*PSC}};
@@ -1372,9 +1372,9 @@ if(q.k==='kd'){if(kuOK)kuDeco(q.r,q.x,q.b);return}if(q.k==='hp'){hofProp(q);retu
     else if(q.k==='bush'&&bgtOK){const sc=Math.round(colP[Math.floor(q.x/T)].s),n=bushFor(sc,((q.x*7919)%1000)/1000);bushDraw(n,q.x+3,q.b+3,1.15,'#000',0);
       if(n==='b7'){const fl=.6+.4*Math.sin(t*7+q.x);cx.save();cx.globalCompositeOperation='lighter';glow(q.x+3,q.b-12,20*fl,'rgba(255,120,40,.35)');cx.restore()}}
     else if(q.k==='bush'){const sc=Math.round(colP[Math.floor(q.x/T)].s),c=leafCols(sc);leafClump(q.x-12,q.b-8,11,c,q.x|0);leafClump(q.x+18,q.b-7,10,c,(q.x|0)+2);leafClump(q.x+3,q.b-13,15,c,(q.x|0)+1)}
-    else if(q.k==='clog'){if(!z3OK)return;const n='k'+q.r,f=Z3M[n],hh=ZI[n].h,w=f[2]*hh/f[3];cx.drawImage(Z3,f[0],f[1],f[2],f[3],q.x-w/2,q.b+3-hh,w,hh);
+    else if(q.k==='clog'){if(!z3OK)return;const n='k'+q.r,f=Z3M[n],hh=ZI[n].h,w=f[2]*hh/f[3];cx.drawImage(Z3,f[0],f[1],f[2],f[3],q.x-w/2,q.b+3+(q.r===3?6:0)-hh,w,hh);
       const fl=.5+.5*Math.sin(t*3+q.x*.07)*Math.sin(t*1.7+q.x);cx.save();cx.globalCompositeOperation='lighter';glow(q.x,q.b-hh*.35,hh*.9,`rgba(255,110,30,${.12+.12*fl})`);cx.restore()}
-    else if(q.k==='log'&&feOK){const n='l'+q.r,f=FEM[n],hh=FEI[n].h,w=f[2]*hh/f[3],sc=sAt(q.x),dx=q.x-w/2,dy=q.b+3-hh;
+    else if(q.k==='log'&&feOK){const n='l'+q.r,f=FEM[n],hh=FEI[n].h,w=f[2]*hh/f[3],sc=sAt(q.x),dx=q.x-w/2,dy=q.b+3+(q.r===3?6:0)-hh;
       if(sc>2.4)cx.drawImage(tinted(FE,f,P.near,Math.round(Math.min(.5,(sc-2.4)*.5)*20)/20),dx,dy,w,hh);else cx.drawImage(FE,f[0],f[1],f[2],f[3],dx,dy,w,hh)}
     else if(q.k==='log'){if(q.r)return;cx.fillStyle='#5a3c26';rr(q.x-30,q.b-14,60,14,7,7,7,7);cx.fillStyle='#c9a06a';cx.beginPath();cx.ellipse(q.x+30,q.b-7,5,7,0,0,7);cx.fill();cx.strokeStyle='#8a6440';cx.lineWidth=1;cx.beginPath();cx.ellipse(q.x+30,q.b-7,2.5,3.5,0,0,7);cx.stroke();cx.fillStyle='#4f9a55';cx.beginPath();cx.ellipse(q.x-8,q.b-14,10,3,0,0,7);cx.fill()}
 }
@@ -2415,7 +2415,15 @@ function muD(k,x,y,w,h,fl){const f=MUM[k];if(!f)return;if(fl){cx.save();cx.trans
 // Prop mit Fußpunkt (x Mitte, b Boden) und Breite in Weltpixeln
 function muP(k,x,b,w,fl){const f=MUM[k];const h=f[3]*w/f[2];muD(k,x-w/2,b-h,w,h,fl);return h}
 // Flügelkreuz aus der Vorlage, Mitte = Nabe, r = Flügellänge
-function muSail(x,y,r,rot){const f=MUM.sail;cx.save();cx.translate(x,y);cx.rotate(rot);const s=r/(f[2]*.5);cx.drawImage(MU,f[0],f[1],f[2],f[3],-f[2]*s/2,-f[3]*s/2,f[2]*s,f[3]*s);cx.restore()}
+let SAILC=null;function sailCanvas(){if(SAILC)return SAILC;const f=MUM.sail,P=8,c=document.createElement('canvas');c.width=f[2]+2*P;c.height=f[3]+2*P;const q=c.getContext('2d');
+  // dunkle Kontur (Silhouette leicht verbreitert) und aufgehelltes Holz: hebt die Flügel vom Nachthimmel ab
+  const sh=document.createElement('canvas');sh.width=f[2];sh.height=f[3];const s2=sh.getContext('2d');s2.drawImage(MU,f[0],f[1],f[2],f[3],0,0,f[2],f[3]);s2.globalCompositeOperation='source-in';s2.fillStyle='#0a0705';s2.fillRect(0,0,f[2],f[3]);
+  for(const [dx,dy] of[[-5,0],[5,0],[0,-5],[0,5],[-4,-4],[4,4],[-4,4],[4,-4]])q.drawImage(sh,P+dx,P+dy);
+  q.drawImage(MU,f[0],f[1],f[2],f[3],P,P,f[2],f[3]);
+  try{const im=q.getImageData(0,0,c.width,c.height),d=im.data;for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;for(let k=0;k<3;k++)d[i+k]=Math.min(255,(d[i+k]-60)*1.25+60+22)}q.putImageData(im,0,0)}catch(e){}
+  c.P=P;return SAILC=c}
+function muSail(x,y,r,rot){const f=MUM.sail;cx.save();cx.translate(x,y);cx.rotate(rot);const s=r/(f[2]*.5);
+  if(muOK){const c=sailCanvas(),P=c.P*s;cx.drawImage(c,-f[2]*s/2-P,-f[3]*s/2-P,c.width*s,c.height*s)}else cx.drawImage(MU,f[0],f[1],f[2],f[3],-f[2]*s/2,-f[3]*s/2,f[2]*s,f[3]*s);cx.restore()}
 // Außen: gemalte Ruine (Einheiten wie vorher: das Ganze wird um (mx,mb) doppelt skaliert)
 const MXS=290/1100,MXH=(1088-250)*MXS,MXN=(1088-186)*MXS;   // Maßstab, Nabe und Nest über dem Boden
 function drawMillExt(mx,mb,t){
@@ -2589,7 +2597,7 @@ function draw(now){
   cx.setTransform(scale,0,0,scale,ox,oy);cx.save();cx.beginPath();cx.rect(0,0,VW,VH);cx.clip();
   if(mode==='cave')roomBg(t);else if(mode==='mill')millBg(t);else if(mode==='kurbis'){cx.fillStyle='#5a2408';cx.fillRect(0,0,VW,VH)}else{
   // ===== Ebene 1: Himmel (Verlauf, Sonne, Wolken) =====
-  if(skOK){skyPaint(P.s);if(DEV.sky)hofSky(P.s);if(DEV.sky){const kw=kfW((cam.x+VW/2)/T);if(kw>.01&&kfxOK){const f=KFXM.sky,k=Math.max(VW/f[2],VH/f[3]),w=f[2]*k,h=f[3]*k;cx.globalAlpha=kw;if(kfSky)cx.drawImage(kfSky,(VW-w)/2,VH-h,w,h);else cx.drawImage(KFX,f[0],f[1],f[2],f[3],(VW-w)/2,VH-h,w,h);cx.globalAlpha=1}}if(P.sun>0)skyBody('sun',VW*.75,60+(1-P.sun)*190,20,Math.min(1,P.sun*1.4),'#fff2c055');}
+  if(skOK){skyPaint(P.s);if(DEV.sky)hofSky(P.s);if(DEV.sky){const kw=kfW((cam.x+VW/2)/T);if(kw>.01&&kfxOK){const f=KFXM.sky,k=Math.max(VW/f[2],VH/f[3]),w=f[2]*k,h=f[3]*k;cx.globalAlpha=kw;if(kfSky)cx.drawImage(kfSky,(VW-w)/2,VH-h,w,h);else cx.drawImage(KFX,f[0],f[1],f[2],f[3],(VW-w)/2,VH-h,w,h);cx.globalAlpha=1}}if(P.sun>0){const sp=Math.max(0,Math.min(1,(cam.x+VW/2)/T/1000));skyBody('sun',VW*(.3+.68*sp),60+(1-P.sun)*190,20,Math.min(1,P.sun*1.4),'#fff2c055')}}
   else{const gr=cx.createLinearGradient(0,0,0,VH);gr.addColorStop(0,P.skyT);gr.addColorStop(.75,P.skyB);cx.fillStyle=gr;cx.fillRect(0,0,VW,VH);
   if(P.sun>0){const sy=60+(1-P.sun)*190;cx.globalAlpha=P.sun;glow(480,sy,150,'#fff2c066');cx.fillStyle='#fff6d8';circ(480,sy,18);cx.globalAlpha=1}}
   if(P.glow>0){const fl=.85+.15*Math.sin(t*7)*Math.sin(t*3.1);const g2=cx.createLinearGradient(0,VH,0,VH*.2);g2.addColorStop(0,`rgba(255,110,30,${.55*P.glow*fl})`);g2.addColorStop(1,'rgba(255,110,30,0)');cx.fillStyle=g2;cx.fillRect(0,0,VW,VH)}
@@ -2625,7 +2633,8 @@ function draw(now){
   }
   if(P.dk>0){cx.fillStyle=`rgba(0,0,0,${P.dk})`;cx.fillRect(0,0,VW,VH)}
   bgSoften();
-  if(skOK)moonDraw(VW*.22,72+(88-cam.y)*.02,19,Math.max(0,Math.min(1,(P.s-4.1)/.5)));   // nach Weichzeichner und Abdunklung: scharf und hell
+  if(skOK){const m=Math.max(0,Math.min(1,((cam.x+VW/2)/T-1020)/260)),e=1-(1-m)*(1-m);   // Mond wandert nach Sonnenuntergang vom linken Rand herein und steigt dabei
+    if(m>0)moonDraw(-40+(VW*.24+40)*e,150-78*e+(88-cam.y)*.02,19,Math.min(1,m*4))}   // nach Weichzeichner und Abdunklung: scharf und hell
   }
   cx.save();cx.scale(zoom,zoom);cx.translate(-Math.round(cam.x*zoom)/zoom,-Math.round(cam.y*zoom)/zoom);
   if(shake>0)cx.translate((Math.random()-.5)*shake*10,(Math.random()-.5)*shake*8);
