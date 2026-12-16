@@ -768,6 +768,7 @@ function surfPass(x0,x1,y0,y1,t){
 function surfMix(x){const kw=kfW(x+.5);if(kw>.995)return [['kfeld',1]];const s=colP[x].s,i=Math.min(5,Math.floor(s)),f=s-i,o=[[SURF[i],1]];if(f>.02&&i<5)o.push([SURF[i+1],f]);if(kw>.01)o.push(['kfeld',kw]);
   const wx=x*T+16,w=wx<PATHX[0]||wx>PATHX[3]?0:wx<PATHX[1]?(wx-PATHX[0])/(PATHX[1]-PATHX[0]):wx>PATHX[2]?(PATHX[3]-wx)/(PATHX[3]-PATHX[2]):1;if(w>0)o.push(['path',w]);return o}
 // ---------- Hof: Hofplatz, gemalte Hügel, gepflügtes Feld, Pferde ----------
+const HR=new Image(),HRM={"hb0":[0,0,166,158,72.0],"hb1":[170,0,186,158,91.0],"hb2":[360,0,182,157,88.5],"hb3":[546,0,165,152,74.0],"hb4":[715,0,166,122,73.0],"hb5":[885,0,158,112,73.0],"hb6":[1047,0,156,112,75.0],"hb7":[1207,0,158,111,74.0],"hw0":[1369,0,194,147,85.7],"hw1":[1567,0,194,145,86.8],"hw2":[1765,0,193,142,84.8],"hw3":[1962,0,192,144,83.7],"hw4":[2158,0,193,146,86.2],"hw5":[2355,0,192,146,84.8],"hw6":[2551,0,187,141,78.4],"hw7":[2742,0,190,146,83.7],"hg0":[2936,0,178,162,75.5],"hg1":[3118,0,189,162,94.5],"hg2":[3311,0,182,161,87.5],"hg3":[3497,0,170,146,76.0],"hg4":[3671,0,172,134,74.5],"hg5":[3847,0,172,118,75.5],"hg6":[4023,0,167,118,76.5],"hg7":[4194,0,169,120,76.5]};let hrOK=false;HR.onload=()=>{hrOK=true};HR.src='sprites/horses.webp';   // Pferde: 8 Bilder je Bewegung (braun stehen/grasen, Schimmel gehen + stehen/grasen)
 const HF=new Image(),HFM={"mid":[0,0,1718,184],"far":[0,188,1718,117],"hb0":[1722,188,126,116],"hb3":[1852,188,142,116],"hw0":[0,309,153,116],"hw6":[157,309,128,116],"hw1":[289,309,150,112],"hw2":[443,309,147,107],"hw5":[594,309,148,107],"hw4":[746,309,147,105],"hw3":[897,309,149,104],"hw7":[1050,309,138,97],"plow":[0,429,1080,92],"hb1":[1084,429,128,91],"hw8":[1216,429,135,87],"hb2":[1355,429,122,83],"yardM":[1481,429,451,72],"yardL":[1936,429,76,72],"yardR":[0,525,74,72]},HFI={"yard":{"top":39,"bot":197,"h":240,"K":0.3,"Mw":447},"far":{"Mw":1714,"h":117},"mid":{"Mw":1714,"h":184},"hb0":{"ax":49.9},"hb1":{"ax":50.1},"hb2":{"ax":63.0},"hb3":{"ax":68.9},"hw0":{"ax":78.7},"hw1":{"ax":79.2},"hw2":{"ax":78.5},"hw3":{"ax":78.9},"hw4":{"ax":77.6},"hw5":{"ax":78.2},"hw6":{"ax":53.4},"hw7":{"ax":55.6},"hw8":{"ax":71.9}};let hfOK=false;HF.onload=()=>{hfOK=true};HF.src='sprites/hof.webp';
 const FE=new Image(),FEM={"fmid":[0,0,1718,263],"ffar":[0,267,1718,158],"l3":[1722,267,159,76],"l2":[1885,267,79,52],"l0":[0,429,152,48],"l1":[156,429,76,40],"l4":[236,429,45,34],"l5":[285,429,59,22]},FEI={"ffar":{"Mw":1714,"h":158,"bot":[121,126,31]},"fmid":{"Mw":1714,"h":263,"bot":[131,125,22]},"l0":{"h":24},"l1":{"h":20},"l2":{"h":26},"l3":{"h":38},"l4":{"h":17},"l5":{"h":11}};let feOK=false;FE.onload=()=>{feOK=true};FE.src='sprites/feld.webp';
 const SK=new Image(),SKM={"b4":[0,0,1672,941],"b1":[0,945,1024,576],"b2":[1028,945,1024,576],"b3":[0,1525,1024,576],"sun":[1028,1525,256,256],"moon":[1288,1525,256,256]};let skOK=false;SK.onload=()=>{skOK=true;setTimeout(skPrep,50)};SK.src='sprites/sky.webp';
@@ -851,6 +852,8 @@ function hofYard(b){const Y=HFI.yard,yb=b-FARM.yard,ws=22/(Y.bot-Y.top)/Y.K,top=
   const x0=FARM.silo-56,x1=FARM.house+FARM.hw+86;cx.save();cx.beginPath();cx.rect(x0,top-20,x1-x0,h+40);cx.clip();
   for(let x=x0-((x0%Pw)+Pw)%Pw;x<x1;x+=Pw-.5)cx.drawImage(HF,M[0],M[1],M[2]-4,M[3],x,top,(M[2]-4)*ws,h);cx.restore();
   const L=HFM.yardL,R=HFM.yardR;cx.drawImage(HF,L[0],L[1],L[2],L[3],x0-L[2]*ws*.45,top,L[2]*ws,h);cx.drawImage(HF,R[0],R[1],R[2],R[3],x1-R[2]*ws*.55,top,R[2]*ws,h)}
+function hrSpr(n,x,b,dir){const f=HRM[n],k=.6;cx.save();cx.translate(x,b);cx.scale(dir,1);cx.drawImage(HR,f[0],f[1],f[2],f[3],-f[4]*k,-f[3]*k,f[2]*k,f[3]*k);cx.restore()}
+function grazeSeq(p,u,D){const a=['4','5','6'];if(u<.75)return p+a[Math.floor(u/.25)];if(u>D-.75)return p+a[Math.min(2,Math.floor((D-u)/.25))];return p+(Math.floor((u-.75)/.45)%2?'7':'6')}   // Kopf senken, kauen, Kopf heben
 function horseSpr(n,x,b,dir){const f=HFM[n],s=.8,ax=HFI[n].ax;cx.save();cx.translate(x,b);cx.scale(dir,1);cx.drawImage(HF,f[0],f[1],f[2],f[3],-ax*s,-f[3]*s,f[2]*s,f[3]*s);cx.restore()}
 const CROSS_UP=42;
 const HAYB={hay0:[6,331,6,300],hay1:[7,585,6,298],hay2:[7,338,53,347],hay3:[7,600,6,295]};
@@ -1025,7 +1028,16 @@ function drawPaddock(b,t){
   cx.strokeStyle=faOK?'#6a4a2e':'#7a5636';cx.lineCap='round';cx.lineWidth=faOK?3:4;cx.beginPath();cx.moveTo(x0,b-44);cx.lineTo(x1,b-44);cx.moveTo(x0,b-23);cx.lineTo(x1,b-23);cx.stroke();
   if(HOF.pr.ok){const f=HOFM.pr.trough,H=40,w=f[2]*H/f[3],tx=x0+205;cx.fillStyle='rgba(40,30,15,.2)';cx.beginPath();cx.ellipse(tx,b-2,w*.45,3,0,0,7);cx.fill();cx.drawImage(HOF.pr,f[0],f[1],f[2],f[3],tx-w/2,b+1-H,w,H)}   // Trog in der Koppel, hinter dem Zaun
   const gzA=Math.min(1,Math.max(0,.5+Math.sin(t*.32)*1.6)),mv=Math.abs(Math.cos(t*.18))>.12;
-  if(hfOK){const bn=gzA<.3?(Math.sin(t*.7)>.8?'hb3':'hb0'):gzA<.75?'hb1':'hb2';cx.fillStyle='rgba(40,30,15,.2)';cx.beginPath();cx.ellipse(x0+80,b-3,38,4,0,0,7);cx.ellipse(hx,b-3,38,4,0,0,7);cx.fill();horseSpr(bn,x0+80,b-2,1);
+  if(hrOK){
+    // braunes Pferd: steht (Schweif, Ohr), grast dann eine Weile
+    const ub=(t+3)%15;let bn='hb0';if(ub<7){if(ub>2&&ub<2.75||ub>5.8&&ub<6.55){const q=Math.floor(((ub>5?ub-5.8:ub-2))/.25);bn=['hb1','hb2','hb1'][q]}else if(ub>4.5&&ub<5.3)bn='hb3'}else bn=grazeSeq('hb',ub-7,8);
+    // Schimmel: geht hin, grast, geht zurück, grast
+    const P=22,ut=t%P,xa=x0+140,L=x1-60-xa;let wx,wd,wn;
+    if(ut<6||ut>=11&&ut<17){const back=ut>=11,f=(back?ut-11:ut)/6,pos=(1-Math.cos(Math.PI*f))/2;wx=back?xa+L*(1-pos):xa+L*pos;wd=back?-1:1;wn='hw'+(Math.floor(pos*L/7.5)%8)}
+    else{const back=ut>=17,u=back?ut-17:ut-6;wx=back?xa:xa+L;wd=back?-1:1;wn=u<.3||u>4.7?'hg0':grazeSeq('hg',u-.3,4.4)}
+    cx.fillStyle='rgba(40,30,15,.2)';cx.beginPath();cx.ellipse(x0+80,b-3,38,4,0,0,7);cx.ellipse(wx,b-3,40,4,0,0,7);cx.fill();
+    hrSpr(bn,x0+80,b-2,1);hrSpr(wn,wx,b-2,wd)}
+  else if(hfOK){const bn=gzA<.3?(Math.sin(t*.7)>.8?'hb3':'hb0'):gzA<.75?'hb1':'hb2';cx.fillStyle='rgba(40,30,15,.2)';cx.beginPath();cx.ellipse(x0+80,b-3,38,4,0,0,7);cx.ellipse(hx,b-3,38,4,0,0,7);cx.fill();horseSpr(bn,x0+80,b-2,1);
     const gz2=mv?0:Math.min(1,Math.max(0,.5+Math.sin(t*.5+2)*1.6)),wn=mv?'hw'+(Math.floor(((hx*.12/(Math.PI*2))%1+1)%1*6)):gz2<.3?'hw6':gz2<.75?'hw7':'hw8';horseSpr(wn,hx,b-2,hd)}
   else{horse(x0+80,b-4,t,{col:'#8a5a36',dark:'#6a4329',mane:'#2e1c10',ph:0,dir:1,lp:0,moving:false,gz:gzA});
   horse(hx,b-4,t,{col:'#e9e2d4',dark:'#c4bbab',mane:'#a39a8c',ph:2,dir:hd,lp:hx*.12,moving:mv,gz:mv?.12:Math.min(1,Math.max(0,.5+Math.sin(t*.5+2)*1.6))})}
