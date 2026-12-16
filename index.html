@@ -764,7 +764,16 @@ const SKYA=[['b1',0],['b2',1.4],['b3',3.4],['b4',4.8]];
 function skyPaint(s){let i=0;while(i<SKYA.length-2&&s>SKYA[i+1][1])i++;const [a,sa]=SKYA[i],[b,sb]=SKYA[i+1],u=Math.max(0,Math.min(1,(s-sa)/(sb-sa)));
   const one=(n,al)=>{if(al<=.01)return;const f=SKM[n],k=Math.max(VW/f[2],VH/f[3]),w=f[2]*k,h=f[3]*k,o=skB(n);cx.globalAlpha=al;if(o)cx.drawImage(o,(VW-w)/2,VH-h,w,h);else cx.drawImage(SK,f[0],f[1],f[2],f[3],(VW-w)/2,VH-h,w,h)};
   one(a,1);one(b,u);cx.globalAlpha=1}
-function skyBody(n,x,y,r,al,gc){if(al<=.01)return;const f=SKM[n],o=skB(n);cx.globalAlpha=al;glow(x,y,r*5,gc);if(o){const R=r*(1+2*o.P/f[2]);cx.drawImage(o,x-R,y-R,R*2,R*2)}else cx.drawImage(SK,f[0],f[1],f[2],f[3],x-r,y-r,r*2,r*2);cx.globalAlpha=1}
+// Mond als Vektor gezeichnet (gestochen scharf in jeder Auflösung) mit kräftigem, weichem Leuchten
+function moonDraw(x,y,r,al){if(al<=.01)return;cx.save();cx.globalAlpha=Math.min(1,al*1.8);
+  cx.globalCompositeOperation='lighter';glow(x,y,r*10,'rgba(150,185,255,.22)');glow(x,y,r*4.5,'rgba(200,222,255,.35)');glow(x,y,r*2.1,'rgba(235,242,255,.5)');cx.globalCompositeOperation='source-over';
+  const g=cx.createRadialGradient(x-r*.35,y-r*.35,r*.1,x,y,r);g.addColorStop(0,'#fffdf4');g.addColorStop(.65,'#f1eee2');g.addColorStop(1,'#cfd2d6');cx.fillStyle=g;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill();
+  cx.save();cx.beginPath();cx.arc(x,y,r,0,7);cx.clip();
+  for(const [dx,dy,cr,a] of[[-.35,-.2,.22,.1],[.28,.18,.3,.08],[.05,-.5,.13,.09],[-.15,.42,.16,.08],[.5,-.25,.1,.08],[-.55,.15,.09,.07]]){cx.fillStyle=`rgba(120,125,140,${a})`;cx.beginPath();cx.arc(x+dx*r,y+dy*r,cr*r,0,7);cx.fill();cx.fillStyle=`rgba(255,255,255,${a*.8})`;cx.beginPath();cx.arc(x+dx*r+cr*r*.18,y+dy*r+cr*r*.18,cr*r*.75,0,7);cx.fill()}
+  const sh=cx.createRadialGradient(x+r*.9,y+r*.5,r*.2,x+r*.6,y+r*.3,r*1.5);sh.addColorStop(0,'rgba(60,70,100,0)');sh.addColorStop(1,'rgba(60,70,100,0)');
+  const ed=cx.createRadialGradient(x,y,r*.7,x,y,r);ed.addColorStop(0,'rgba(0,0,0,0)');ed.addColorStop(1,'rgba(90,100,130,.25)');cx.fillStyle=ed;cx.fillRect(x-r,y-r,r*2,r*2);cx.restore();
+  cx.restore()}
+function skyBody(n,x,y,r,al,gc){if(al<=.01)return;if(n==='moon'){moonDraw(x,y,r,al);return}const f=SKM[n],o=skB(n);cx.globalAlpha=al;glow(x,y,r*5,gc);if(o){const R=r*(1+2*o.P/f[2]);cx.drawImage(o,x-R,y-R,R*2,R*2)}else cx.drawImage(SK,f[0],f[1],f[2],f[3],x-r,y-r,r*2,r*2);cx.globalAlpha=1}
 // Himmel, Sonne und Mond einmalig gaußweich vorberechnet (nacheinander, damit kein Ruckeln entsteht)
 const SKB={},SKSIG={b1:2.6,b2:2.6,b3:2.6,b4:3.4,sun:5,moon:2.6};
 function skB(n){const o=SKB[n];return o&&o!=='…'?o:null}
@@ -881,13 +890,13 @@ function tBranch(K,which,x,y,dir,L,g,rot){const n=K[which],P=K[which+'_'],w=tW(n
   cx.restore()}
 function bigTreeSpr(tr,t,sc){
   const K=kitFor(sc),tx=tr.tx,tb=tr.tb,top=tr.top,sd=tr.sd,sw=Math.sin(t*.7+tx*.01)*1.4,tt=top-70,cc=tx+sd*22;
-  cx.fillStyle='rgba(0,0,0,.2)';cx.beginPath();cx.ellipse(tx+5,tb+1,46,6,0,0,7);cx.fill();
+  cx.fillStyle='rgba(0,0,0,.2)';cx.beginPath();cx.ellipse(tx+5,tb+5,46,6,0,0,7);cx.fill();
   // Nebenast auf der anderen Seite (schräg nach oben, nur Deko) und im Brandgebiet kahle Krone aus Ästen
   tBranch(K,'bs',tx,top-36,-sd,0,.17,-.5);
   if(sc>=4){tBranch(K,'bl',tx,tt+16,sd,70,.15,-.8);tBranch(K,'bs',tx,tt+8,-sd,0,.16,-.75);tBranch(K,'bs',tx,tt+2,sd,0,.14,-1.3)}
   // begehbarer Ast
   const tip=sd>0?tr.x1-3:tr.x0+3;tBranch(K,'bl',tx,top+.5,sd,Math.abs(tip-tx),.19);
-  tTrunk(K,tx,tb,sc>=4?tt:tt-10);
+  tTrunk(K,tx,tb+8,sc>=4?tt:tt-10);   // Wurzelansatz sitzt im Gras/Stoppelstreifen statt darauf (wirkte schwebend)
   // Aststummel am Stamm
   {const n=K.kn,g=.13;cx.save();cx.translate(tx-sd*10,tt+(tb-tt)*.5);cx.scale(-sd,1);tImg(n,0,0,tW(n),tH(n),-10*g,-tH(n)*g/2,tW(n)*g,tH(n)*g);cx.restore()}
   if(K.cr){const n=K.cr,g=.217;tImg(n,0,0,tW(n),tH(n),cc+sw-K.crx*g,top-6-K.crb*g,tW(n)*g,tH(n)*g)}
@@ -1261,7 +1270,7 @@ function buildProps(){const out=[];
   const used=new Set(),free=(c,y)=>{if(surfRow(c)!==y||used.has(c))return false;for(let k=CKX.length-1;k>=0;k--)if(Math.abs(c-CKX[k])<4)return false;for(const ck in CKZ)if(Math.abs(c-ck)<3)return false;
       if(Math.abs(c*T-KX)<5*T||Math.abs(c-goal.x)<6)return false;for(let yy=Math.max(0,y-4);yy<y;yy++){const v=g[yy][c];if(v!=='.'&&v!=='o')return false}return true};
   const NUDGE={'log@726':6};let carts=0;   // Einzelkorrekturen (Spalten nach rechts); nur ein Kürbiskarren
-  for(const q of out){if(!propBox(q))continue;if(q.k==='kd'&&q.r===4&&carts++>0){q.small=true;continue}
+  for(const q of out){if(!propBox(q))continue;if(q.k==='kd'&&q.r===4&&carts++>0||q.k==='log'&&q.r===4){q.small=true;continue}   // kleiner Holzklotz (sah aus wie ein Zaunrest): entfernt
     const nk=q.k+'@'+Math.floor(q.x/T);if(NUDGE[nk])q.x+=NUDGE[nk]*T;const ox=q.x;let done=false;
     for(const d of[0,-1,1,-2,2,-3,3,-4,4,-5,5,-6,6,-7,7,-8,8]){q.x=ox+d*T;const r=propRect(q),c0=Math.floor((r.x+4)/T),c1=Math.floor((r.x+r.w-4)/T),y=q.b/T;let fine=true;for(let c=c0-1;c<=c1+1;c++)if(!free(c,y)){fine=false;break}
       if(fine){for(let c=c0-1;c<=c1+1;c++)used.add(c);
@@ -2150,7 +2159,7 @@ function ravenBody(t,ph,rate,loot,glint,dT=0,big=false){
   let n,i,lx,ly;
   if(dT>0&&!big){n='drop';i=dT>.4?0:dT>.18?1:2;lx=-6;ly=13}
   else if(Math.sin(t*.55+ph)<-.35){n='glide';i=Math.sin(t*2+ph)>.3?1:0;lx=-11;ly=4}
-  else{n='fly';i=(Math.floor((t*rate*(big?.78:1)+ph-1.571)/6.2832*8)%8+8)%8;lx=-9;ly=11}
+  else{n='fly';i=[0,1,2,5,6,7][(Math.floor((t*rate*(big?.78:1)+ph-1.571)/6.2832*6)%6+6)%6];lx=-9;ly=11}   // Abschlag-Bilder 3/4 (Flügel verdecken den Körper) ausgelassen
   if(big){if(n==='glide'){lx=-8;ly=10}else ly=14;n='b'+n}
   const f=RVNM[n][i];
   if(loot&&n!=='drop'){const L=RVNM.loot[LOOTI[loot]];cx.save();cx.translate(lx,ly+3);cx.rotate(loot==='corn'?.5:.15);cx.scale(.222,.222);cx.drawImage(RVN,L[0],L[1],L[2],L[3],-L[4],-L[5]*.4,L[2],L[3]);cx.restore();
@@ -2568,8 +2577,7 @@ function draw(now){
   cx.setTransform(scale,0,0,scale,ox,oy);cx.save();cx.beginPath();cx.rect(0,0,VW,VH);cx.clip();
   if(mode==='cave')roomBg(t);else if(mode==='mill')millBg(t);else if(mode==='kurbis'){cx.fillStyle='#5a2408';cx.fillRect(0,0,VW,VH)}else{
   // ===== Ebene 1: Himmel (Verlauf, Sonne, Wolken) =====
-  if(skOK){skyPaint(P.s);if(DEV.sky)hofSky(P.s);if(DEV.sky){const kw=kfW((cam.x+VW/2)/T);if(kw>.01&&kfxOK){const f=KFXM.sky,k=Math.max(VW/f[2],VH/f[3]),w=f[2]*k,h=f[3]*k;cx.globalAlpha=kw;if(kfSky)cx.drawImage(kfSky,(VW-w)/2,VH-h,w,h);else cx.drawImage(KFX,f[0],f[1],f[2],f[3],(VW-w)/2,VH-h,w,h);cx.globalAlpha=1}}if(P.sun>0)skyBody('sun',VW*.75,60+(1-P.sun)*190,20,Math.min(1,P.sun*1.4),'#fff2c055');
-    skyBody('moon',VW*.22,72+(88-cam.y)*.02,17,Math.max(0,Math.min(1,(P.s-4.1)/.5)),'#c8dcff40')}
+  if(skOK){skyPaint(P.s);if(DEV.sky)hofSky(P.s);if(DEV.sky){const kw=kfW((cam.x+VW/2)/T);if(kw>.01&&kfxOK){const f=KFXM.sky,k=Math.max(VW/f[2],VH/f[3]),w=f[2]*k,h=f[3]*k;cx.globalAlpha=kw;if(kfSky)cx.drawImage(kfSky,(VW-w)/2,VH-h,w,h);else cx.drawImage(KFX,f[0],f[1],f[2],f[3],(VW-w)/2,VH-h,w,h);cx.globalAlpha=1}}if(P.sun>0)skyBody('sun',VW*.75,60+(1-P.sun)*190,20,Math.min(1,P.sun*1.4),'#fff2c055');}
   else{const gr=cx.createLinearGradient(0,0,0,VH);gr.addColorStop(0,P.skyT);gr.addColorStop(.75,P.skyB);cx.fillStyle=gr;cx.fillRect(0,0,VW,VH);
   if(P.sun>0){const sy=60+(1-P.sun)*190;cx.globalAlpha=P.sun;glow(480,sy,150,'#fff2c066');cx.fillStyle='#fff6d8';circ(480,sy,18);cx.globalAlpha=1}}
   if(P.glow>0){const fl=.85+.15*Math.sin(t*7)*Math.sin(t*3.1);const g2=cx.createLinearGradient(0,VH,0,VH*.2);g2.addColorStop(0,`rgba(255,110,30,${.55*P.glow*fl})`);g2.addColorStop(1,'rgba(255,110,30,0)');cx.fillStyle=g2;cx.fillRect(0,0,VW,VH)}
@@ -2605,6 +2613,7 @@ function draw(now){
   }
   if(P.dk>0){cx.fillStyle=`rgba(0,0,0,${P.dk})`;cx.fillRect(0,0,VW,VH)}
   bgSoften();
+  if(skOK)moonDraw(VW*.22,72+(88-cam.y)*.02,19,Math.max(0,Math.min(1,(P.s-4.1)/.5)));   // nach Weichzeichner und Abdunklung: scharf und hell
   }
   cx.save();cx.scale(zoom,zoom);cx.translate(-Math.round(cam.x*zoom)/zoom,-Math.round(cam.y*zoom)/zoom);
   if(shake>0)cx.translate((Math.random()-.5)*shake*10,(Math.random()-.5)*shake*8);
