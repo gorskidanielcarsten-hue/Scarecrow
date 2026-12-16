@@ -1222,10 +1222,6 @@ function drawFarmSpr(b,t){
   const fl=.8+.2*Math.sin(t*9.1)*Math.sin(t*5.3);cx.save();cx.globalCompositeOperation='lighter';
   glow(hx+146*hsc,ht+127.6*hsc,26*fl*hsc,'rgba(255,190,90,.35)');glow(hx+146*hsc,ht+127.6*hsc,7*hsc,`rgba(255,235,170,${.5*fl})`);
   glow(hx+170.6*hsc,ht+70*hsc,16*hsc,'rgba(255,190,100,.16)');cx.restore();
-  // Weg zur Haustür
-  const pw=14*hsc,pw0=26*hsc;
-  cx.fillStyle='#dcc08a';cx.beginPath();cx.moveTo(door-pw,yb+1);cx.lineTo(door+pw,yb+1);cx.lineTo(door0+pw0,b+2);cx.lineTo(door0-pw0,b+2);cx.fill();
-  cx.fillStyle='#b8a07a';for(const [sx_,sy,r] of[[-4,yb+4,4],[5,yb+8,4.5],[-6,yb+13,5]]){const f=(sy-yb)/(b+2-yb),dx=door+(door0-door)*f;cx.beginPath();cx.ellipse(dx+sx_*hsc,sy,r*1.4*hsc,r*.55,0,0,7);cx.fill()}
   // Strohballen, Schubkarre, Kisten
   balePair(tl0-24,b);balePair(FS.bx-6,b,-1);fShadow(bx+bW+4,b,20);
   // Staketenzaun mit offenem Gartentor
