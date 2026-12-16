@@ -1308,7 +1308,7 @@ let HSP=null;const hofSoil=()=>{if(!HSP&&HOF.so&&HOF.so.ok){HSP=cx.createPattern
 const SOILAT=i=>SOILP[i];
 function hofSky(s){const a=Math.max(0,Math.min(1,1-s));if(a<=.01||!HOF.sky.ok)return;const h=VH*1.12,w=h*1.5,o=cam.x*.02,k0=Math.floor(o/w);cx.globalAlpha=a;
   for(let i=k0,x=k0*w-o;x<VW;i++,x+=w){if(i%2){cx.save();cx.translate(x+w,0);cx.scale(-1,1);cx.drawImage(HOF.sky,0,VH-h,w+.5,h);cx.restore()}else cx.drawImage(HOF.sky,x,VH-h,w+.5,h)}cx.globalAlpha=1}
-const HPH={fence:42,hay:44,cart:58,trough:33,barrel:28,wood:30,sign:96,crates:46},HOFPROPS=[['wood',14],['barrel',30],['cart',55],['barrel',129],['hay',150],['fence',160],['crates',120],['sign',190,['Hof','Windmühle']],['sign',296,['Hof','Kürbisfeld']],['sign',612,['Kürbisfeld','Wald']],['sign',792,['Wiese','Windmühle']],['sign',1196,['Wald','Windmühle']]];
+const HPH={fence:42,hay:44,cart:58,trough:33,barrel:28,wood:30,sign:96,crates:46},HOFPROPS=[['wood',14],['barrel',30],['cart',55],['barrel',129],['hay',150],['crates',120],['sign',190,['Hof','Windmühle']],['sign',296,['Hof','Kürbisfeld']],['sign',612,['Kürbisfeld','Wald']],['sign',792,['Wiese','Windmühle']],['sign',1196,['Wald','Windmühle']]];
 function hofProp(q){if(!HOF.pr.ok)return;const f=HOFM.pr[q.r],H=q.r==='cart'&&propGeo(q)?32:HPH[q.r],w=f[2]*H/f[3];cx.fillStyle='rgba(0,0,0,.18)';cx.beginPath();cx.ellipse(q.x,q.b+1,w*.42,3.5,0,0,7);cx.fill();cx.drawImage(HOF.pr,f[0],f[1],f[2],f[3],q.x-w/2,q.b+3-H,w,H);
   if(q.lb){const k=H/f[3],X=u=>q.x-w/2+u*k,Yv=v=>q.b+3-H+v*k;   // Wegweiser: oben nach rechts, unten nach links (Bildkoordinaten der Vorlage)
     cx.save();cx.fillStyle='#3a2212';cx.textAlign='center';cx.textBaseline='middle';
