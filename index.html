@@ -1362,7 +1362,7 @@ function drawOrchard(b,t){
   const sr=c=>{const y=surfRow(c);return y>0?y:11},flat=x=>{const c=Math.floor(x/T);return sr(c-1)===sr(c)&&sr(c)===sr(c+1)},base=x=>sr(Math.floor(x/T))*T;
   // hintere Wiese: durchgehender Boden, auf dem die hintere Baumreihe steht (läuft in den Hofplatz aus)
   const yb=b-16,xe=YP(79*T);
-  if(hfOK){const M=meadowCanvas(),sc=.5,w=M.width*sc,h=M.height*sc,xa=Math.max(-60,cam.x-40),xz=Math.min(xe+30,cam.x+VWz+40);
+  if(NOBG){}else if(hfOK){const M=meadowCanvas(),sc=.5,w=M.width*sc,h=M.height*sc,xa=Math.max(-60,cam.x-40),xz=Math.min(xe+30,cam.x+VWz+40);
     if(xz>xa){// Wiesenstreifen in eine Zwischenfläche malen und über Gruben weich ausblenden (keine harten Fenster)
       const k=cx.getTransform().a,y0=yb-30,bh=b+10-y0,cw=Math.ceil((xz-xa)*k),ch=Math.ceil(bh*k);
       if(!drawOrchard.oc)drawOrchard.oc=document.createElement('canvas');const oc=drawOrchard.oc;if(oc.width!==cw||oc.height!==ch){oc.width=cw;oc.height=ch}
@@ -1376,7 +1376,7 @@ function drawOrchard(b,t){
   for(let x=-60;x<=xe;x+=12)cx.lineTo(x,yb+2*Math.sin(x*.03));cx.quadraticCurveTo(xe+40,yb+2,xe+70,b+4);cx.fill();
   cx.fillStyle='#78a64c';cx.fillRect(-60,yb+6,xe+60,b-yb)}
   const pitN=x=>{for(let c=Math.floor((x-44)/T);c<=Math.floor((x+44)/T);c++)if(surfRow(c)<=0)return true;return false};
-  for(const q of ORCH.back)if(q.x>cam.x-80&&q.x<cam.x+VWz+80&&q.x<xe-20&&!pitN(q.x)){fruitTree(q.x,yb+2,q.s,q.k,t,q.ph,true);cx.fillStyle='rgba(60,90,40,.35)';cx.beginPath();cx.ellipse(q.x,yb+3,16*q.s*1.4,3,0,0,7);cx.fill()}
+  if(!NOBG)for(const q of ORCH.back)if(q.x>cam.x-80&&q.x<cam.x+VWz+80&&q.x<xe-20&&!pitN(q.x)){fruitTree(q.x,yb+2,q.s,q.k,t,q.ph,true);cx.fillStyle='rgba(60,90,40,.35)';cx.beginPath();cx.ellipse(q.x,yb+3,16*q.s*1.4,3,0,0,7);cx.fill()}
   // vordere Reihe nur auf ebenem Boden (nicht an Hügelkanten)
   const fr=ORCH.front.filter(q=>flat(q.x-20)&&flat(q.x+20)&&!pitN(q.x));
   for(const q of fr)if(q.x>cam.x-80&&q.x<cam.x+VWz+80){const bb=base(q.x);cx.fillStyle='rgba(40,60,25,.35)';cx.beginPath();cx.ellipse(q.x,bb,22*q.s,4,0,0,7);cx.fill();fruitTree(q.x,bb,q.s,q.k,t,q.ph,false);if(!q.coll&&trOK){const n=q.ph>3?'o3':'o0',g=118*q.s/583,sk=Math.sin(t*.8+q.ph)*.012;for(const [ax,ay] of APTRI[n]){const [px,py]=crownPt(n,ax,ay,q.x,bb+2,g);lootSpr('apple',px+sk*(py-bb),py,8,(ax%7)*.04)}}}
@@ -2467,6 +2467,7 @@ function bgSoften(){if(!BGF){const w=Math.round(VW/1.7),h=Math.round(VH/1.7);if(
   const w=Math.round(VW*scale/2),h=Math.round(VH*scale/2);if(BGS.width!==w||BGS.height!==h){BGS.width=w;BGS.height=h}
   bgsx.clearRect(0,0,w,h);bgsx.filter='blur('+(scale*.4).toFixed(2)+'px)';bgsx.drawImage(cv,ox,oy,VW*scale,VH*scale,0,0,w,h);bgsx.filter='none';
   cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';cx.drawImage(BGS,0,0,w,h,0,0,VW,VH)}
+const NOBG=true;   // alle Hintergrundebenen aus – werden neu erstellt
 function draw(now){
   const t=now/1000,fdt=Math.min(.05,(now-lastNow)/1000);lastNow=now;
   const P=pal(sAt(cam.x+VW/2)),prog=(cam.x+VW/2)/(W*T);
@@ -2474,13 +2475,14 @@ function draw(now){
   cx.setTransform(scale,0,0,scale,ox,oy);cx.save();cx.beginPath();cx.rect(0,0,VW,VH);cx.clip();
   if(mode==='cave')roomBg(t);else if(mode==='mill')millBg(t);else if(mode==='kurbis'){cx.fillStyle='#5a2408';cx.fillRect(0,0,VW,VH)}else{
   // ===== Ebene 1: Himmel (Verlauf, Sonne, Wolken) =====
-  if(skOK){skyPaint(P.s);hofSky(P.s);{const kw=kfW((cam.x+VW/2)/T);if(kw>.01&&kfxOK){const f=KFXM.sky,k=Math.max(VW/f[2],VH/f[3]),w=f[2]*k,h=f[3]*k;cx.globalAlpha=kw;if(kfSky)cx.drawImage(kfSky,(VW-w)/2,VH-h,w,h);else cx.drawImage(KFX,f[0],f[1],f[2],f[3],(VW-w)/2,VH-h,w,h);cx.globalAlpha=1}}if(P.sun>0)skyBody('sun',VW*.75,60+(1-P.sun)*190,20,Math.min(1,P.sun*1.4),'#fff2c055');
+  if(skOK){skyPaint(P.s);if(!NOBG)hofSky(P.s);if(!NOBG){const kw=kfW((cam.x+VW/2)/T);if(kw>.01&&kfxOK){const f=KFXM.sky,k=Math.max(VW/f[2],VH/f[3]),w=f[2]*k,h=f[3]*k;cx.globalAlpha=kw;if(kfSky)cx.drawImage(kfSky,(VW-w)/2,VH-h,w,h);else cx.drawImage(KFX,f[0],f[1],f[2],f[3],(VW-w)/2,VH-h,w,h);cx.globalAlpha=1}}if(P.sun>0)skyBody('sun',VW*.75,60+(1-P.sun)*190,20,Math.min(1,P.sun*1.4),'#fff2c055');
     skyBody('moon',VW*.22,72+(88-cam.y)*.02,17,Math.max(0,Math.min(1,(P.s-4.1)/.5)),'#c8dcff40')}
   else{const gr=cx.createLinearGradient(0,0,0,VH);gr.addColorStop(0,P.skyT);gr.addColorStop(.75,P.skyB);cx.fillStyle=gr;cx.fillRect(0,0,VW,VH);
   if(P.sun>0){const sy=60+(1-P.sun)*190;cx.globalAlpha=P.sun;glow(480,sy,150,'#fff2c066');cx.fillStyle='#fff6d8';circ(480,sy,18);cx.globalAlpha=1}}
   if(P.glow>0){const fl=.85+.15*Math.sin(t*7)*Math.sin(t*3.1);const g2=cx.createLinearGradient(0,VH,0,VH*.2);g2.addColorStop(0,`rgba(255,110,30,${.55*P.glow*fl})`);g2.addColorStop(1,'rgba(255,110,30,0)');cx.fillStyle=g2;cx.fillRect(0,0,VW,VH)}
   drawClouds(P,t);
-  // ===== Ebene 2: Landschaft (Hügel und Wälder, Parallaxe) =====
+  // ===== Ebene 2: Landschaft (Hügel und Wälder, Parallaxe) – vorerst abgeschaltet (NOBG), wird neu aufgebaut =====
+  if(!NOBG){
   const fb=256+(88-cam.y)*.15,cl=v=>Math.max(0,Math.min(1,v)),wf=feOK?cl(1-(Math.abs(P.s-1)-.25)/.5):0,wh=hfOK?(feOK?cl((.75-P.s)/.5):cl((2-P.s)/.6)):0;let pa=wh+wf,wp=1-pa;const 
     fmix=cl(.04+Math.max(0,P.s-1)*.4),wk=kuOK?cl((cam.x+VWz/2-402*T)/(10*T)):0,PZ=[['far','mid','mid',wh,Math.min(.6,.08+P.s*.3),Math.min(.6,.05+P.s*.3),[114,160,122],[95,126,23]],['ffar','fmid','fmid',wf*(1-wk),fmix,fmix,FEI.ffar.bot,FEI.fmid.bot],['kfar','kmid','kmid',wf*wk,fmix,fmix,KUI.kfar.bot,KUI.kmid.bot]];
     for(const [z,f_,m_,ok,ms] of [[2,'wfar','wmid',z2OK,.5],[3,'dfar','dmid',z2OK,.56],[4,'bfar','bmid',z3OK,.56],[5,'nfar','afar',z3OK,.5]])if(ok){const w=cl(1-(Math.abs(P.s-z)-.25)/.5);PZ.push([f_,m_,m_,w,0,0,ZI[f_].bot,ZI[m_].bot,ms])}
@@ -2507,6 +2509,7 @@ function draw(now){
     if(wp>.005){cx.globalAlpha=wp;cx.fillStyle=P[L.key];cx.beginPath();cx.moveTo(0,VH);for(let sx=0;sx<=VW+6;sx+=6)cx.lineTo(sx,b+4+und(sx+off));cx.lineTo(VW,VH);cx.fill();cx.globalAlpha=1}
     if(L.key==='near')farField(b+4,off,t)}
   panoDraw(PANO,PG);
+  }
   if(P.dk>0){cx.fillStyle=`rgba(0,0,0,${P.dk})`;cx.fillRect(0,0,VW,VH)}
   bgSoften();
   }
