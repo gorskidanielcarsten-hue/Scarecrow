@@ -2253,6 +2253,13 @@ function drawPen(b,t){if(!huOK||PEN.x1<cam.x-60||PEN.x0>cam.x+VWz+60)return;
   // Hahn kräht alle paar Sekunden auf dem Dachfirst
   const rc=(t%9)/9,rf=rc<.62?(Math.sin(t*.7)>.6?1:0):[2,3,4,4,3,5][Math.min(5,Math.floor((rc-.62)/.38*6))];
   huSpr('rooster',rf,cxp+cw*.687,ctop+5,-1,.9);
+  // Bauer geht hinter den Hühnern hin und her und streut Körner
+  if(baOK){const xa=PEN.x0+3.3*T,xb=PEN.x1-1.4*T,L=xb-xa,walk=L/20,P=2*(walk+1.6),u=t%P;let x,dir,n,th=0;
+    if(u<walk){x=xa+L*u/walk;dir=1;n=Math.floor((x-xa)/6)%8}else if(u<walk+1.6){x=xb;dir=1;n=0}
+    else if(u<2*walk+1.6){x=xb-L*(u-walk-1.6)/walk;dir=-1;n=Math.floor((xb-x)/6)%8}else{x=xa;dir=-1;n=0}
+    cx.fillStyle='rgba(40,28,15,.2)';cx.beginPath();cx.ellipse(x,b-7,13,3,0,0,7);cx.fill();bauer('s'+n,x,b-6,1.15,dir);
+    // Körner: kleine Bögen aus der Hand nach vorne auf den Boden
+    cx.fillStyle='#f3d27a';for(let k=0;k<9;k++){const q=(t*1.3+k/9)%1,sx=x+dir*(10+q*26+(k%3)*5),sy=b-34+q*q*30+(k%2)*2;if(sy<b-4){cx.globalAlpha=1-q*.3;cx.fillRect(sx-1.1,sy-1.1,2.2,2.2)}}cx.globalAlpha=1}
   const HN=[[0,PEN.x0+3.8*T,1,1.6],[1,PEN.x0+6*T,-1,.9],[2,PEN.x0+7.6*T,1,1.2],[3,PEN.x0+4.9*T,-1,.5]];
   for(const [r,hx,fc,sp] of HN){const n=Math.floor(t*sp*3+r*1.7),k=n%8,i=k<5?k:8-k;huShadow(hx,b-4,8);huSpr('hens',r*5+i,hx,b-4,fc,1)}
   // kleiner Zaun aus dem Koppelzaun
