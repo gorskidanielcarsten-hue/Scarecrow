@@ -1248,7 +1248,7 @@ function drawFarm(b,t){
   // warmes Hoflicht
   glow(FARM.house+FARM.hw/2,yb-80,260,'#ffcf8022');
   // Hofplatz (festgetretene Erde) hinter dem Gras
-  if(hfOK)hofYard(b);else{cx.fillStyle='#c9a46a';cx.beginPath();cx.moveTo(FARM.silo-60,b+2);cx.quadraticCurveTo(FARM.silo-40,yb-4,FARM.silo,yb);cx.lineTo(FARM.house+FARM.hw+30,yb);cx.quadraticCurveTo(FARM.house+FARM.hw+70,yb+2,FARM.house+FARM.hw+90,b+2);cx.fill()}
+  if(hfOK){const o=fPar(FS.hx+FAM.house[2]/FAD*FSC.house/2,FPAR.house);cx.save();cx.translate(o,0);hofYard(b);cx.restore()}else{cx.fillStyle='#c9a46a';cx.beginPath();cx.moveTo(FARM.silo-60,b+2);cx.quadraticCurveTo(FARM.silo-40,yb-4,FARM.silo,yb);cx.lineTo(FARM.house+FARM.hw+30,yb);cx.quadraticCurveTo(FARM.house+FARM.hw+70,yb+2,FARM.house+FARM.hw+90,b+2);cx.fill()}
   if(faOK){drawFarmSpr(b,t);return}
   drawSilo(b,t);
   const door=drawFarmhouse(b,t);
@@ -1310,9 +1310,12 @@ function hSlice(px,py,w,al){const c=HOF.gr,Pw=c.width/2,h=c.height/2,y=py-HUP;le
 function hCap(side,ex,py,al){const c=HOF['cap'+side];cx.globalAlpha=al;cx.drawImage(c,side==='L'?ex-c.width/2:ex,py-HUP,c.width/2,c.height/2);cx.globalAlpha=1}
 let HSP=null;const hofSoil=()=>{if(!HSP&&HOF.so&&HOF.so.ok){HSP=cx.createPattern(HOF.so,'repeat');if(HSP.setTransform)HSP.setTransform(new DOMMatrix([.5,0,0,.5,0,0]))}return HSP};
 const SOILAT=i=>SOILP[i];
-function hofSky(s){const a=Math.max(0,Math.min(1,1-s));if(a<=.01||!HOF.sky.ok)return;const h=VH*1.12,w=h*1.5,o=cam.x*.02,k0=Math.floor(o/w);cx.globalAlpha=a;
-  for(let i=k0,x=k0*w-o;x<VW;i++,x+=w){if(i%2){cx.save();cx.translate(x+w,0);cx.scale(-1,1);cx.drawImage(HOF.sky,0,VH-h,w+.5,h);cx.restore()}else cx.drawImage(HOF.sky,x,VH-h,w+.5,h)}cx.globalAlpha=1}
-const HPH={fence:42,hay:44,cart:58,trough:33,barrel:28,wood:30,sign:96,crates:46},HOFPROPS=[['wood',14],['barrel',30],['cart',55],['barrel',129],['hay',150],['hay',421],['fence',160],['crates',120],['sign',190,['Hof','Weizenfeld']],['sign',296,['Weizenfeld','Kürbisfeld']],['sign',612,['Kürbisfeld','Wiese']],['sign',785,['Wiese','Wald']],['sign',1196,['Brennender Wald','Verbrannte Erde']]];
+let HSKC=null;function hofSky(s){const a=Math.max(0,Math.min(1,1-s));if(a<=.01||!HOF.sky.ok)return;const h=VH*1.12,w=h*1.5,o=cam.x*.02,k0=Math.floor(o/w);
+  // Kacheln erst deckend auf eine Zwischenfläche, dann als Ganzes überblenden: keine helle Naht, wo sich zwei Kacheln überlappen
+  if(!HSKC){HSKC=document.createElement('canvas');HSKC.width=VW*2;HSKC.height=VH*2}const q=HSKC.getContext('2d');q.setTransform(2,0,0,2,0,0);q.clearRect(0,0,VW,VH);
+  for(let i=k0,x=k0*w-o;x<VW;i++,x+=w){if(i%2){q.save();q.translate(x+w,0);q.scale(-1,1);q.drawImage(HOF.sky,4,0,HOF.sky.width-8,HOF.sky.height,0,VH-h,w+.5,h);q.restore()}else q.drawImage(HOF.sky,4,0,HOF.sky.width-8,HOF.sky.height,x,VH-h,w+.5,h)}
+  cx.globalAlpha=a;cx.drawImage(HSKC,0,0,VW*2,VH*2,0,0,VW,VH);cx.globalAlpha=1}
+const HPH={fence:42,hay:44,cart:58,trough:33,barrel:28,wood:30,sign:96,crates:46},HOFPROPS=[['wood',14],['barrel',30],['cart',55],['barrel',129],['hay',150],['hay',421],['fence',160],['crates',120],['sign',190,['Hof','Weizenfeld']],['sign',296,['Weizenfeld','Kürbisfeld']],['sign',612,['Kürbisfeld','Wiese']],['sign',785,['Wiese','Wald']],['sign',1196,['Wald','Windmühle']]];
 function hofProp(q){if(!HOF.pr.ok)return;const f=HOFM.pr[q.r],H=q.r==='cart'&&propGeo(q)?32:HPH[q.r],w=f[2]*H/f[3];cx.fillStyle='rgba(0,0,0,.18)';cx.beginPath();cx.ellipse(q.x,q.b+1,w*.42,3.5,0,0,7);cx.fill();const brn=q.lb&&q.x>1000*T;   // Wegweiser im brennenden Wald: angekohlt, mit kleinen Flammen
   if(brn){if(!HOF.burnt){const c=document.createElement('canvas');c.width=f[2];c.height=f[3];const g=c.getContext('2d');g.drawImage(HOF.pr,f[0],f[1],f[2],f[3],0,0,f[2],f[3]);g.globalCompositeOperation='source-atop';
       const gr=g.createLinearGradient(0,0,0,f[3]);gr.addColorStop(0,'rgba(12,6,3,.93)');gr.addColorStop(.55,'rgba(18,8,3,.86)');gr.addColorStop(1,'rgba(30,13,5,.72)');g.fillStyle=gr;g.fillRect(0,0,f[2],f[3]);
@@ -2206,7 +2209,7 @@ function ravenBody(t,ph,rate,loot,glint,dT=0,big=false){
 const HU=new Image(),HUM={"mwalk":[[0,585,92,117,50.1,117],[0,704,96,111,50.2,111],[819,585,98,112,50.2,112],[609,704,102,99,49.0,99],[624,585,97,113,50.8,113],[526,585,96,114,49.2,114],[98,704,100,110,51.5,110],[94,585,91,117,49.3,117]],"mlook":[[478,463,86,119,46.5,119],[586,322,93,121,47.5,121],[802,322,86,120,46.8,120],[890,322,84,120,46.2,120],[486,322,98,122,49.6,122],[0,463,84,120,46.2,120],[566,463,83,119,45.2,119],[651,463,87,119,46.1,119]],"mjoy":[[723,585,94,113,50.5,113],[919,585,97,112,50.2,112],[200,704,100,110,51.4,110],[302,704,102,107,52.3,107],[406,704,101,107,51.5,107],[509,704,98,107,51.2,107],[371,322,113,126,56.4,126],[112,322,114,128,53.9,128],[407,585,117,116,56.6,116],[228,322,141,127,65.6,127]],"cwalk":[[801,915,41,56,20.4,56],[664,915,42,57,20.7,57],[844,915,41,56,20.1,56],[249,995,41,54,20.1,54],[526,995,43,52,21.2,52],[292,995,40,54,19.5,54],[887,915,41,56,20.0,56],[621,915,41,58,20.6,58]],"cscared":[[801,995,45,47,23.7,47],[657,995,46,48,24.5,48],[705,995,47,48,25.0,48],[848,995,44,47,23.1,47],[754,995,45,48,23.4,48],[613,995,42,49,21.7,49],[571,995,40,51,20.0,51],[429,995,39,53,19.8,53],[930,915,38,56,19.3,56],[708,915,45,57,21.3,57]],"cfeather":[[970,915,52,56,25.3,56],[334,995,47,54,22.7,54],[383,995,44,54,22.3,54],[470,995,54,53,22.2,53],[193,995,54,55,22.5,55],[0,995,46,56,21.2,56],[48,995,44,56,20.9,56],[94,995,49,56,22.3,56],[145,995,46,56,21.1,56],[755,915,44,57,21.3,57]],"reunion":[[86,463,138,120,63.6,120],[740,463,111,118,53.9,118],[187,585,104,117,54.7,117],[853,463,103,118,53.2,118],[293,585,112,117,58.1,117],[226,463,123,120,59.0,120],[351,463,125,120,56.4,120],[681,322,119,121,61.2,121]],"hens":[[342,817,80,92,41.9,92],[865,817,82,78,36.5,78],[780,817,83,79,36.3,79],[0,915,88,78,41.7,78],[424,817,80,92,42.2,92],[713,704,84,97,44.1,97],[0,817,83,96,44.0,96],[85,817,82,96,42.7,96],[799,704,84,97,44.6,97],[885,704,85,97,44.8,97],[169,817,84,96,43.8,96],[506,817,88,88,41.6,88],[596,817,91,88,43.3,88],[689,817,89,87,39.3,87],[255,817,85,96,44.5,96],[287,915,98,70,48.5,70],[90,915,97,74,48.2,74],[189,915,96,73,47.0,73],[387,915,95,70,46.6,70],[484,915,97,69,47.9,69]],"rooster":[[0,322,110,139,59.1,139],[803,0,115,141,61.6,141],[454,0,108,149,58.7,149],[334,0,118,151,62.5,151],[564,0,124,149,62.5,149],[690,0,111,143,59.1,143]],"coop":[[0,0,332,320,165.9,320]],"feather":[[583,915,36,60,17.0,60]]};let huOK=false;HU.onload=()=>{huOK=true};HU.src='sprites/huhn.webp';
 const HUR=4,PEN={x0:5504,x1:5824},CHX=250,CHB=5;
 let CH=null;
-const HEN={x0:185.6*32,x1:192.4*32};   // Suchbereich der Henne: zwischen Wegweiser und Speicher-Vogelscheuche
+const HEN={x0:197.8*32,x1:204*32};   // Suchbereich der Henne: hinter der Speicher-Vogelscheuche am Weizenfeld
 function mkChick(){return{st:'search',mx:HEN.x0+2*T,md:1,mt:2,mm:'walk',bub:0,bonus:false,ht:0,hx:0,
   c:{st:'hide',x:7.5*T,y:KFL*T,t:0,face:-1,hop:null,v:0,dist:0},fe:null}}
 function huSpr(n,i,x,b,face=1,sc=1){const f=HUM[n][i];if(!f)return;const k=sc/HUR;cx.save();cx.translate(x,b);cx.scale(face*k,k);cx.drawImage(HU,f[0],f[1],f[2],f[3],-f[4],-f[5],f[2],f[3]);cx.restore()}
@@ -2242,7 +2245,7 @@ function chickPhys(c,tx,dt,mxs,fl,pv=0){
   c.v=Math.abs(c.vx)}
 // Sprechblase über einer Figur (Weltkoordinaten)
 function bubble(x,y,txt,al=1){if(al<=.02)return;const L=txt.split('\n');cx.save();cx.globalAlpha=al;cx.font='700 9px Nunito,sans-serif';
-  const w=Math.max(...L.map(l=>cx.measureText(l).width))+14,h=L.length*11+8,bx=Math.round(Math.max(cam.x+4,Math.min(cam.x+VWz-w-4,x-w/2))),by=Math.round(y-h-7);
+  const w=Math.max(...L.map(l=>cx.measureText(l).width))+14,h=L.length*11+8,bx=Math.round(Math.max(cam.x+4,Math.min(cam.x+VWz-w-4,x-w/2))),by=Math.round(cam.y+VHz/2-h/2);
   cx.fillStyle='rgba(40,25,10,.25)';rr(bx+1,by+2,w,h,7,7,7,7);cx.fill();
   cx.fillStyle='#fffaf0';rr(bx,by,w,h,7,7,7,7);cx.fill();cx.beginPath();cx.moveTo(x-5,by+h-.5);cx.lineTo(x+1,by+h+6);cx.lineTo(x+5,by+h-.5);cx.fill();
   cx.strokeStyle='#c9a46a';cx.lineWidth=.8;rr(bx,by,w,h,7,7,7,7);cx.stroke();
@@ -2887,7 +2890,7 @@ function draw(now){
   drawChickRide(t);drawChickTalk();
   if(atDoor()&&st==='play'){const bx=p.x+p.w/2,by=p.y-26+Math.sin(t*4)*2,lab=mode==='main'?'↑ hinein':'↑ hinaus';cx.font='700 11px Nunito,sans-serif';const tw=cx.measureText(lab).width+14;
     cx.fillStyle='#fff8ecdd';rr(bx-tw/2,by-10,tw,18,9,9,9,9);cx.fillStyle='#3a2616';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(lab,bx,by);cx.textAlign='left'}
-  if(mode==='mill'){millSailA+=((p.y<AF*T+8?.5:0)-millSailA)*Math.min(1,fdt*2.5)}if(mode==='mill'&&millSailA>.01&&muOK){cx.save();cx.globalAlpha=millSailA*.9;muSail(W*T/2,ARB+40,300,t*.07+.3);cx.restore()}
+  if(mode==='mill'){millSailA+=((p.y<AF*T+8?.5:0)-millSailA)*Math.min(1,fdt*2.5)}if(mode==='mill'&&millSailA>.01&&muOK){cx.save();cx.globalAlpha=millSailA*.9;muSail(W*T/2,ARB+40,480,t*.07+.3);cx.restore()}
   if(DEV.col&&mode==='main'){cx.lineWidth=1.5;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const c=tile(x,y);if(c==='U'&&kuOK)continue;if(SOL.has(c)){cx.fillStyle='rgba(255,40,40,.22)';cx.strokeStyle='rgba(255,40,40,.8)'}else if(c==='-'){cx.fillStyle='rgba(40,140,255,.25)';cx.strokeStyle='rgba(40,140,255,.9)'}else continue;cx.fillRect(x*T,y*T,T,T);cx.strokeRect(x*T+.5,y*T+.5,T-1,T-1)}
     {cx.strokeStyle='rgba(255,40,40,.95)';cx.lineWidth=2.5;for(const q of PUMPK.concat(PROPS||[])){const P=q.k?propProf(q):pkProf(q);if(!P||P.X0+P.a.length<cam.x||P.X0>cam.x+VWz)continue;cx.beginPath();let on=false;for(let i=0;i<P.a.length;i++){const v=P.a[i];if(v===Infinity){on=false;continue}on?cx.lineTo(P.X0+i,v):cx.moveTo(P.X0+i,v);on=true}cx.stroke()}}}   // Entwickler: Kollisionsflächen (Kürbisse als Linie)
   for(const q of parts){cx.globalAlpha=Math.max(0,q.l/q.m);cx.fillStyle=q.c;cx.fillRect(q.x-1.5,q.y-1.5,3,3)}
