@@ -56,6 +56,13 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#ffffff40;border:2px solid #ffffff70}
 .jbtn{position:absolute;right:28px;bottom:28px;width:92px;height:92px;border-radius:50%;background:#ffc56030;border:2px solid #ffc560aa;color:#fff;display:grid;place-items:center;font:700 15px Nunito;pointer-events:none}
 .jbtn.on{background:#ffc56080}
+.dev{position:absolute;z-index:7;top:16%;right:1%;font:700 12px Nunito,sans-serif;color:#fff;text-align:right}
+.dev button{border:1.5px solid #ffffff50;background:#0007;color:#fff;font:inherit;border-radius:8px;padding:5px 9px;cursor:pointer}
+.dev #devp{display:none;margin-top:4px;background:#000a;border-radius:8px;padding:6px 8px;text-align:left}
+.dev.open #devp{display:block}
+.dev label{display:flex;align-items:center;gap:6px;padding:3px 0;cursor:pointer;white-space:nowrap}
+.dev input{width:16px;height:16px;margin:0}
+.dev small{display:block;opacity:.6;font-weight:400;margin:4px 0 1px}
 .snd{position:absolute;z-index:4;top:1.2%;left:67%;width:34px;height:34px;border-radius:50%;border:1.5px solid #ffffff50;background:#0005;color:#fff;font:700 17px Nunito,sans-serif;cursor:pointer;display:grid;place-items:center;padding:0}
 .snd.off{opacity:.55;text-decoration:line-through}
 .snd:focus-visible{outline:3px solid #fff;outline-offset:2px}
@@ -85,6 +92,7 @@ html.app{
 <header><h1>Scarecrow</h1><p>Prototyp · Eine kleine Vogelscheuche auf dem Weg zur verbrannten Windmühle.</p><button class="fs" id="fs" type="button">Vollbild</button></header>
 <div class="stage" id="stage">
   <canvas id="c"></canvas>
+  <div class="dev" id="dev"><button type="button" id="devb">Ebenen</button><div id="devp"></div></div>
   <button class="snd" id="snd" type="button" aria-label="Ton aus">♪</button>
   <div class="touch" id="touch"><div class="stick" id="stick"><div class="knob" id="knob"></div></div><div class="jbtn" id="jbtn">Sprung</div></div>
   <div class="ov" id="ov"><div>
@@ -107,6 +115,15 @@ html.app{
 {
 const T=32,VW=640,VH=360;const WO=920;let W=1400,H=14,zoom=1,VWz=VW,VHz=VH;
 const stage=document.getElementById('stage'),cv=document.getElementById('c'),cx=cv.getContext('2d');
+// Entwickler-Schalter (vorübergehend): Ebenen ein-/ausblenden, Zustand bleibt gespeichert
+const DEVL=[['Hintergrund'],['sky','Himmelsbilder',0],['clouds','Wolken',1],['far','Ferne Landschaft',0],['near','Nahe Landschaft',0],['orch','Obstwiese hinten',0],['Spielebene'],['scene','Gebäude & Szenen',1],['props','Requisiten',1],['Vordergrund'],['fx','Teilchen (Blätter …)',1],['rav','Flugraben',1],['fg','Büsche vorne',1]];
+const DEV=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('scDev')||'{}')}catch(e){}const d={};for(const [k,,v] of DEVL)if(v!==undefined)d[k]=k in o?!!o[k]:!!v;return d})();
+{const box=document.getElementById('dev'),pn=document.getElementById('devp');
+  for(const [k,lab] of DEVL){if(lab===undefined){const h=document.createElement('small');h.textContent=k;pn.appendChild(h);continue}
+    const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=DEV[k];i.onchange=()=>{DEV[k]=i.checked;try{localStorage.setItem('scDev',JSON.stringify(DEV))}catch(e){}i.blur()};l.append(i,lab);pn.appendChild(l)}
+  document.getElementById('devb').onclick=()=>box.classList.toggle('open');
+  for(const ev of['pointerdown','touchstart','mousedown'])box.addEventListener(ev,e=>e.stopPropagation(),{passive:true});
+  addEventListener('keydown',e=>{if(e.code==='KeyL')box.classList.toggle('open')})}
 const ov=document.getElementById('ov'),ovT=document.getElementById('ovT'),ovP=document.getElementById('ovP'),go=document.getElementById('go');
 let scale=1,ox=0,oy=0;
 const resize=()=>{const r=cv.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2);cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);scale=Math.min(cv.width/VW,cv.height/VH);ox=(cv.width-VW*scale)/2;oy=(cv.height-VH*scale)/2};
@@ -1362,7 +1379,7 @@ function drawOrchard(b,t){
   const sr=c=>{const y=surfRow(c);return y>0?y:11},flat=x=>{const c=Math.floor(x/T);return sr(c-1)===sr(c)&&sr(c)===sr(c+1)},base=x=>sr(Math.floor(x/T))*T;
   // hintere Wiese: durchgehender Boden, auf dem die hintere Baumreihe steht (läuft in den Hofplatz aus)
   const yb=b-16,xe=YP(79*T);
-  if(NOBG){}else if(hfOK){const M=meadowCanvas(),sc=.5,w=M.width*sc,h=M.height*sc,xa=Math.max(-60,cam.x-40),xz=Math.min(xe+30,cam.x+VWz+40);
+  if(!DEV.orch){}else if(hfOK){const M=meadowCanvas(),sc=.5,w=M.width*sc,h=M.height*sc,xa=Math.max(-60,cam.x-40),xz=Math.min(xe+30,cam.x+VWz+40);
     if(xz>xa){// Wiesenstreifen in eine Zwischenfläche malen und über Gruben weich ausblenden (keine harten Fenster)
       const k=cx.getTransform().a,y0=yb-30,bh=b+10-y0,cw=Math.ceil((xz-xa)*k),ch=Math.ceil(bh*k);
       if(!drawOrchard.oc)drawOrchard.oc=document.createElement('canvas');const oc=drawOrchard.oc;if(oc.width!==cw||oc.height!==ch){oc.width=cw;oc.height=ch}
@@ -1376,7 +1393,7 @@ function drawOrchard(b,t){
   for(let x=-60;x<=xe;x+=12)cx.lineTo(x,yb+2*Math.sin(x*.03));cx.quadraticCurveTo(xe+40,yb+2,xe+70,b+4);cx.fill();
   cx.fillStyle='#78a64c';cx.fillRect(-60,yb+6,xe+60,b-yb)}
   const pitN=x=>{for(let c=Math.floor((x-44)/T);c<=Math.floor((x+44)/T);c++)if(surfRow(c)<=0)return true;return false};
-  if(!NOBG)for(const q of ORCH.back)if(q.x>cam.x-80&&q.x<cam.x+VWz+80&&q.x<xe-20&&!pitN(q.x)){fruitTree(q.x,yb+2,q.s,q.k,t,q.ph,true);cx.fillStyle='rgba(60,90,40,.35)';cx.beginPath();cx.ellipse(q.x,yb+3,16*q.s*1.4,3,0,0,7);cx.fill()}
+  if(DEV.orch)for(const q of ORCH.back)if(q.x>cam.x-80&&q.x<cam.x+VWz+80&&q.x<xe-20&&!pitN(q.x)){fruitTree(q.x,yb+2,q.s,q.k,t,q.ph,true);cx.fillStyle='rgba(60,90,40,.35)';cx.beginPath();cx.ellipse(q.x,yb+3,16*q.s*1.4,3,0,0,7);cx.fill()}
   // vordere Reihe nur auf ebenem Boden (nicht an Hügelkanten)
   const fr=ORCH.front.filter(q=>flat(q.x-20)&&flat(q.x+20)&&!pitN(q.x));
   for(const q of fr)if(q.x>cam.x-80&&q.x<cam.x+VWz+80){const bb=base(q.x);cx.fillStyle='rgba(40,60,25,.35)';cx.beginPath();cx.ellipse(q.x,bb,22*q.s,4,0,0,7);cx.fill();fruitTree(q.x,bb,q.s,q.k,t,q.ph,false);if(!q.coll&&trOK){const n=q.ph>3?'o3':'o0',g=118*q.s/583,sk=Math.sin(t*.8+q.ph)*.012;for(const [ax,ay] of APTRI[n]){const [px,py]=crownPt(n,ax,ay,q.x,bb+2,g);lootSpr('apple',px+sk*(py-bb),py,8,(ax%7)*.04)}}}
@@ -2467,7 +2484,6 @@ function bgSoften(){if(!BGF){const w=Math.round(VW/1.7),h=Math.round(VH/1.7);if(
   const w=Math.round(VW*scale/2),h=Math.round(VH*scale/2);if(BGS.width!==w||BGS.height!==h){BGS.width=w;BGS.height=h}
   bgsx.clearRect(0,0,w,h);bgsx.filter='blur('+(scale*.4).toFixed(2)+'px)';bgsx.drawImage(cv,ox,oy,VW*scale,VH*scale,0,0,w,h);bgsx.filter='none';
   cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';cx.drawImage(BGS,0,0,w,h,0,0,VW,VH)}
-const NOBG=true;   // alle Hintergrundebenen aus – werden neu erstellt
 function draw(now){
   const t=now/1000,fdt=Math.min(.05,(now-lastNow)/1000);lastNow=now;
   const P=pal(sAt(cam.x+VW/2)),prog=(cam.x+VW/2)/(W*T);
@@ -2475,29 +2491,29 @@ function draw(now){
   cx.setTransform(scale,0,0,scale,ox,oy);cx.save();cx.beginPath();cx.rect(0,0,VW,VH);cx.clip();
   if(mode==='cave')roomBg(t);else if(mode==='mill')millBg(t);else if(mode==='kurbis'){cx.fillStyle='#5a2408';cx.fillRect(0,0,VW,VH)}else{
   // ===== Ebene 1: Himmel (Verlauf, Sonne, Wolken) =====
-  if(skOK){skyPaint(P.s);if(!NOBG)hofSky(P.s);if(!NOBG){const kw=kfW((cam.x+VW/2)/T);if(kw>.01&&kfxOK){const f=KFXM.sky,k=Math.max(VW/f[2],VH/f[3]),w=f[2]*k,h=f[3]*k;cx.globalAlpha=kw;if(kfSky)cx.drawImage(kfSky,(VW-w)/2,VH-h,w,h);else cx.drawImage(KFX,f[0],f[1],f[2],f[3],(VW-w)/2,VH-h,w,h);cx.globalAlpha=1}}if(P.sun>0)skyBody('sun',VW*.75,60+(1-P.sun)*190,20,Math.min(1,P.sun*1.4),'#fff2c055');
+  if(skOK){skyPaint(P.s);if(DEV.sky)hofSky(P.s);if(DEV.sky){const kw=kfW((cam.x+VW/2)/T);if(kw>.01&&kfxOK){const f=KFXM.sky,k=Math.max(VW/f[2],VH/f[3]),w=f[2]*k,h=f[3]*k;cx.globalAlpha=kw;if(kfSky)cx.drawImage(kfSky,(VW-w)/2,VH-h,w,h);else cx.drawImage(KFX,f[0],f[1],f[2],f[3],(VW-w)/2,VH-h,w,h);cx.globalAlpha=1}}if(P.sun>0)skyBody('sun',VW*.75,60+(1-P.sun)*190,20,Math.min(1,P.sun*1.4),'#fff2c055');
     skyBody('moon',VW*.22,72+(88-cam.y)*.02,17,Math.max(0,Math.min(1,(P.s-4.1)/.5)),'#c8dcff40')}
   else{const gr=cx.createLinearGradient(0,0,0,VH);gr.addColorStop(0,P.skyT);gr.addColorStop(.75,P.skyB);cx.fillStyle=gr;cx.fillRect(0,0,VW,VH);
   if(P.sun>0){const sy=60+(1-P.sun)*190;cx.globalAlpha=P.sun;glow(480,sy,150,'#fff2c066');cx.fillStyle='#fff6d8';circ(480,sy,18);cx.globalAlpha=1}}
   if(P.glow>0){const fl=.85+.15*Math.sin(t*7)*Math.sin(t*3.1);const g2=cx.createLinearGradient(0,VH,0,VH*.2);g2.addColorStop(0,`rgba(255,110,30,${.55*P.glow*fl})`);g2.addColorStop(1,'rgba(255,110,30,0)');cx.fillStyle=g2;cx.fillRect(0,0,VW,VH)}
-  drawClouds(P,t);
-  // ===== Ebene 2: Landschaft (Hügel und Wälder, Parallaxe) – vorerst abgeschaltet (NOBG), wird neu aufgebaut =====
-  if(!NOBG){
+  if(DEV.clouds)drawClouds(P,t);
+  // ===== Ebene 2: Landschaft (ferne + nahe Ebene, Parallaxe) – über die Entwickler-Schalter (DEV) ein-/ausblendbar =====
+  if(DEV.far||DEV.near){
   const fb=256+(88-cam.y)*.15,cl=v=>Math.max(0,Math.min(1,v)),wf=feOK?cl(1-(Math.abs(P.s-1)-.25)/.5):0,wh=hfOK?(feOK?cl((.75-P.s)/.5):cl((2-P.s)/.6)):0;let pa=wh+wf,wp=1-pa;const 
     fmix=cl(.04+Math.max(0,P.s-1)*.4),wk=kuOK?cl((cam.x+VWz/2-402*T)/(10*T)):0,PZ=[['far','mid','mid',wh,Math.min(.6,.08+P.s*.3),Math.min(.6,.05+P.s*.3),[114,160,122],[95,126,23]],['ffar','fmid','fmid',wf*(1-wk),fmix,fmix,FEI.ffar.bot,FEI.fmid.bot],['kfar','kmid','kmid',wf*wk,fmix,fmix,KUI.kfar.bot,KUI.kmid.bot]];
     for(const [z,f_,m_,ok,ms] of [[2,'wfar','wmid',z2OK,.5],[3,'dfar','dmid',z2OK,.56],[4,'bfar','bmid',z3OK,.56],[5,'nfar','afar',z3OK,.5]])if(ok){const w=cl(1-(Math.abs(P.s-z)-.25)/.5);PZ.push([f_,m_,m_,w,0,0,ZI[f_].bot,ZI[m_].bot,ms])}
     {const tot=PZ.reduce((a,z)=>a+z[3],0);pa=Math.min(1,tot);wp=1-pa}
     const _pz=0,
     painted=(k,fn)=>{let acc=0;for(const z of PZ){if(z[3]<=.005)continue;acc+=z[3];fn(z,z[3]/acc)}};
-  const PF=panoGeo(PANOF);if(PF.cov<.999)painted(0,(z,a)=>panoStrip(z[0],cam.x*.15,fb-8,.5,P.far,z[4],a,z[6]));panoDraw(PANOF,PF);
-  if(wp>.005){cx.globalAlpha=wp;cx.fillStyle=P.far;cx.beginPath();cx.moveTo(0,VH);
+  const PF=panoGeo(PANOF);if(DEV.far){if(PF.cov<.999)painted(0,(z,a)=>panoStrip(z[0],cam.x*.15,fb-8,.5,P.far,z[4],a,z[6]));panoDraw(PANOF,PF)}
+  if(DEV.far&&wp>.005){cx.globalAlpha=wp;cx.fillStyle=P.far;cx.beginPath();cx.moveTo(0,VH);
   for(let sx=0;sx<=VW;sx+=4){const lx=sx+cam.x*.15;let y=fb-40-24*Math.sin(lx*.006)-14*Math.sin(lx*.017+1);if(P.jag>0)y-=P.jag*(Math.sin(lx*.055)**2*22+Math.sin(lx*.019+2)**2*14);cx.lineTo(sx,y)}
   cx.lineTo(VW,VH);cx.fill();cx.globalAlpha=1}
-  if(P.jag>.05&&bgtOK&&wp>.01){cx.globalAlpha=wp;const zs=Math.round(colP[Math.min(W-1,Math.max(0,Math.floor((cam.x+VWz/2)/T)))].s),st=22,o0=(cam.x*.15)%st;
+  if(DEV.far&&P.jag>.05&&bgtOK&&wp>.01){cx.globalAlpha=wp;const zs=Math.round(colP[Math.min(W-1,Math.max(0,Math.floor((cam.x+VWz/2)/T)))].s),st=22,o0=(cam.x*.15)%st;
     for(let sx=-o0-st;sx<=VW+st;sx+=st){const lx=sx+cam.x*.15,i=Math.floor(lx/st+.5),hs=((i*2654435761)>>>0)%1000/1000;let y=fb-40-24*Math.sin(lx*.006)-14*Math.sin(lx*.017+1)-P.jag*(Math.sin(lx*.055)**2*22+Math.sin(lx*.019+2)**2*14)*.55;
       const n=zs>=5?'d0':hs<.5?'f0':'f1';bgTree(n,sx+(hs-.5)*8,y+6,(zs>=5?34:30+hs*22)*P.jag,P.far,1)}}cx.globalAlpha=1;
   const PG=panoGeo(PANO);
-  if(PG.cov<.999)for(const L of LAY){const b=L.base+(88-cam.y)*L.f,off=cam.x*L.f,und=lx=>5*Math.sin(lx*.009+L.f*7)+3.5*Math.sin(lx*.023+L.f*3);
+  if(DEV.near&&PG.cov<.999)for(const L of LAY){const b=L.base+(88-cam.y)*L.f,off=cam.x*L.f,und=lx=>5*Math.sin(lx*.009+L.f*7)+3.5*Math.sin(lx*.023+L.f*3);
     if(L.key==='mid')painted(0,(z,a)=>panoStrip(z[1],off,b+12,z[8]||.5,P.mid,z[5],a,z[7]));
     for(const e of L.els){const x=e.lx-off;if(pa>.5&&e.sc>=3&&(L.key==='mid'||e.k==='trunk'||e.k==='burn'))continue;if(x>-140&&x<VW+60)el(e,x,b+und(e.lx),L.z,t)}
     // durchgehender Hügelboden, auf dem Bäume und Felder stehen
@@ -2508,7 +2524,7 @@ function draw(now){
       const dg=cx.createLinearGradient(0,y+h,0,y+h+90);dg.addColorStop(0,`rgba(${bc},.15)`);dg.addColorStop(1,`rgba(${bc},.55)`);cx.fillStyle=dg;cx.fillRect(0,y+h-1,VW,VH);cx.globalAlpha=1});
     if(wp>.005){cx.globalAlpha=wp;cx.fillStyle=P[L.key];cx.beginPath();cx.moveTo(0,VH);for(let sx=0;sx<=VW+6;sx+=6)cx.lineTo(sx,b+4+und(sx+off));cx.lineTo(VW,VH);cx.fill();cx.globalAlpha=1}
     if(L.key==='near')farField(b+4,off,t)}
-  panoDraw(PANO,PG);
+  if(DEV.near)panoDraw(PANO,PG);
   }
   if(P.dk>0){cx.fillStyle=`rgba(0,0,0,${P.dk})`;cx.fillRect(0,0,VW,VH)}
   bgSoften();
@@ -2517,13 +2533,13 @@ function draw(now){
   if(shake>0)cx.translate((Math.random()-.5)*shake*10,(Math.random()-.5)*shake*8);
   const x0=Math.max(0,Math.floor(cam.x/T)-1),x1=Math.min(W-1,Math.ceil(x0+VWz/T+2)),y0=Math.max(0,Math.floor(cam.y/T)),y1=Math.min(H-1,Math.ceil(Math.floor(cam.y/T)+VHz/T+1));
   // ===== Ebene 3: Szenen-Ebene (Bäume, Ballen, Häuser, Höhle, Mühle) – bewegt sich mit der Welt =====
-  if(mode==='main'){drawDeco(t);drawProps(t)}
+  if(mode==='main'){if(DEV.scene)drawDeco(t);if(DEV.props)drawProps(t)}
   if(mode==='mill')millInterior(t);
   if(mode==='kurbis')kRoomBg(t);
-  if(mode==='main')kHouse();
+  if(mode==='main'&&DEV.scene)kHouse();
   for(const tr of trees)if(tr.cx>cam.x-220&&tr.cx<cam.x+VWz+220)platTree(tr,t);
-  if(mode==='main'&&PILE.x1+80>cam.x&&PILE.x0-80<cam.x+VWz){cx.save();cx.translate(DC*T,0);drawPile(t);cx.restore()}
-  if(mode==='main')drawMillScene(t);
+  if(mode==='main'&&DEV.scene&&PILE.x1+80>cam.x&&PILE.x0-80<cam.x+VWz){cx.save();cx.translate(DC*T,0);drawPile(t);cx.restore()}
+  if(mode==='main'&&DEV.scene)drawMillScene(t);
   // ===== Ebene 4: Spielebene (Boden, Plattformen, Sammelobjekte, Gegner, Figur) =====
   // Erdlöcher: Innenwand aus Erde, die nach unten in den Schatten fällt
   if(mode==='main'){const top=c=>{for(let y=0;y<H;y++)if(solid(c,y))return y;return H};
@@ -2740,12 +2756,12 @@ function draw(now){
   // Vordergrund
   if(mode==='main'){
   const camDx=cam.x-lastCam,camDy=cam.y-lastCamY;lastCam=cam.x;lastCamY=cam.y;const live=st==='play';
-  const fgY=VH+6+Math.max(0,88-cam.y)*FG.f;for(const e of FG.els){const x=e.lx-cam.x*FG.f;if(x>-90&&x<VW+60&&fgY<VH+200)el(e,x,fgY,1.15,t)}
+  const fgY=VH+6+Math.max(0,88-cam.y)*FG.f;if(DEV.fg)for(const e of FG.els){const x=e.lx-cam.x*FG.f;if(x>-90&&x<VW+60&&fgY<VH+200)el(e,x,fgY,1.15,t)}
   const fsc=kfW((cam.x+VW/2)/T)>.5?3:Math.round(P.s);
   for(const q of fx){
     if(live){q.x+=q.vx*fdt-camDx*1.3;q.y+=(q.vy+(q.sc===3?Math.sin(t*2+q.ph)*20:0))*fdt-(Math.abs(camDy)<60?camDy*1.3:0);q.r+=q.vr*fdt}
     if(q.x<-20||q.x>VW+20||q.y<-20||q.y>VH+20)Object.assign(q,newFx(fsc,false),q.x<-20?{x:VW+15}:q.x>VW+20?{x:-15}:{});
-    drawFx(q,t);
+    if(DEV.fx)drawFx(q,t);
   }
   const target=prog<.22?0:Math.round(((prog-.22)/.78)**1.3*16*(1-.45*millZ()));
   if(live){
@@ -2766,7 +2782,7 @@ function draw(now){
       r.loot=null;r.dT=.6;dropsLeft--;dropCD=6;apples.push({x:wx,y:wy,hang:false,got:false,ph:0,fall:true,vy:-40});if(ac&&AU.master)ravenCaw(ac.currentTime,.05,0,1);break}
     ravens=ravens.filter(r=>r.x>-140&&r.x<VW+140&&(!r.mill||r.st!=='out'||r.y>-90&&r.y<VH+90));
   }
-  for(const r of ravens)drawRaven(r,t);
+  if(DEV.rav)for(const r of ravens)drawRaven(r,t);
   }
   if(mode==='mill')millDark(t);
   if(mode==='cave'){caveDark(t);caveShrooms(t);goldAura(t)}
