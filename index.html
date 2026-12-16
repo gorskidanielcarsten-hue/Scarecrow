@@ -2857,7 +2857,7 @@ function draw(now){
   drawChickRide(t);drawChickTalk();
   if(atDoor()&&st==='play'){const bx=p.x+p.w/2,by=p.y-26+Math.sin(t*4)*2,lab=mode==='main'?'↑ hinein':'↑ hinaus';cx.font='700 11px Nunito,sans-serif';const tw=cx.measureText(lab).width+14;
     cx.fillStyle='#fff8ecdd';rr(bx-tw/2,by-10,tw,18,9,9,9,9);cx.fillStyle='#3a2616';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(lab,bx,by);cx.textAlign='left'}
-  if(mode==='mill'){millSailA+=((p.y<AF*T+8?.5:0)-millSailA)*Math.min(1,fdt*2.5)}if(mode==='mill'&&millSailA>.01&&muOK){cx.save();cx.globalAlpha=millSailA*.5;muSail(W*T/2,ARB+40,300,t*.07+.3);cx.restore()}
+  if(mode==='mill'){millSailA+=((p.y<AF*T+8?.5:0)-millSailA)*Math.min(1,fdt*2.5)}if(mode==='mill'&&millSailA>.01&&muOK){cx.save();cx.globalAlpha=millSailA*.9;muSail(W*T/2,ARB+60,250,t*.07+.3);cx.restore()}
   if(DEV.col&&mode==='main'){cx.lineWidth=1.5;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const c=tile(x,y);if(c==='U'&&kuOK)continue;if(SOL.has(c)){cx.fillStyle='rgba(255,40,40,.22)';cx.strokeStyle='rgba(255,40,40,.8)'}else if(c==='-'){cx.fillStyle='rgba(40,140,255,.25)';cx.strokeStyle='rgba(40,140,255,.9)'}else continue;cx.fillRect(x*T,y*T,T,T);cx.strokeRect(x*T+.5,y*T+.5,T-1,T-1)}
     {cx.strokeStyle='rgba(255,40,40,.95)';cx.lineWidth=2.5;for(const q of PUMPK.concat(PROPS||[])){const P=q.k?propProf(q):pkProf(q);if(!P||P.X0+P.a.length<cam.x||P.X0>cam.x+VWz)continue;cx.beginPath();let on=false;for(let i=0;i<P.a.length;i++){const v=P.a[i];if(v===Infinity){on=false;continue}on?cx.lineTo(P.X0+i,v):cx.moveTo(P.X0+i,v);on=true}cx.stroke()}}}   // Entwickler: Kollisionsflächen (Kürbisse als Linie)
   for(const q of parts){cx.globalAlpha=Math.max(0,q.l/q.m);cx.fillStyle=q.c;cx.fillRect(q.x-1.5,q.y-1.5,3,3)}
