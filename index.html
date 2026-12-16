@@ -193,6 +193,7 @@ function pal(s){
 const sAt=wx=>{let s=0;for(let k=1;k<SC.length;k++){const u=(wx-(SC[k].x-6)*T)/(12*T);s+=u<=0?0:u>=1?1:u*u*(3-2*u)}return s};
 const colP=[...Array(W)].map((_,x)=>pal(sAt(x*T+16)));
 // Gewicht des Kürbisfelds (Spalte, weich ein- und ausgeblendet)
+function kfSW(c){const sm=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};return sm((c-366)/36)*sm((634-c)/36)}   // Himmel: breiter, weicher Übergang ins Kürbisfeld-Orange
 function kfW(c){const sm=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};return sm((c-400)/6)*sm((600-c)/6)}
 {const mix=(a,b,k)=>{const A=a.match(/\d+/g).map(Number),B=hex(b);return`rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*k)).join(',')})`},sm=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};
   for(let x=393;x<607;x++){const k=kfW(x);if(k<=0)continue;const o=colP[x]={...colP[x]};o.top=mix(o.top,'#86983a',k);o.topL=mix(o.topL,'#d2c25e',k)}}
@@ -893,8 +894,8 @@ function pillarTrunk(K,x,yb,ytop){const n=K.tr,h=tH(n),w=tW(n),g=K.tg,b0=h*K.ban
 function tBranch(K,which,x,y,dir,L,g,rot){const n=K[which],P=K[which+'_'],w=tW(n),h=tH(n),nat=P.xend-P.xin,need=L/g;
   cx.save();cx.translate(x,y);cx.scale(dir,1);if(rot)cx.rotate(rot);cx.scale(g,g);cx.translate(-P.xin,-P.top);
   if(!P.b0||need<=nat){const f=Math.max(.6,need/nat);cx.translate(P.xin,0);cx.scale(f,1);cx.translate(-P.xin,0);tImg(n,0,0,w,h,0,0,w,h)}
-  else{let ex=need-nat;tImg(n,0,0,P.tc+.5,h,0,0,P.tc+.5,h);let xx=P.tc;while(ex>0){const pc=Math.min(P.b1-P.b0,ex);tImg(n,P.b0,0,pc+.5,h,xx,0,pc+.5,h);xx+=pc;ex-=pc}
-    tImg(n,P.tc,0,w-P.tc,h,xx,0,w-P.tc,h)}
+  else{const ex=need-nat,sl=P.tc-P.b0,dl=sl+ex;   // langer Ast: Mittelstück einmal durchgehend strecken statt Stücke aneinanderzureihen (keine Doppelungen, keine Nähte)
+    tImg(n,0,0,P.b0+.5,h,0,0,P.b0+.5,h);tImg(n,P.b0,0,sl+.5,h,P.b0,0,dl+.5,h);tImg(n,P.tc,0,w-P.tc,h,P.b0+dl,0,w-P.tc,h)}
   cx.restore()}
 function bigTreeSpr(tr,t,sc){
   const K=kitFor(sc),tx=tr.tx,tb=tr.tb,top=tr.top,sd=tr.sd,sw=Math.sin(t*.7+tx*.01)*1.4,tt=top-70,cc=tx+sd*22;
@@ -1257,7 +1258,7 @@ function drawFarm(b,t){
 const CLOUDS=(()=>{let sd=77;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,a=[];for(let i=0;i<10;i++)a.push({lx:i*210+r()*120,y:26+r()*120,s:.55+r()*.8,v:3+r()*5,n:3+Math.floor(r()*3)});return a})();
 const CLA=[[0,0],[1,2],[2,3.6]];
 function drawClouds(P,t){
-  if(clOK){let i=0;while(i<CLA.length-2&&P.s>CLA[i+1][1])i++;const u=Math.max(0,Math.min(1,(P.s-CLA[i][1])/(CLA[i+1][1]-CLA[i][1]))),al=(.95-.15*Math.min(1,P.s/4))*(1-.85*kfW((cam.x+VW/2)/T));
+  if(clOK){let i=0;while(i<CLA.length-2&&P.s>CLA[i+1][1])i++;const u=Math.max(0,Math.min(1,(P.s-CLA[i][1])/(CLA[i+1][1]-CLA[i][1]))),al=(.95-.15*Math.min(1,P.s/4))*(1-.85*kfSW((cam.x+VW/2)/T));
     CLOUDS.forEach((q,ci)=>{const x=((q.lx-cam.x*.06-t*q.v)%2100+2100)%2100-300,y=q.y+(88-cam.y)*.05;if(x<-220||x>VW+220)return;const j=ci%6,k=.5*(.55+q.s*.45);
       for(const [set,a] of [[CLA[i][0],u<.99?1:0],[CLA[i+1][0],u]]){if(a<=.01)continue;const f=CLM['k'+set+j];cx.globalAlpha=al*a;cx.drawImage(CL,f[0],f[1],f[2],f[3],x-f[2]*k*.3,y-f[3]*k*.6,f[2]*k,f[3]*k)}});
     cx.globalAlpha=1;return}
@@ -1303,7 +1304,7 @@ let HSP=null;const hofSoil=()=>{if(!HSP&&HOF.so&&HOF.so.ok){HSP=cx.createPattern
 const SOILAT=i=>SOILP[i];
 function hofSky(s){const a=Math.max(0,Math.min(1,1-s));if(a<=.01||!HOF.sky.ok)return;const h=VH*1.12,w=h*1.5,o=cam.x*.02,k0=Math.floor(o/w);cx.globalAlpha=a;
   for(let i=k0,x=k0*w-o;x<VW;i++,x+=w){if(i%2){cx.save();cx.translate(x+w,0);cx.scale(-1,1);cx.drawImage(HOF.sky,0,VH-h,w+.5,h);cx.restore()}else cx.drawImage(HOF.sky,x,VH-h,w+.5,h)}cx.globalAlpha=1}
-const HPH={fence:42,hay:44,cart:58,trough:33,barrel:28,wood:30,sign:68,crates:46},HOFPROPS=[['wood',12],['barrel',30],['cart',55],['trough',123],['barrel',129],['hay',150],['fence',160],['crates',172],['sign',190]];
+const HPH={fence:42,hay:44,cart:58,trough:33,barrel:28,wood:30,sign:68,crates:46},HOFPROPS=[['wood',14],['barrel',30],['cart',55],['trough',123],['barrel',129],['hay',150],['fence',160],['crates',172],['sign',190]];
 function hofProp(q){if(!HOF.pr.ok)return;const f=HOFM.pr[q.r],H=q.r==='cart'&&propGeo(q)?32:HPH[q.r],w=f[2]*H/f[3];cx.fillStyle='rgba(0,0,0,.18)';cx.beginPath();cx.ellipse(q.x,q.b+1,w*.42,3.5,0,0,7);cx.fill();cx.drawImage(HOF.pr,f[0],f[1],f[2],f[3],q.x-w/2,q.b+3-H,w,H)}
 const HFXB={};function hofFx(q,t){const i=Math.floor(q.ph*1.99)%12,k=HFXN[i],f=HOFM.fx[k],ty=k[0],sz=(ty==='p'?9+q.s:ty==='d'?13+q.s*1.5:ty==='s'?15+q.s*2:13+q.s*1.8),sc=sz/Math.max(f[2],f[3]),
   fl=ty==='d'?1:Math.cos(t*(1.6+q.ph*.25)+q.ph*4),fx=Math.sign(fl||1)*Math.max(.18,Math.abs(fl)),rot=ty==='d'?Math.sin(t*1.4+q.ph*3)*.35:q.r;
@@ -2597,7 +2598,7 @@ function draw(now){
   cx.setTransform(scale,0,0,scale,ox,oy);cx.save();cx.beginPath();cx.rect(0,0,VW,VH);cx.clip();
   if(mode==='cave')roomBg(t);else if(mode==='mill')millBg(t);else if(mode==='kurbis'){cx.fillStyle='#5a2408';cx.fillRect(0,0,VW,VH)}else{
   // ===== Ebene 1: Himmel (Verlauf, Sonne, Wolken) =====
-  if(skOK){skyPaint(P.s);if(DEV.sky)hofSky(P.s);if(DEV.sky){const kw=kfW((cam.x+VW/2)/T);if(kw>.01&&kfxOK){const f=KFXM.sky,k=Math.max(VW/f[2],VH/f[3]),w=f[2]*k,h=f[3]*k;cx.globalAlpha=kw;if(kfSky)cx.drawImage(kfSky,(VW-w)/2,VH-h,w,h);else cx.drawImage(KFX,f[0],f[1],f[2],f[3],(VW-w)/2,VH-h,w,h);cx.globalAlpha=1}}if(P.sun>0){const sp=Math.max(0,Math.min(1,(cam.x+VW/2)/T/1000));skyBody('sun',VW*(.3+.68*sp),60+(1-P.sun)*190,20,Math.min(1,P.sun*1.4),'#fff2c055')}}
+  if(skOK){skyPaint(P.s);if(DEV.sky)hofSky(P.s);if(DEV.sky){const kw=kfSW((cam.x+VW/2)/T);if(kw>.01&&kfxOK){const f=KFXM.sky,k=Math.max(VW/f[2],VH/f[3]),w=f[2]*k,h=f[3]*k;cx.globalAlpha=kw;if(kfSky)cx.drawImage(kfSky,(VW-w)/2,VH-h,w,h);else cx.drawImage(KFX,f[0],f[1],f[2],f[3],(VW-w)/2,VH-h,w,h);cx.globalAlpha=1}}if(P.sun>0){const sp=Math.max(0,Math.min(1,(cam.x+VW/2)/T/1000));skyBody('sun',VW*(.3+.68*sp),60+(1-P.sun)*190,20,Math.min(1,P.sun*1.4),'#fff2c055')}}
   else{const gr=cx.createLinearGradient(0,0,0,VH);gr.addColorStop(0,P.skyT);gr.addColorStop(.75,P.skyB);cx.fillStyle=gr;cx.fillRect(0,0,VW,VH);
   if(P.sun>0){const sy=60+(1-P.sun)*190;cx.globalAlpha=P.sun;glow(480,sy,150,'#fff2c066');cx.fillStyle='#fff6d8';circ(480,sy,18);cx.globalAlpha=1}}
   if(P.glow>0){const fl=.85+.15*Math.sin(t*7)*Math.sin(t*3.1);const g2=cx.createLinearGradient(0,VH,0,VH*.2);g2.addColorStop(0,`rgba(255,110,30,${.55*P.glow*fl})`);g2.addColorStop(1,'rgba(255,110,30,0)');cx.fillStyle=g2;cx.fillRect(0,0,VW,VH)}
@@ -2857,7 +2858,7 @@ function draw(now){
   drawChickRide(t);drawChickTalk();
   if(atDoor()&&st==='play'){const bx=p.x+p.w/2,by=p.y-26+Math.sin(t*4)*2,lab=mode==='main'?'↑ hinein':'↑ hinaus';cx.font='700 11px Nunito,sans-serif';const tw=cx.measureText(lab).width+14;
     cx.fillStyle='#fff8ecdd';rr(bx-tw/2,by-10,tw,18,9,9,9,9);cx.fillStyle='#3a2616';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(lab,bx,by);cx.textAlign='left'}
-  if(mode==='mill'){millSailA+=((p.y<AF*T+8?.5:0)-millSailA)*Math.min(1,fdt*2.5)}if(mode==='mill'&&millSailA>.01&&muOK){cx.save();cx.globalAlpha=millSailA*.9;muSail(W*T/2,ARB+60,250,t*.07+.3);cx.restore()}
+  if(mode==='mill'){millSailA+=((p.y<AF*T+8?.5:0)-millSailA)*Math.min(1,fdt*2.5)}if(mode==='mill'&&millSailA>.01&&muOK){cx.save();cx.globalAlpha=millSailA*.9;muSail(W*T/2,ARB+40,300,t*.07+.3);cx.restore()}
   if(DEV.col&&mode==='main'){cx.lineWidth=1.5;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const c=tile(x,y);if(c==='U'&&kuOK)continue;if(SOL.has(c)){cx.fillStyle='rgba(255,40,40,.22)';cx.strokeStyle='rgba(255,40,40,.8)'}else if(c==='-'){cx.fillStyle='rgba(40,140,255,.25)';cx.strokeStyle='rgba(40,140,255,.9)'}else continue;cx.fillRect(x*T,y*T,T,T);cx.strokeRect(x*T+.5,y*T+.5,T-1,T-1)}
     {cx.strokeStyle='rgba(255,40,40,.95)';cx.lineWidth=2.5;for(const q of PUMPK.concat(PROPS||[])){const P=q.k?propProf(q):pkProf(q);if(!P||P.X0+P.a.length<cam.x||P.X0>cam.x+VWz)continue;cx.beginPath();let on=false;for(let i=0;i<P.a.length;i++){const v=P.a[i];if(v===Infinity){on=false;continue}on?cx.lineTo(P.X0+i,v):cx.moveTo(P.X0+i,v);on=true}cx.stroke()}}}   // Entwickler: Kollisionsflächen (Kürbisse als Linie)
   for(const q of parts){cx.globalAlpha=Math.max(0,q.l/q.m);cx.fillStyle=q.c;cx.fillRect(q.x-1.5,q.y-1.5,3,3)}
