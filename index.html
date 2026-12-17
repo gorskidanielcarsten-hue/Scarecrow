@@ -2362,9 +2362,12 @@ function drawSeed(px,py,x,y,t){
       const tw=Math.sin(t*1.9+ph*3.1);if(tw>.93){const k=(tw-.93)/.07,L=3+7*k;cx.strokeStyle=`rgba(255,255,220,${k})`;cx.lineWidth=1;cx.beginPath();cx.moveTo(fx_-L,fy);cx.lineTo(fx_+L,fy);cx.moveTo(fx_,fy-L);cx.lineTo(fx_,fy+L);cx.stroke()}}
 const SEEDQ=[];
 // Schatten eines Raben, der hoch über dem Hof fliegt: flach auf dem Boden, weich, mit schlagenden Flügeln
-function ravenShadow(r,t){const wx=cam.x+r.x,col=Math.floor(wx/T);let gy=-1;for(let y=Math.max(0,Math.floor(cam.y/T));y<H;y++)if(solid(col,y)){gy=y*T;break}if(gy<0)return;
-  const d=Math.sign(r.vx)||1,big=r.s>=1.35,k=r.s*1.15,y=gy-cam.y+8;cx.save();cx.beginPath();cx.rect(r.x-90,gy-cam.y+1,180,40);cx.clip();   // Silhouette des fliegenden Raben, flach auf den Boden gedrückt
-  cx.globalAlpha=.5;cx.translate(r.x,y);cx.scale(d*k,k*.3);ravenBody(t,r.ph,9,null,0,0,big,true);cx.restore()}
+function shSurf(wx){const col=Math.floor(wx/T);let gy=Infinity;for(let y=Math.max(0,Math.floor(cam.y/T));y<H;y++)if(solid(col,y)){gy=y*T;break}return Math.min(gy,uTop(wx))}
+// Schatten in schmalen Streifen: jeder Streifen liegt auf seiner eigenen Oberfläche (Boden, Heuballen, Kisten …) und bricht an Kanten ab
+function ravenShadow(r,t){const d=Math.sign(r.vx)||1,big=r.s>=1.35,k=r.s*1.15,hw=Math.ceil(62*k),SW=2;
+  const seg=(xa,xb,gy)=>{if(!isFinite(gy))return;const sy=gy-cam.y;if(sy>VH+20)return;cx.save();cx.beginPath();cx.rect(xa,sy+1,xb-xa,22);cx.clip();cx.globalAlpha=.5;cx.translate(r.x,sy+8);cx.scale(d*k,k*.3);ravenBody(t,r.ph,9,null,0,0,big,true);cx.restore()};
+  let ra=Math.floor(r.x-hw),rg=shSurf(cam.x+ra+1);   // gleich hohe Streifen werden zu einem Stück zusammengefasst
+  for(let x0=ra+SW;x0<r.x+hw;x0+=SW){const gy=shSurf(cam.x+x0+1);if(gy!==rg&&!(Math.abs(gy-rg)<1)){seg(ra,x0,rg);ra=x0;rg=gy}}seg(ra,Math.ceil(r.x+hw),rg)}
 // Rabenschwarm, der in Hof und Feldern ab und zu vor der Sonne vorbeizieht
 const SWP=24,SWD=7.5;let swLast=-1;const SWB=(()=>{let sd=11;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;return [...Array(46)].map(()=>({dx:r()*440-30,dy:(r()-.5)*90*(1-r()*.4),s:.5+r()*.7,ph:r()*6}))})();
 function swarmEnv(t){if(mode!=='main'||st!=='play')return 0;const pr=(cam.x+VW/2)/(W*T);if(pr<.03||pr>.43)return 0;const u=(t+10)%SWP;if(u>SWD)return 0;return Math.sin(Math.PI*u/SWD)}
