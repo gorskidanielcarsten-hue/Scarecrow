@@ -841,9 +841,17 @@ function drawPumpkins(){if(!kuOK)return;for(const q of PUMPK){const X0=q.x*T,X1=
 function kuDeco(i,x,b){const f=KUM['d'+i],s=i===4?.4:i===7?.7:.5,w=f[2]*s,h=f[3]*s;kuSpr('d'+i,x-w/2,b+2-f[4]*s,w,h,(x>>5)%3===1&&i!==7)}
 // Neu gemalte Gebietshintergründe (vorne/hinten je Gebiet) – ersetzen die alten Streifen aus kuerbis/zone2/zone3
 const ZN=new Image(),ZNM={"kmid":[0,0,1136,402],"kfar":[0,406,1496,202],"wmid":[0,612,1192,388],"wfar":[0,1004,1264,174],"dmid":[0,1182,1504,567],"dfar":[0,1753,1544,198],"bmid":[0,1955,920,573],"bfar":[0,2532,936,442],"afar":[0,2978,1016,339],"nfar":[0,3321,1176,227]},ZNI={"kmid":{"Mw":1132,"h":402,"bot":[120,76,9]},"kfar":{"Mw":1492,"h":202,"bot":[147,99,43]},"wmid":{"Mw":1188,"h":388,"bot":[70,87,9]},"wfar":{"Mw":1260,"h":174,"bot":[87,94,44]},"dmid":{"Mw":1500,"h":567,"bot":[43,27,17]},"dfar":{"Mw":1540,"h":198,"bot":[49,41,59]},"bmid":{"Mw":916,"h":573,"bot":[34,22,21]},"bfar":{"Mw":932,"h":442,"bot":[33,33,45]},"afar":{"Mw":1012,"h":339,"bot":[25,27,32]},"nfar":{"Mw":1172,"h":227,"bot":[25,38,62]}};ZN.src='sprites/zonen.webp';
-const ZT=new Image(),ZTM={"t1m":[0,0,1718,369],"t1f":[0,373,1718,233],"t2m":[0,610,1718,290],"t2f":[0,904,1718,225],"t3m":[0,1133,1718,456],"t3f":[0,1593,1718,258],"t4m":[0,1855,1718,523],"t4f":[0,2382,1718,403],"t5m":[0,2789,1718,405],"t5f":[0,3198,1718,375]},ZTI={"t1m":{"Mw":1718,"h":369,"bot":[87,92,4]},"t1f":{"Mw":1718,"h":233,"bot":[99,94,7]},"t2m":{"Mw":1718,"h":290,"bot":[73,82,12]},"t2f":{"Mw":1718,"h":225,"bot":[79,77,19]},"t3m":{"Mw":1718,"h":456,"bot":[58,69,7]},"t3f":{"Mw":1718,"h":258,"bot":[35,42,33]},"t4m":{"Mw":1718,"h":523,"bot":[48,26,19]},"t4f":{"Mw":1718,"h":403,"bot":[36,38,50]},"t5m":{"Mw":1718,"h":405,"bot":[23,26,35]},"t5f":{"Mw":1718,"h":375,"bot":[29,37,52]}};let ztOK=false;ZT.onload=()=>ztOK=true;ZT.src='sprites/zonen2.webp';
+const ZT=new Image(),ZTM={"t1m":[0,0,1718,369],"t1f":[0,373,1718,233],"t2m":[0,610,1718,290],"t2f":[0,904,1718,225],"t3m":[0,1133,1718,456],"t3f":[0,1593,1718,258],"t4m":[0,1855,1718,523],"t4f":[0,2382,1718,403],"t5m":[0,2789,1718,405],"t5f":[0,3198,1718,375]},ZTI={"t1m":{"Mw":1718,"h":369,"bot":[87,92,4]},"t1f":{"Mw":1718,"h":233,"bot":[99,94,7]},"t2m":{"Mw":1718,"h":290,"bot":[73,82,12]},"t2f":{"Mw":1718,"h":225,"bot":[79,77,19]},"t3m":{"Mw":1718,"h":456,"bot":[58,69,7]},"t3f":{"Mw":1718,"h":258,"bot":[35,42,33]},"t4m":{"Mw":1718,"h":523,"bot":[48,26,19]},"t4f":{"Mw":1718,"h":403,"bot":[36,38,50]},"t5m":{"Mw":1718,"h":405,"bot":[23,26,35]},"t5f":{"Mw":1718,"h":375,"bot":[29,37,52]}};let ztOK=false;ZT.onload=()=>{ztOK=true;setTimeout(bgWarm,400)};
+// Vorbereiten im Voraus (Bild-Dekodierung, Bodenstreifen, Feuermasken), damit es beim Erreichen der Grenze nicht hakt
+function bgWarm(){const q=document.createElement('canvas').getContext('2d'),jobs=[()=>q.drawImage(ZT,0,0,1,1),()=>q.drawImage(ZN,0,0,1,1)];
+  for(const k of ['t1','t2','t3','t4','t5'])jobs.push(()=>meadowCanvas(k+'m'));for(const n in FIREN)jobs.push(()=>{if(fireMask(n)===null)throw 0});
+  const run=()=>{if(!jobs.length)return;try{jobs[0]();jobs.shift()}catch(e){}setTimeout(run,jobs.length?120:0)};run()}ZT.src='sprites/zonen2.webp';
 // Übergangsbilder zwischen den Gebieten: je ein Einzelbild pro Ebene, an der Gebietsgrenze verankert (Mitte des Bildes = Bildschirmmitte, wenn die Kamera auf der Grenze steht)
 const TRB=[[407,'t1',.5],[600,'t2',.5],[800,'t3',.53],[1000,'t4',.56],[1200,'t5',.53]];
+// Bereich, den ein Übergangsbild deckend überdeckt (ohne seine weichen Ränder): dahinter liegende Gebietsbilder müssen nicht gezeichnet werden
+function trCov(L,f){if(!ztOK||mode!=='main')return null;const wc=cam.x+VWz/2;
+  for(const [bc,k,ms] of TRB){const n=k+(L==='f'?'f':'m'),sc=L==='f'?.5:L==='n'?.62:ms,w=ZTM[n][2]*sc,x=VW/2+(bc*T-wc)*f-w/2,F=125*sc;if(x+w>0&&x<VW)return[x+F,x+w-F]}return null}
+function trWrap(L,f,fn){const c=trCov(L,f);if(!c){fn();return}if(c[0]<=0&&c[1]>=VW)return;cx.save();cx.beginPath();if(c[0]>0)cx.rect(0,-2000,c[0],VH+4000);if(c[1]<VW)cx.rect(c[1],-2000,VW-c[1]+1,VH+4000);cx.clip();fn();cx.restore()}
 function trDraw(L,f,bot){if(!ztOK||mode!=='main')return;const wc=cam.x+VWz/2;
   for(const [bc,k,ms] of TRB){const n=k+(L==='f'?'f':'m'),cxp=VW/2+(bc*T-wc)*f;
     if(L==='n'){const M=meadowCanvas(n),sc=.62,w=M.width*sc,h=M.height*sc,x=cxp-w/2;if(x>VW||x+w<0)continue;cx.globalAlpha=1;cx.drawImage(M,x,bot,w,h);if(FIREN[n])fireAnim(n,x,bot,sc,1,ZTM[n][3]-M.height);
@@ -876,22 +884,23 @@ function drawFlames(n,sx,y,sc,al,cy0,ch){if(!flmOK||al<=.01)return;const t=lastN
 function fireMask(n){if(FIREC[n]!==undefined)return FIREC[n];const [im,f]=atlOf(n);if(!im.complete||!im.naturalWidth)return null;const D=3,w=Math.ceil(f[2]/D),h=Math.ceil(f[3]/D);
   const c=document.createElement('canvas');c.width=w;c.height=h;const q=c.getContext('2d');q.drawImage(im,f[0],f[1],f[2],f[3],0,0,w,h);
   let id;try{id=q.getImageData(0,0,w,h)}catch(e){return FIREC[n]=null}
-  const d=id.data,lo=new ImageData(w,h),dk=new ImageData(w,h),L=lo.data,K=dk.data;
+  const d=id.data,lo=new ImageData(w,h),L=lo.data;
   const XR=FIREX[n];for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2],xr=XR?Math.max(0,Math.min(1,((i/4)%w/w-XR[0])/(XR[1]-XR[0]))):1,hot=xr*Math.max(0,Math.min(1,(r-150)/70))*Math.max(0,Math.min(1,(r-b-90)/70))*Math.max(0,Math.min(1,(g-50)/60));if(hot<=0)continue;
-    L[i]=255;L[i+1]=Math.min(255,g*1.1+40);L[i+2]=Math.min(255,b*.5+20);L[i+3]=hot*255;K[i]=70;K[i+1]=16;K[i+2]=6;K[i+3]=hot*255}
-  const mk=x=>{const o=document.createElement('canvas');o.width=w;o.height=h;o.getContext('2d').putImageData(x,0,0);return o};
-  const sh=3,rows=[];for(let r=0;r*sh<h;r++){let any=0;for(let yy=r*sh;yy<Math.min(h,r*sh+sh)&&!any;yy++)for(let x=0;x<w;x+=2)if(K[(yy*w+x)*4+3]>20){any=1;break}if(any)rows.push(r)}
-  return FIREC[n]={lo:mk(lo),dk:mk(dk),D,w,h,sh,rows}}
+    L[i]=255;L[i+1]=Math.min(255,g*1.1+40);L[i+2]=Math.min(255,b*.5+20);L[i+3]=hot*255}
+  let x0=w,x1=-1,y0=h,y1=-1;for(let yy=0;yy<h;yy++)for(let x=0;x<w;x++)if(L[(yy*w+x)*4+3]>8){if(x<x0)x0=x;if(x>x1)x1=x;if(yy<y0)y0=yy;if(yy>y1)y1=yy}
+  if(x1<0)return FIREC[n]=null;const bw=x1-x0+1,bh=y1-y0+1,full=document.createElement('canvas');full.width=w;full.height=h;full.getContext('2d').putImageData(lo,0,0);
+  const o=document.createElement('canvas');o.width=bw;o.height=bh;o.getContext('2d').drawImage(full,-x0,-y0);   // nur der Bereich, in dem es brennt
+  return FIREC[n]={lo:o,D,w:bw,h:bh,bx:x0,by:y0}}
 // Aufsteigende Flammen: weiches Rauschen wandert nach oben und leuchtet nur in den glühenden Bildbereichen auf
 let FNZ=null;function fireNoise(){if(FNZ)return FNZ;const w=96,h=192,c=document.createElement('canvas');c.width=w;c.height=h;const q=c.getContext('2d');let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
   for(let i=0;i<70;i++){const x=rnd()*w,y=rnd()*h,r=6+rnd()*16,a=.35+rnd()*.65;for(const ox of [-w,0,w])for(const oy of [-h,0,h]){q.save();q.translate(x+ox,y+oy);q.scale(.45,1.6);const g=q.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,`rgba(255,255,255,${a})`);g.addColorStop(1,'rgba(255,255,255,0)');q.fillStyle=g;q.fillRect(-r,-r,2*r,2*r);q.restore()}}
   return FNZ=c}
-function fireFrame(n){const F=fireMask(n);if(!F)return null;if(F.ft&&lastNow-F.ft<30)return F;F.ft=lastNow;const t=lastNow/1000,N=fireNoise();
+function fireFrame(n){const F=fireMask(n);if(!F)return null;if(F.ft&&lastNow-F.ft<45&&lastNow>=F.ft)return F;F.ft=lastNow;const t=lastNow/1000,N=fireNoise();
   if(!F.o){F.o=document.createElement('canvas');F.o.width=F.w;F.o.height=F.h}const q=F.o.getContext('2d');q.globalCompositeOperation='source-over';q.globalAlpha=1;q.clearRect(0,0,F.w,F.h);
   for(const [sp,ax,al] of [[34,0,1],[57,48,.7]]){const oy=((t*sp)%192),ox=ax+Math.sin(t*.7+ax)*6;q.globalAlpha=al;q.setTransform(1,0,0,1,ox%96,-oy);q.fillStyle=F.pat||(F.pat=q.createPattern(N,'repeat'));q.fillRect(-96,0,F.w+96,F.h+192);q.setTransform(1,0,0,1,0,0)}
   q.globalAlpha=1;q.globalCompositeOperation='source-in';q.drawImage(F.lo,0,0);q.globalCompositeOperation='source-over';return F}
-function fireAnim(n,sx,y,sc,al,cy0=0){const F=fireFrame(n);if(!F||al<=.01)return;const t=lastNow/1000,S=F.D*sc,sy=cy0/F.D,fl=.8+.2*Math.sin(t*9.3)*Math.sin(t*4.1+1);
-  cx.save();cx.globalCompositeOperation='lighter';cx.globalAlpha=al*.85*fl;cx.drawImage(F.o,0,sy,F.w,F.h-sy,sx,y-1.5*sc,F.w*S,(F.h-sy)*S);
+function fireAnim(n,sx,y,sc,al,cy0=0){const F=fireFrame(n);if(!F||al<=.01)return;const t=lastNow/1000,S=F.D*sc,sy=cy0/F.D,oy=Math.max(0,sy-F.by);if(oy>=F.h)return;const fl=.8+.2*Math.sin(t*9.3)*Math.sin(t*4.1+1);
+  cx.save();cx.globalCompositeOperation='lighter';cx.globalAlpha=al*.85*fl;cx.drawImage(F.o,0,oy,F.w,F.h-oy,sx+F.bx*S,y+(F.by+oy-sy)*S-1.5*sc,F.w*S,(F.h-oy)*S);
   cx.restore()}
 function panoStrip(n,off,bot,sc,col,mix,al,botCol){const [im,f,fi]=atlOf(n),Pw=fi.Mw*sc,h=f[3]*sc,y=bot-h;if(al<=.01)return;
   const src=mix>.02?tinted(im,f,col,Math.round(mix*20)/20):null;cx.globalAlpha=al;
@@ -2798,7 +2807,7 @@ function draw(now){
     {const tot=PZ.reduce((a,z)=>a+z[3],0);pa=Math.min(1,tot);wp=1-pa}
     const _pz=0,
     painted=(k,fn)=>{let acc=0;for(const z of PZ){if(z[3]<=.005)continue;acc+=z[3];fn(z,z[3]/acc)}};
-  const PF=panoGeo(PANOF);if(DEV.far){if(PF.cov<.999)painted(0,(z,a)=>panoStrip(z[0],cam.x*.15,fb-8,.5,P.far,z[4],a,z[6]));trDraw('f',.15,fb-8);panoDraw(PANOF,PF)}
+  const PF=panoGeo(PANOF);if(DEV.far){if(PF.cov<.999)trWrap('f',.15,()=>painted(0,(z,a)=>panoStrip(z[0],cam.x*.15,fb-8,.5,P.far,z[4],a,z[6])));trDraw('f',.15,fb-8);panoDraw(PANOF,PF)}
   if(DEV.far&&wp>.005){cx.globalAlpha=wp;cx.fillStyle=P.far;cx.beginPath();cx.moveTo(0,VH);
   for(let sx=0;sx<=VW;sx+=4){const lx=sx+cam.x*.15;let y=fb-40-24*Math.sin(lx*.006)-14*Math.sin(lx*.017+1);if(P.jag>0)y-=P.jag*(Math.sin(lx*.055)**2*22+Math.sin(lx*.019+2)**2*14);cx.lineTo(sx,y)}
   cx.lineTo(VW,VH);cx.fill();cx.globalAlpha=1}
@@ -2807,14 +2816,14 @@ function draw(now){
       const n=zs>=5?'d0':hs<.5?'f0':'f1';bgTree(n,sx+(hs-.5)*8,y+6,(zs>=5?34:30+hs*22)*P.jag,P.far,1)}}cx.globalAlpha=1;
   const PG=panoGeo(PANO);
   if(DEV.near&&PG.cov<.999)for(const L of LAY){const b=L.base+(88-cam.y)*L.f,off=cam.x*L.f,und=lx=>5*Math.sin(lx*.009+L.f*7)+3.5*Math.sin(lx*.023+L.f*3);
-    if(L.key==='mid'){painted(0,(z,a)=>panoStrip(z[1],off,b+12,z[8]||.5,P.mid,z[5],a,z[7]));trDraw('m',L.f,b+12)}
+    if(L.key==='mid'){trWrap('m',L.f,()=>painted(0,(z,a)=>panoStrip(z[1],off,b+12,z[8]||.5,P.mid,z[5],a,z[7])));trDraw('m',L.f,b+12)}
     for(const e of L.els){const x=e.lx-off;if(pa>.5&&e.sc>=3&&(L.key==='mid'||e.k==='trunk'||e.k==='burn'))continue;if(x>-140&&x<VW+60)el(e,x,b+und(e.lx),L.z,t)}
     // durchgehender Hügelboden, auf dem Bäume und Felder stehen
-    if(L.key==='near')painted(0,(z,a)=>{const M=meadowCanvas(z[2]),sc=.62,w=M.width*sc,h=M.height*sc,o=((off*1.0)%w+w)%w,y=b-6;cx.globalAlpha=a;for(let sx=-o;sx<VW;sx+=w-.5){cx.drawImage(M,sx,y,w,h);if(FLAM[z[2]]&&!ZNM[z[2]]){const f3=atlOf(z[2])[1][3];drawFlames(z[2],sx,y,sc,a,f3-M.height,M.height);cx.globalAlpha=a}else if(FIREN[z[2]]){fireAnim(z[2],sx,y,sc,a,atlOf(z[2])[1][3]-M.height);cx.globalAlpha=a}}
+    if(L.key==='near')trWrap('n',L.f,()=>painted(0,(z,a)=>{const M=meadowCanvas(z[2]),sc=.62,w=M.width*sc,h=M.height*sc,o=((off*1.0)%w+w)%w,y=b-6;cx.globalAlpha=a;for(let sx=-o;sx<VW;sx+=w-.5){cx.drawImage(M,sx,y,w,h);if(FLAM[z[2]]&&!ZNM[z[2]]){const f3=atlOf(z[2])[1][3];drawFlames(z[2],sx,y,sc,a,f3-M.height,M.height);cx.globalAlpha=a}else if(FIREN[z[2]]){fireAnim(z[2],sx,y,sc,a,atlOf(z[2])[1][3]-M.height);cx.globalAlpha=a}}
       const [r,g2,bb]=qCol(P.near),m=z[5];const bc=z[7].map((v,i)=>Math.round(v*(1-m)+[r,g2,bb][i]*m)).join(',');
       // Hintergrund nach unten fortsetzen (gespiegelte Bodenstreifen statt Farbfläche), damit er in den Gruben durchscheint
       {const sy=M.height*.8,sh=M.height-sy,hb=h*.2;for(let yy=y+h-1,fl=1;yy<VH;yy+=hb-1,fl^=1)for(let sx=-o;sx<VW;sx+=w-.5){if(fl){cx.save();cx.translate(0,yy);cx.scale(1,-1);cx.drawImage(M,0,sy,M.width,sh,sx,-hb,w,hb);cx.restore()}else cx.drawImage(M,0,sy,M.width,sh,sx,yy,w,hb)}}
-      const dg=cx.createLinearGradient(0,y+h,0,y+h+90);dg.addColorStop(0,`rgba(${bc},.15)`);dg.addColorStop(1,`rgba(${bc},.55)`);cx.fillStyle=dg;cx.fillRect(0,y+h-1,VW,VH);cx.globalAlpha=1});if(L.key==='near')trDraw('n',L.f,b-6);
+      const dg=cx.createLinearGradient(0,y+h,0,y+h+90);dg.addColorStop(0,`rgba(${bc},.15)`);dg.addColorStop(1,`rgba(${bc},.55)`);cx.fillStyle=dg;cx.fillRect(0,y+h-1,VW,VH);cx.globalAlpha=1}));if(L.key==='near')trDraw('n',L.f,b-6);
     if(wp>.005){cx.globalAlpha=wp;cx.fillStyle=P[L.key];cx.beginPath();cx.moveTo(0,VH);for(let sx=0;sx<=VW+6;sx+=6)cx.lineTo(sx,b+4+und(sx+off));cx.lineTo(VW,VH);cx.fill();cx.globalAlpha=1}
     if(L.key==='near')farField(b+4,off,t)}
   if(DEV.near)panoDraw(PANO,PG);
