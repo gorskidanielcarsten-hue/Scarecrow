@@ -1856,7 +1856,11 @@ const SCI=new Image(),SCRM={"scare":[[0,0,82,138,45.8,137.0],[84,0,83,122,42.4,1
 const SCD=[.06,.13,.2,.3,.42,.54,.64,.74];let feathers=[],scHint=false,karma={k:0,s:0,f:0};
 // Erste Rabenbegegnung: Spiel hält kurz an, Hinweis auf „Buh!“; danach läuft es weiter (Tippen auf Buh/E/F beendet die Pause sofort)
 let TUT=null,tutSeen=false;
-function tutCheck(){if(tutSeen||TUT||mode!=='main'||!peace()||trans>0)return;for(const e of enemies){if(!e.alive||e.chk||e.st==='flee')continue;const sx=e.x+e.w/2-cam.x;if(sx>40&&sx<VW-50&&Math.abs(e.y-p.y)<VH*.6){tutSeen=true;scHint=true;TUT={t:0,dur:3.6,e};if(ac&&AU.master)ravenCaw(ac.currentTime,.08,Math.max(-1,Math.min(1,(sx-VW/2)/(VW/2))),1);return}}}
+function tutCheck(){if(tutSeen||TUT||mode!=='main'||!peace()||trans>0||!p.ground||p.dead)return;   // nur wenn man sicher steht (nicht mitten im Sprung)
+  const fy=Math.floor((p.y+p.h+2)/T),pc=Math.floor((p.x+p.w/2)/T);
+  for(const e of enemies){if(!e.alive||e.chk||e.st==='flee')continue;const sx=e.x+e.w/2-cam.x,ec=Math.floor((e.x+e.w/2)/T);let gap=false;
+    for(let c=Math.min(pc,ec);c<=Math.max(pc,ec);c++){let f=false;for(let y=fy-2;y<H;y++)if(solid(c,y)){f=true;break}if(!f){gap=true;break}}if(gap)continue;   // keine Grube mehr zwischen Spieler und Rabe
+    if(sx>40&&sx<VW-40&&Math.abs(e.y-p.y)<VH*.6){tutSeen=true;scHint=true;TUT={t:0,dur:3.6,e};if(ac&&AU.master)ravenCaw(ac.currentTime,.08,Math.max(-1,Math.min(1,(sx-VW/2)/(VW/2))),1);return}}}
 function drawTut(){const T0=TUT,e=T0.e,a=Math.min(1,T0.t/.35)*Math.min(1,(T0.dur-T0.t)/.3),ex=e.x+e.w/2-cam.x,ey=e.y+e.h/2-cam.y,pu=.5+.5*Math.sin(T0.t*7);
   cx.save();cx.textBaseline='alphabetic';cx.shadowBlur=0;cx.globalAlpha=a;const gr=cx.createRadialGradient(ex,ey,30,ex,ey,260);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.5)');cx.fillStyle=gr;cx.fillRect(0,0,VW,VH);
   cx.strokeStyle=`rgba(255,217,138,${.6+.4*pu})`;cx.lineWidth=2.5;cx.beginPath();cx.arc(ex,ey,26+4*pu,0,7);cx.stroke();
