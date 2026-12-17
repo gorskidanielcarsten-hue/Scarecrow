@@ -116,6 +116,18 @@ html.app{
 <p class="note">Prototyp mit Platzhalter-Grafik, alles per Code gezeichnet. Deine eigenen Bilder ersetzen sie später.</p>
 </div>
 <script>
+// ===== ABSPANN: hier die Namen eintragen =====
+// Jede Zeile: ['Überschrift', 'Name', 'weiterer Name', …]. Eine Zeile nur mit Überschrift ist ein Zwischentitel.
+const ABSPANN=[
+  ['Scarecrow'],
+  ['Idee & Spieldesign','Vorname Nachname'],
+  ['Figuren & Bilder','Vorname Nachname'],
+  ['Programmierung','Vorname Nachname'],
+  ['Musik & Klang','Vorname Nachname'],
+  ['Testspieler','Name Eins','Name Zwei','Name Drei'],
+  ['Besonderer Dank','Vorname Nachname'],
+  ['Danke fürs Spielen!']
+];
 // Ladesperre: alle Bilder des Spiels werden erfasst; gezeichnet und gespielt wird erst, wenn sie geladen sind (keine Ersatzgrafik mehr sichtbar)
 const IMGS=[],_Img=window.Image;window.Image=function(...a){const i=new _Img(...a);IMGS.push(i);return i};window.Image.prototype=_Img.prototype;
 let IMG_READY=false,IMG_ALL=0;const T0LOAD=performance.now();
@@ -1970,10 +1982,18 @@ showRec();
 // Schlussbild je nach Ende: langsam einblenden, Text darüber, Tippen oder Taste führt zur Wertung
 function drawEnding(fdt){const E=ENDV;E.t+=fdt;const im=ENDI[E.k],a=Math.min(1,E.t/1.4);cx.save();cx.fillStyle=`rgba(0,0,0,${a})`;cx.fillRect(0,0,VW,VH);
   if(im.complete&&im.naturalWidth){cx.globalAlpha=Math.min(1,Math.max(0,(E.t-.4)/1.4));const z=1.06-.06*Math.min(1,E.t/9);cx.drawImage(im,VW/2-VW*z/2,VH/2-VH*z/2,VW*z,VH*z)}
-  const ta=Math.min(1,Math.max(0,(E.t-1.8)/1));cx.globalAlpha=ta;cx.textAlign='center';cx.font='600 22px Fraunces,Georgia,serif';cx.shadowColor='#000c';cx.shadowBlur=10;cx.fillStyle='#fff3d6';
-  cx.fillText(E.k==='good'?'Die Raben ziehen fort –':'Der Rabenkönig ist gefallen.',VW/2,44);cx.font='600 17px Fraunces,Georgia,serif';cx.fillText(E.k==='good'?'und der Hof erwacht in Frieden.':'Still liegt das verbrannte Feld.',VW/2,68);
-  if(E.t>3.5){cx.globalAlpha=.55+.35*Math.sin(E.t*3);cx.font='700 12px Nunito,sans-serif';cx.fillText(matchMedia('(pointer:coarse)').matches?'Tippen zum Weiter':'Weiter mit Enter',VW/2,VH-16)}cx.restore();if(E.t>10)endDone()}
-function endDone(){if(st!=='ending'||!ENDV||ENDV.t<1.5)return;st='play';win()}
+  const cs=E.cs??7,cr=Math.max(0,E.t-cs);   // ab cs Sekunden: Bild abdunkeln, Abspann rollt
+  if(E.t<cs+1){const ta=Math.min(1,Math.max(0,(E.t-1.8)/1))*Math.max(0,1-cr);cx.globalAlpha=ta;cx.textAlign='center';cx.font='600 22px Fraunces,Georgia,serif';cx.shadowColor='#000c';cx.shadowBlur=10;cx.fillStyle='#fff3d6';
+    cx.fillText(E.k==='good'?'Die Raben ziehen fort –':'Der Rabenkönig ist gefallen.',VW/2,44);cx.font='600 17px Fraunces,Georgia,serif';cx.fillText(E.k==='good'?'und der Hof erwacht in Frieden.':'Still ist es in der alten Mühle.',VW/2,68)}
+  if(cr>0){cx.globalAlpha=1;cx.shadowBlur=0;cx.fillStyle=`rgba(4,6,10,${Math.min(.62,cr*.5)})`;cx.fillRect(0,0,VW,VH);
+    let y=VH+24-cr*36;cx.textAlign='center';cx.shadowColor='#000';cx.shadowBlur=8;
+    for(const L of ABSPANN){if(L.length===1){y+=8;cx.font=(L===ABSPANN[0]?'600 30px':'600 20px')+' Fraunces,Georgia,serif';cx.fillStyle='#ffd98a';if(y>-30&&y<VH+40)cx.fillText(L[0],VW/2,y);y+=L===ABSPANN[0]?52:40;continue}
+      cx.font='700 11px Nunito,sans-serif';cx.fillStyle='#e8c88a';if(y>-30&&y<VH+40)cx.fillText(L[0].toUpperCase(),VW/2,y);y+=18;
+      cx.font='600 16px Fraunces,Georgia,serif';cx.fillStyle='#fff3d6';for(const n of L.slice(1)){if(y>-30&&y<VH+40)cx.fillText(n,VW/2,y);y+=21}y+=20}
+    if(y<VH*.55)E.endT=(E.endT||0)+fdt;if(E.endT>2.5)endDone()}   // letzte Zeile in der Mitte: kurz stehen lassen, dann Wertung
+  if(E.t>3.5){cx.globalAlpha=.55+.35*Math.sin(E.t*3);cx.shadowBlur=0;cx.font='700 12px Nunito,sans-serif';cx.fillStyle='#fff3d6';cx.textAlign='center';cx.fillText(matchMedia('(pointer:coarse)').matches?'Tippen zum Weiter':'Weiter mit Enter',VW/2,VH-10)}cx.restore()}
+function endDone(){if(st!=='ending'||!ENDV||ENDV.t<1.5)return;const cs=ENDV.cs??7;if(ENDV.t<cs){ENDV.cs=ENDV.t;return}   // erstes Tippen: zum Abspann, zweites: zur Wertung
+  if(ENDV.t<(ENDV.cs??7)+1.2&&!(ENDV.endT>0))return;st='play';win()}
 function win(){
   if(mode==='mill'&&K.end&&!ENDV){ENDV={k:K.end,t:0};st='ending';return}   // erst das Schlussbild, dann die Wertung
   st='won';if(!AU.master){sfx(330,.8,'sine',220,.08);setTimeout(()=>sfx(262,1.2,'sine',196,.07),300)}
