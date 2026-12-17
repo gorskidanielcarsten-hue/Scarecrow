@@ -136,7 +136,7 @@ function imgReady(){if(IMG_READY)return true;const n=IMGS.filter(i=>i.src&&!i.co
 const T=32,VW=640,VH=360;const WO=920;let W=1400,H=14,zoom=1,VWz=VW,VHz=VH;
 const stage=document.getElementById('stage'),cv=document.getElementById('c'),cx=cv.getContext('2d');
 // Entwickler-Schalter (vorübergehend): Ebenen ein-/ausblenden, Zustand bleibt gespeichert
-const DEVL=[['Hintergrund'],['sky','Himmelsbilder',0],['clouds','Wolken',1],['far','Ferne Landschaft',0],['near','Nahe Landschaft',0],['orch','Obstwiese hinten',0],['Spielebene'],['scene','Gebäude & Szenen',1],['props','Requisiten',1],['Vordergrund'],['fx','Teilchen (Blätter …)',1],['rav','Flugraben',1],['fg','Büsche vorne',1],['Hilfen'],['col','Kollision zeigen',0]];
+const DEVL=[['Hintergrund'],['sky','Himmelsbilder',0],['clouds','Wolken',1],['far','Ferne Landschaft',1],['near','Nahe Landschaft',1],['orch','Obstwiese hinten',0],['Spielebene'],['scene','Gebäude & Szenen',1],['props','Requisiten',1],['Vordergrund'],['fx','Teilchen (Blätter …)',1],['rav','Flugraben',1],['fg','Büsche vorne',1],['Hilfen'],['col','Kollision zeigen',0]];
 const DEV=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('scDev')||'{}')}catch(e){}const d={};for(const [k,,v] of DEVL)if(v!==undefined)d[k]=k in o?!!o[k]:!!v;return d})();
 {const box=document.getElementById('dev'),pn=document.getElementById('devp');
   for(const [k,lab] of DEVL){if(lab===undefined){const h=document.createElement('small');h.textContent=k;pn.appendChild(h);continue}
@@ -839,7 +839,9 @@ function drawPumpkins(){if(!kuOK)return;for(const q of PUMPK){const X0=q.x*T,X1=
   softEll(cxp,bot-2,(br-bl)*s*.52,5,.36);
   kuSpr('p'+q.v,cxp-(bl+br)/2*s,bot-bb*s,w,h,(q.x*7)%2===1&&q.v!==2)}}
 function kuDeco(i,x,b){const f=KUM['d'+i],s=i===4?.4:i===7?.7:.5,w=f[2]*s,h=f[3]*s;kuSpr('d'+i,x-w/2,b+2-f[4]*s,w,h,(x>>5)%3===1&&i!==7)}
-const atlOf=n=>KUM[n]&&KUI[n]?[KU,KUM[n],KUI[n]]:FEM[n]?[FE,FEM[n],FEI[n]]:Z2M[n]?[Z2,Z2M[n],ZI[n]]:Z3M[n]?[Z3,Z3M[n],ZI[n]]:[HF,HFM[n],HFI[n]];
+// Neu gemalte Gebietshintergründe (vorne/hinten je Gebiet) – ersetzen die alten Streifen aus kuerbis/zone2/zone3
+const ZN=new Image(),ZNM={"kmid":[0,0,1136,402],"kfar":[0,406,1496,202],"wmid":[0,612,1192,388],"wfar":[0,1004,1264,174],"dmid":[0,1182,1504,567],"dfar":[0,1753,1544,198],"bmid":[0,1955,920,573],"bfar":[0,2532,936,442],"afar":[0,2978,1016,339],"nfar":[0,3321,1176,227]},ZNI={"kmid":{"Mw":1132,"h":402,"bot":[120,76,9]},"kfar":{"Mw":1492,"h":202,"bot":[147,99,43]},"wmid":{"Mw":1188,"h":388,"bot":[70,87,9]},"wfar":{"Mw":1260,"h":174,"bot":[87,94,44]},"dmid":{"Mw":1500,"h":567,"bot":[43,27,17]},"dfar":{"Mw":1540,"h":198,"bot":[49,41,59]},"bmid":{"Mw":916,"h":573,"bot":[34,22,21]},"bfar":{"Mw":932,"h":442,"bot":[33,33,45]},"afar":{"Mw":1012,"h":339,"bot":[25,27,32]},"nfar":{"Mw":1172,"h":227,"bot":[25,38,62]}};ZN.src='sprites/zonen.webp';
+const atlOf=n=>ZNM[n]?[ZN,ZNM[n],ZNI[n]]:KUM[n]&&KUI[n]?[KU,KUM[n],KUI[n]]:FEM[n]?[FE,FEM[n],FEI[n]]:Z2M[n]?[Z2,Z2M[n],ZI[n]]:Z3M[n]?[Z3,Z3M[n],ZI[n]]:[HF,HFM[n],HFI[n]];
 const MEADC={};function meadowCanvas(n='mid'){if(MEADC[n])return MEADC[n];const [im,f]=atlOf(n),h=Math.round(f[3]*.4),c=document.createElement('canvas');c.width=f[2];c.height=h;const q=c.getContext('2d');
   q.drawImage(im,f[0],f[1]+f[3]-h,f[2],h,0,0,f[2],h);q.globalCompositeOperation='destination-in';const g=q.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.35,'#000');q.fillStyle=g;q.fillRect(0,0,f[2],h);return MEADC[n]=c}
 let PLOWC=null;function plowCanvas(){if(PLOWC)return PLOWC;const f=HFM.plow,c=document.createElement('canvas');c.width=f[2];c.height=f[3];const q=c.getContext('2d');q.drawImage(HF,f[0],f[1],f[2],f[3],0,0,f[2],f[3]);
@@ -881,7 +883,7 @@ function fireAnim(n,sx,y,sc,al){const F=fireMask(n);if(!F)return;const t=lastNow
   cx.restore()}
 function panoStrip(n,off,bot,sc,col,mix,al,botCol){const [im,f,fi]=atlOf(n),Pw=fi.Mw*sc,h=f[3]*sc,y=bot-h;if(al<=.01)return;
   const src=mix>.02?tinted(im,f,col,Math.round(mix*20)/20):null;cx.globalAlpha=al;
-  for(let sx=-(((off%Pw)+Pw)%Pw);sx<VW;sx+=Pw-.5){if(src)cx.drawImage(src,0,0,f[2],f[3],sx,y,f[2]*sc,h);else cx.drawImage(im,f[0],f[1],f[2],f[3],sx,y,f[2]*sc,h);if(FLAM[n])drawFlames(n,sx,y,sc,al,0,0);else if(FIREN[n])fireAnim(n,sx,y,sc,al)}
+  for(let sx=-(((off%Pw)+Pw)%Pw);sx<VW;sx+=Pw-.5){if(src)cx.drawImage(src,0,0,f[2],f[3],sx,y,f[2]*sc,h);else cx.drawImage(im,f[0],f[1],f[2],f[3],sx,y,f[2]*sc,h);if(ZNM[n]){}else if(FLAM[n])drawFlames(n,sx,y,sc,al,0,0);else if(FIREN[n])fireAnim(n,sx,y,sc,al)}
   const [r,g,b]=qCol(col),m=Math.round(mix*20)/20;cx.fillStyle=`rgb(${botCol.map((v,i)=>Math.round(v*(1-m)+[r,g,b][i]*m)).join(',')})`;cx.fillRect(0,bot-.5,VW,VH-bot+1);cx.globalAlpha=1}
 function hofYard(b){const Y=HFI.yard,yb=b-FARM.yard,ws=22/(Y.bot-Y.top)/Y.K,top=yb-3-Y.top*Y.K*ws,M=HFM.yardM,h=M[3]*ws,Pw=Y.Mw*ws;
   const x0=FARM.silo-56,x1=FARM.house+FARM.hw+86;cx.save();cx.beginPath();cx.rect(x0,top-20,x1-x0,h+40);cx.clip();
@@ -2779,8 +2781,8 @@ function draw(now){
   // ===== Ebene 2: Landschaft (ferne + nahe Ebene, Parallaxe) – über die Entwickler-Schalter (DEV) ein-/ausblendbar =====
   if(DEV.far||DEV.near){
   const fb=256+(88-cam.y)*.15,cl=v=>Math.max(0,Math.min(1,v)),wf=feOK?cl(1-(Math.abs(P.s-1)-.25)/.5):0,wh=hfOK?(feOK?cl((.75-P.s)/.5):cl((2-P.s)/.6)):0;let pa=wh+wf,wp=1-pa;const 
-    fmix=cl(.04+Math.max(0,P.s-1)*.4),wk=kuOK?cl((cam.x+VWz/2-402*T)/(10*T)):0,PZ=[['far','mid','mid',wh,Math.min(.6,.08+P.s*.3),Math.min(.6,.05+P.s*.3),[114,160,122],[95,126,23]],['ffar','fmid','fmid',wf*(1-wk),fmix,fmix,FEI.ffar.bot,FEI.fmid.bot],['kfar','kmid','kmid',wf*wk,fmix,fmix,KUI.kfar.bot,KUI.kmid.bot]];
-    for(const [z,f_,m_,ok,ms] of [[2,'wfar','wmid',z2OK,.5],[3,'dfar','dmid',z2OK,.56],[4,'bfar','bmid',z3OK,.56],[5,'nfar','afar',z3OK,.5]])if(ok){const w=cl(1-(Math.abs(P.s-z)-.25)/.5);PZ.push([f_,m_,m_,w,0,0,ZI[f_].bot,ZI[m_].bot,ms])}
+    fmix=cl(.04+Math.max(0,P.s-1)*.4),wk=kuOK?cl((cam.x+VWz/2-402*T)/(10*T)):0,PZ=[['far','mid','mid',wh,Math.min(.6,.08+P.s*.3),Math.min(.6,.05+P.s*.3),[114,160,122],[95,126,23]],['ffar','fmid','fmid',wf*(1-wk),fmix,fmix,FEI.ffar.bot,FEI.fmid.bot],['kfar','kmid','kmid',wf*wk,fmix,fmix,ZNI.kfar.bot,ZNI.kmid.bot]];
+    for(const [z,f_,m_,ok,ms] of [[2,'wfar','wmid',z2OK,.5],[3,'dfar','dmid',z2OK,.56],[4,'bfar','bmid',z3OK,.56],[5,'nfar','afar',z3OK,.5]])if(ok){const w=cl(1-(Math.abs(P.s-z)-.25)/.5);PZ.push([f_,m_,m_,w,0,0,ZNI[f_].bot,ZNI[m_].bot,ms])}
     {const tot=PZ.reduce((a,z)=>a+z[3],0);pa=Math.min(1,tot);wp=1-pa}
     const _pz=0,
     painted=(k,fn)=>{let acc=0;for(const z of PZ){if(z[3]<=.005)continue;acc+=z[3];fn(z,z[3]/acc)}};
@@ -2796,7 +2798,7 @@ function draw(now){
     if(L.key==='mid')painted(0,(z,a)=>panoStrip(z[1],off,b+12,z[8]||.5,P.mid,z[5],a,z[7]));
     for(const e of L.els){const x=e.lx-off;if(pa>.5&&e.sc>=3&&(L.key==='mid'||e.k==='trunk'||e.k==='burn'))continue;if(x>-140&&x<VW+60)el(e,x,b+und(e.lx),L.z,t)}
     // durchgehender Hügelboden, auf dem Bäume und Felder stehen
-    if(L.key==='near')painted(0,(z,a)=>{const M=meadowCanvas(z[2]),sc=.62,w=M.width*sc,h=M.height*sc,o=((off*1.0)%w+w)%w,y=b-6;cx.globalAlpha=a;for(let sx=-o;sx<VW;sx+=w-.5){cx.drawImage(M,sx,y,w,h);if(FLAM[z[2]]){const f3=atlOf(z[2])[1][3];drawFlames(z[2],sx,y,sc,a,f3-M.height,M.height);cx.globalAlpha=a}}
+    if(L.key==='near')painted(0,(z,a)=>{const M=meadowCanvas(z[2]),sc=.62,w=M.width*sc,h=M.height*sc,o=((off*1.0)%w+w)%w,y=b-6;cx.globalAlpha=a;for(let sx=-o;sx<VW;sx+=w-.5){cx.drawImage(M,sx,y,w,h);if(FLAM[z[2]]&&!ZNM[z[2]]){const f3=atlOf(z[2])[1][3];drawFlames(z[2],sx,y,sc,a,f3-M.height,M.height);cx.globalAlpha=a}}
       const [r,g2,bb]=qCol(P.near),m=z[5];const bc=z[7].map((v,i)=>Math.round(v*(1-m)+[r,g2,bb][i]*m)).join(',');
       // Hintergrund nach unten fortsetzen (gespiegelte Bodenstreifen statt Farbfläche), damit er in den Gruben durchscheint
       {const sy=M.height*.8,sh=M.height-sy,hb=h*.2;for(let yy=y+h-1,fl=1;yy<VH;yy+=hb-1,fl^=1)for(let sx=-o;sx<VW;sx+=w-.5){if(fl){cx.save();cx.translate(0,yy);cx.scale(1,-1);cx.drawImage(M,0,sy,M.width,sh,sx,-hb,w,hb);cx.restore()}else cx.drawImage(M,0,sy,M.width,sh,sx,yy,w,hb)}}
