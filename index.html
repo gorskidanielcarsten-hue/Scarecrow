@@ -846,10 +846,10 @@ const ZT=new Image(),ZTM={"t1m":[0,0,1718,369],"t1f":[0,373,1718,233],"t2m":[0,6
 const TRB=[[407,'t1',.5],[600,'t2',.5],[800,'t3',.53],[1000,'t4',.56],[1200,'t5',.53]];
 function trDraw(L,f,bot){if(!ztOK||mode!=='main')return;const wc=cam.x+VWz/2;
   for(const [bc,k,ms] of TRB){const n=k+(L==='f'?'f':'m'),cxp=VW/2+(bc*T-wc)*f;
-    if(L==='n'){const M=meadowCanvas(n),sc=.62,w=M.width*sc,h=M.height*sc,x=cxp-w/2;if(x>VW||x+w<0)continue;cx.drawImage(M,x,bot,w,h);
+    if(L==='n'){const M=meadowCanvas(n),sc=.62,w=M.width*sc,h=M.height*sc,x=cxp-w/2;if(x>VW||x+w<0)continue;cx.globalAlpha=1;cx.drawImage(M,x,bot,w,h);if(FIREN[n])fireAnim(n,x,bot,sc,1,ZTM[n][3]-M.height);
       const sy=M.height*.8,sh=M.height-sy,hb=h*.2;for(let yy=bot+h-1,fl=1;yy<VH;yy+=hb-1,fl^=1){if(fl){cx.save();cx.translate(0,yy);cx.scale(1,-1);cx.drawImage(M,0,sy,M.width,sh,x,-hb,w,hb);cx.restore()}else cx.drawImage(M,0,sy,M.width,sh,x,yy,w,hb)}
       const bc2=ZTI[n].bot.join(','),dg=cx.createLinearGradient(0,bot+h,0,bot+h+90);dg.addColorStop(0,`rgba(${bc2},.15)`);dg.addColorStop(1,`rgba(${bc2},.55)`);cx.fillStyle=dg;cx.fillRect(x+40,bot+h-1,w-80,VH)}
-    else{const sc=L==='f'?.5:ms,fr=ZTM[n],w=fr[2]*sc,h=fr[3]*sc,x=cxp-w/2;if(x>VW||x+w<0)continue;cx.drawImage(ZT,fr[0],fr[1],fr[2],fr[3],x,bot-h,w,h)}}}
+    else{const sc=L==='f'?.5:ms,fr=ZTM[n],w=fr[2]*sc,h=fr[3]*sc,x=cxp-w/2;if(x>VW||x+w<0)continue;cx.globalAlpha=1;cx.drawImage(ZT,fr[0],fr[1],fr[2],fr[3],x,bot-h,w,h);if(FIREN[n])fireAnim(n,x,bot-h,sc,1)}}}
 const atlOf=n=>ZTM[n]?[ZT,ZTM[n],ZTI[n]]:ZNM[n]?[ZN,ZNM[n],ZNI[n]]:KUM[n]&&KUI[n]?[KU,KUM[n],KUI[n]]:FEM[n]?[FE,FEM[n],FEI[n]]:Z2M[n]?[Z2,Z2M[n],ZI[n]]:Z3M[n]?[Z3,Z3M[n],ZI[n]]:[HF,HFM[n],HFI[n]];
 const MEADC={};function meadowCanvas(n='mid'){if(MEADC[n])return MEADC[n];const [im,f]=atlOf(n),h=Math.round(f[3]*.4),c=document.createElement('canvas');c.width=f[2];c.height=h;const q=c.getContext('2d');
   q.drawImage(im,f[0],f[1]+f[3]-h,f[2],h,0,0,f[2],h);q.globalCompositeOperation='destination-in';const g=q.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.35,'#000');q.fillStyle=g;q.fillRect(0,0,f[2],h);return MEADC[n]=c}
@@ -860,7 +860,7 @@ let PLOWC=null;function plowCanvas(){if(PLOWC)return PLOWC;const f=HFM.plow,c=do
 function hfDraw(n,x,y,w,h){const f=HFM[n];cx.drawImage(HF,f[0],f[1],f[2],f[3],x,y,w,h)}
 // gemaltes Panorama, nahtlos wiederholt; tint: Zonenfarbe, Stärke
 // Lebendiges Feuer: die gemalten Flammen werden als Maske herausgelöst und darüber flackernd, züngelnd und nach oben wandernd überblendet
-const FIREN={bfar:1},FIREC={};
+const FIREN={bfar:1,bmid:1,t4m:1,t4f:1,t5m:1,t5f:1},FIREC={},FIREX={t4m:[.42,.52],t4f:[.4,.52]};   // FIREX: linker Bildteil (noch heiler Herbstwald) brennt nicht
 // Tanzende Flammen: aus dem Waldbild freigestellt (Hintergrund darunter aufgefüllt), jedes Stück wiegt sich unregelmäßig um seinen Fuß
 const FLAI=new Image(),FLAM={bmid:[[0,0,48,165,1115,363,17],[50,0,52,162,1073,363,17],[104,0,45,145,1673,360,16],[151,0,50,142,1633,379,16],[203,0,52,140,989,362,17],[257,0,46,132,810,235,3],[305,0,46,118,846,233,3],[353,0,48,113,244,362,13],[403,0,52,113,675,389,26],[457,0,48,110,282,360,13],[507,0,52,109,633,402,26],[561,0,48,107,320,359,13],[611,0,52,106,717,386,26],[665,0,33,105,139,368,20],[700,0,52,104,947,392,17],[754,0,18,98,0,358,14],[774,0,45,97,1425,358,15],[821,0,50,93,1593,428,16],[873,0,49,87,1347,385,15],[924,0,49,85,1386,382,15],[0,167,52,83,1031,417,17],[54,167,43,78,358,351,13],[99,167,52,78,591,440,26],[153,167,47,76,910,384,17],[202,167,48,75,1529,349,12],[252,167,45,71,208,374,23],[299,167,41,66,483,373,22],[342,167,41,66,550,390,22],[385,167,46,65,514,391,22],[433,167,45,64,917,170,1],[480,167,34,63,1592,367,19],[516,167,44,62,174,391,23],[562,167,47,58,759,415,26],[611,167,51,58,1277,402,30],[664,167,28,56,1223,374,24],[694,167,44,53,1313,421,15],[740,167,34,53,1568,377,19],[776,167,31,51,0,223,2],[809,167,26,50,796,368,21],[837,167,51,49,350,473,40],[890,167,32,48,178,111,0],[924,167,52,48,549,480,26],[0,252,47,48,881,510,42],[49,252,51,47,309,471,40],[102,252,30,45,1274,345,11],[134,252,43,42,211,431,13],[179,252,44,42,1559,479,16],[225,252,47,40,512,489,26],[274,252,33,39,1157,430,35],[309,252,34,39,1180,424,35],[345,252,19,35,431,313,6],[366,252,26,35,1611,326,8],[394,252,13,35,926,340,9],[409,252,21,35,584,389,27],[432,252,52,35,839,523,42],[486,252,34,32,342,427,36],[522,252,16,22,145,343,10],[540,252,21,21,404,405,31],[563,252,32,21,169,465,39],[597,252,36,21,1271,502,41],[635,252,45,21,1590,530,45],[682,252,11,19,931,313,7],[695,252,18,19,71,383,25],[715,252,46,19,803,539,42],[763,252,25,16,723,533,46],[790,252,19,15,1572,437,37],[811,252,24,15,672,519,43],[837,252,21,15,1668,540,49],[860,252,17,14,1695,535,48],[879,252,14,13,1403,305,5],[895,252,3,11,16,413,32],[900,252,19,11,1069,533,47]]};let flmOK=false;FLAI.onload=()=>{flmOK=true};FLAI.src='sprites/flames.webp';
 function drawFlames(n,sx,y,sc,al,cy0,ch){if(!flmOK||al<=.01)return;const t=lastNow/1000;
@@ -873,26 +873,29 @@ function drawFlames(n,sx,y,sc,al,cy0,ch){if(!flmOK||al<=.01)return;const t=lastN
     cx.save();cx.globalAlpha=a*fl;cx.translate(X+W/2+d*.25,Y+H);cx.transform(1,0,-d/H,st,0,0);
     cx.drawImage(FLAI,ax,ay,w,h,-W/2,-H,W,H);cx.restore()}
   cx.globalAlpha=1}
-function fireMask(n){if(FIREC[n]!==undefined)return FIREC[n];const [im,f]=atlOf(n),D=2,w=Math.ceil(f[2]/D),h=Math.ceil(f[3]/D);
+function fireMask(n){if(FIREC[n]!==undefined)return FIREC[n];const [im,f]=atlOf(n);if(!im.complete||!im.naturalWidth)return null;const D=3,w=Math.ceil(f[2]/D),h=Math.ceil(f[3]/D);
   const c=document.createElement('canvas');c.width=w;c.height=h;const q=c.getContext('2d');q.drawImage(im,f[0],f[1],f[2],f[3],0,0,w,h);
   let id;try{id=q.getImageData(0,0,w,h)}catch(e){return FIREC[n]=null}
   const d=id.data,lo=new ImageData(w,h),dk=new ImageData(w,h),L=lo.data,K=dk.data;
-  for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2],hot=Math.max(0,Math.min(1,(r-150)/70))*Math.max(0,Math.min(1,(r-b-90)/70))*Math.max(0,Math.min(1,(g-50)/60));if(hot<=0)continue;
+  const XR=FIREX[n];for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2],xr=XR?Math.max(0,Math.min(1,((i/4)%w/w-XR[0])/(XR[1]-XR[0]))):1,hot=xr*Math.max(0,Math.min(1,(r-150)/70))*Math.max(0,Math.min(1,(r-b-90)/70))*Math.max(0,Math.min(1,(g-50)/60));if(hot<=0)continue;
     L[i]=255;L[i+1]=Math.min(255,g*1.1+40);L[i+2]=Math.min(255,b*.5+20);L[i+3]=hot*255;K[i]=70;K[i+1]=16;K[i+2]=6;K[i+3]=hot*255}
   const mk=x=>{const o=document.createElement('canvas');o.width=w;o.height=h;o.getContext('2d').putImageData(x,0,0);return o};
   const sh=3,rows=[];for(let r=0;r*sh<h;r++){let any=0;for(let yy=r*sh;yy<Math.min(h,r*sh+sh)&&!any;yy++)for(let x=0;x<w;x+=2)if(K[(yy*w+x)*4+3]>20){any=1;break}if(any)rows.push(r)}
   return FIREC[n]={lo:mk(lo),dk:mk(dk),D,w,h,sh,rows}}
-function fireAnim(n,sx,y,sc,al){const F=fireMask(n);if(!F)return;const t=lastNow/1000,S=F.D*sc,sh=F.sh;
-  cx.save();
-  for(const j of F.rows){const sy=j*sh,yy=y+sy*S,lift=sy*.045,
-      dx=(Math.sin(lift-t*5.2+sx*.01)+.6*Math.sin(lift*2.3-t*8.7))*(1.1+.3*Math.sin(t*1.3)),
-      up=Math.sin(lift*1.6+t*7.5)*.5+.5,fl=.6+.4*Math.sin(t*11+j*.9)*Math.sin(t*6.1+j*.37);
-    cx.globalCompositeOperation='lighter';cx.globalAlpha=al*.55*up*fl;cx.drawImage(F.lo,0,sy,F.w,sh,sx+dx,yy,F.w*S,sh*S+.5);
-    cx.globalCompositeOperation='source-over';cx.globalAlpha=al*.4*(1-up)*(1.1-fl);cx.drawImage(F.dk,0,sy,F.w,sh,sx-dx*.6,yy,F.w*S,sh*S+.5)}
+// Aufsteigende Flammen: weiches Rauschen wandert nach oben und leuchtet nur in den glühenden Bildbereichen auf
+let FNZ=null;function fireNoise(){if(FNZ)return FNZ;const w=96,h=192,c=document.createElement('canvas');c.width=w;c.height=h;const q=c.getContext('2d');let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  for(let i=0;i<70;i++){const x=rnd()*w,y=rnd()*h,r=6+rnd()*16,a=.35+rnd()*.65;for(const ox of [-w,0,w])for(const oy of [-h,0,h]){q.save();q.translate(x+ox,y+oy);q.scale(.45,1.6);const g=q.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,`rgba(255,255,255,${a})`);g.addColorStop(1,'rgba(255,255,255,0)');q.fillStyle=g;q.fillRect(-r,-r,2*r,2*r);q.restore()}}
+  return FNZ=c}
+function fireFrame(n){const F=fireMask(n);if(!F)return null;if(F.ft&&lastNow-F.ft<30)return F;F.ft=lastNow;const t=lastNow/1000,N=fireNoise();
+  if(!F.o){F.o=document.createElement('canvas');F.o.width=F.w;F.o.height=F.h}const q=F.o.getContext('2d');q.globalCompositeOperation='source-over';q.globalAlpha=1;q.clearRect(0,0,F.w,F.h);
+  for(const [sp,ax,al] of [[34,0,1],[57,48,.7]]){const oy=((t*sp)%192),ox=ax+Math.sin(t*.7+ax)*6;q.globalAlpha=al;q.setTransform(1,0,0,1,ox%96,-oy);q.fillStyle=F.pat||(F.pat=q.createPattern(N,'repeat'));q.fillRect(-96,0,F.w+96,F.h+192);q.setTransform(1,0,0,1,0,0)}
+  q.globalAlpha=1;q.globalCompositeOperation='source-in';q.drawImage(F.lo,0,0);q.globalCompositeOperation='source-over';return F}
+function fireAnim(n,sx,y,sc,al,cy0=0){const F=fireFrame(n);if(!F||al<=.01)return;const t=lastNow/1000,S=F.D*sc,sy=cy0/F.D,fl=.8+.2*Math.sin(t*9.3)*Math.sin(t*4.1+1);
+  cx.save();cx.globalCompositeOperation='lighter';cx.globalAlpha=al*.85*fl;cx.drawImage(F.o,0,sy,F.w,F.h-sy,sx,y-1.5*sc,F.w*S,(F.h-sy)*S);
   cx.restore()}
 function panoStrip(n,off,bot,sc,col,mix,al,botCol){const [im,f,fi]=atlOf(n),Pw=fi.Mw*sc,h=f[3]*sc,y=bot-h;if(al<=.01)return;
   const src=mix>.02?tinted(im,f,col,Math.round(mix*20)/20):null;cx.globalAlpha=al;
-  for(let sx=-(((off%Pw)+Pw)%Pw);sx<VW;sx+=Pw-.5){if(src)cx.drawImage(src,0,0,f[2],f[3],sx,y,f[2]*sc,h);else cx.drawImage(im,f[0],f[1],f[2],f[3],sx,y,f[2]*sc,h);if(ZNM[n]){}else if(FLAM[n])drawFlames(n,sx,y,sc,al,0,0);else if(FIREN[n])fireAnim(n,sx,y,sc,al)}
+  for(let sx=-(((off%Pw)+Pw)%Pw);sx<VW;sx+=Pw-.5){if(src)cx.drawImage(src,0,0,f[2],f[3],sx,y,f[2]*sc,h);else cx.drawImage(im,f[0],f[1],f[2],f[3],sx,y,f[2]*sc,h);if(FLAM[n]&&!ZNM[n])drawFlames(n,sx,y,sc,al,0,0);else if(FIREN[n])fireAnim(n,sx,y,sc,al)}
   const [r,g,b]=qCol(col),m=Math.round(mix*20)/20;cx.fillStyle=`rgb(${botCol.map((v,i)=>Math.round(v*(1-m)+[r,g,b][i]*m)).join(',')})`;cx.fillRect(0,bot-.5,VW,VH-bot+1);cx.globalAlpha=1}
 function hofYard(b){const Y=HFI.yard,yb=b-FARM.yard,ws=22/(Y.bot-Y.top)/Y.K,top=yb-3-Y.top*Y.K*ws,M=HFM.yardM,h=M[3]*ws,Pw=Y.Mw*ws;
   const x0=FARM.silo-56,x1=FARM.house+FARM.hw+86;cx.save();cx.beginPath();cx.rect(x0,top-20,x1-x0,h+40);cx.clip();
@@ -2807,7 +2810,7 @@ function draw(now){
     if(L.key==='mid'){painted(0,(z,a)=>panoStrip(z[1],off,b+12,z[8]||.5,P.mid,z[5],a,z[7]));trDraw('m',L.f,b+12)}
     for(const e of L.els){const x=e.lx-off;if(pa>.5&&e.sc>=3&&(L.key==='mid'||e.k==='trunk'||e.k==='burn'))continue;if(x>-140&&x<VW+60)el(e,x,b+und(e.lx),L.z,t)}
     // durchgehender Hügelboden, auf dem Bäume und Felder stehen
-    if(L.key==='near')painted(0,(z,a)=>{const M=meadowCanvas(z[2]),sc=.62,w=M.width*sc,h=M.height*sc,o=((off*1.0)%w+w)%w,y=b-6;cx.globalAlpha=a;for(let sx=-o;sx<VW;sx+=w-.5){cx.drawImage(M,sx,y,w,h);if(FLAM[z[2]]&&!ZNM[z[2]]){const f3=atlOf(z[2])[1][3];drawFlames(z[2],sx,y,sc,a,f3-M.height,M.height);cx.globalAlpha=a}}
+    if(L.key==='near')painted(0,(z,a)=>{const M=meadowCanvas(z[2]),sc=.62,w=M.width*sc,h=M.height*sc,o=((off*1.0)%w+w)%w,y=b-6;cx.globalAlpha=a;for(let sx=-o;sx<VW;sx+=w-.5){cx.drawImage(M,sx,y,w,h);if(FLAM[z[2]]&&!ZNM[z[2]]){const f3=atlOf(z[2])[1][3];drawFlames(z[2],sx,y,sc,a,f3-M.height,M.height);cx.globalAlpha=a}else if(FIREN[z[2]]){fireAnim(z[2],sx,y,sc,a,atlOf(z[2])[1][3]-M.height);cx.globalAlpha=a}}
       const [r,g2,bb]=qCol(P.near),m=z[5];const bc=z[7].map((v,i)=>Math.round(v*(1-m)+[r,g2,bb][i]*m)).join(',');
       // Hintergrund nach unten fortsetzen (gespiegelte Bodenstreifen statt Farbfläche), damit er in den Gruben durchscheint
       {const sy=M.height*.8,sh=M.height-sy,hb=h*.2;for(let yy=y+h-1,fl=1;yy<VH;yy+=hb-1,fl^=1)for(let sx=-o;sx<VW;sx+=w-.5){if(fl){cx.save();cx.translate(0,yy);cx.scale(1,-1);cx.drawImage(M,0,sy,M.width,sh,sx,-hb,w,hb);cx.restore()}else cx.drawImage(M,0,sy,M.width,sh,sx,yy,w,hb)}}
