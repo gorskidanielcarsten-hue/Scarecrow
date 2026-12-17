@@ -56,6 +56,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#ffffff40;border:2px solid #ffffff70}
 .jbtn{position:absolute;right:28px;bottom:28px;width:92px;height:92px;border-radius:50%;background:#ffc56030;border:2px solid #ffc560aa;color:#fff;display:grid;place-items:center;font:700 15px Nunito;pointer-events:none}
 .jbtn.on{background:#ffc56080}
+.sbtn{position:absolute;right:134px;bottom:40px;width:68px;height:68px;border-radius:50%;background:#e0483a30;border:2px solid #ff9a7aaa;color:#fff;display:none;place-items:center;font:800 15px Nunito;pointer-events:none}
+.sbtn.show{display:grid}.sbtn.on{background:#e0483a80}.sbtn.cd{opacity:.45}
 .dev{position:absolute;z-index:7;top:16%;right:1%;font:700 12px Nunito,sans-serif;color:#fff;text-align:right}
 .dev button{border:1.5px solid #ffffff50;background:#0007;color:#fff;font:inherit;border-radius:8px;padding:5px 9px;cursor:pointer}
 .dev #devp{display:none;margin-top:4px;background:#000a;border-radius:8px;padding:6px 8px;text-align:left}
@@ -81,6 +83,7 @@ html.app{
   header,.help,.note{display:none}
   .stage{width:100vw;height:100dvh;aspect-ratio:auto;border-radius:0;box-shadow:none}
   .jbtn{right:calc(28px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom))}
+  .sbtn{right:calc(134px + env(safe-area-inset-right));bottom:calc(32px + env(safe-area-inset-bottom))}
   .fs{display:none}
 }
 @media (orientation:portrait){html.app .rot{display:grid;position:fixed;inset:0;z-index:9;place-items:center;background:#071417;color:var(--amber);font:600 22px Fraunces,Georgia,serif;text-align:center;padding:24px}}
@@ -94,7 +97,7 @@ html.app{
   <canvas id="c"></canvas>
   <div class="dev" id="dev"><button type="button" id="devb">Ebenen</button><div id="devp"></div></div>
   <button class="snd" id="snd" type="button" aria-label="Ton aus">♪</button>
-  <div class="touch" id="touch"><div class="stick" id="stick"><div class="knob" id="knob"></div></div><div class="jbtn" id="jbtn">Sprung</div></div>
+  <div class="touch" id="touch"><div class="stick" id="stick"><div class="knob" id="knob"></div></div><div class="jbtn" id="jbtn">Sprung</div><div class="sbtn" id="sbtn">Buh!</div></div>
   <div class="ov" id="ov"><div>
     <h2 id="ovT">Scarecrow</h2>
     <p id="ovP">Auf der Apfelwiese steigt eine kleine Vogelscheuche von ihrem Kreuz und macht sich auf den langen Weg zur alten Windmühle. Dort herrscht der Rabenkönig, der seine Raben ausschickt, um Schätze und Futter zu rauben. Drei Äpfel sind dein Leben: Jeder Treffer kostet einen, jeder gefundene Apfel heilt. Hüte dich vor den hungrigen Raben am Boden, spring ihnen auf den Kopf und finde auf der Wiese das Federlicht.</p>
@@ -106,6 +109,7 @@ html.app{
   <div><b>Laufen</b><br><span class="keys"><kbd>←</kbd> <kbd>→</kbd> oder <kbd>A</kbd> <kbd>D</kbd></span> · Touch: linke Bildhälfte ziehen</div>
   <div><b>Springen</b><br><span class="keys"><kbd>Leertaste</kbd>, <kbd>↑</kbd> oder <kbd>W</kbd></span> · Touch: rechte Bildhälfte. Länger halten springt höher.</div>
   <div><b>Wandsprung</b><br>An einer Wand in der Luft nochmal springen.</div>
+  <div><b>Raben erschrecken</b><br><span class="keys"><kbd>E</kbd> oder <kbd>F</kbd></span> · Touch: Knopf „Buh!“. Bis das Küken gerettet ist, werden Raben nur verscheucht.</div>
   <div><b>Hineingehen</b><br><span class="keys"><kbd>↑</kbd> oder <kbd>W</kbd></span> vor einem Eingang (Höhle, Mühle) · Touch: Stick nach oben</div>
   <div class="keys"><b>Pause / Neustart</b><br><kbd>P</kbd> oder <kbd>Esc</kbd> pausiert, <kbd>R</kbd> startet neu, <kbd>M</kbd> schaltet den Ton.</div>
 </div>
@@ -335,7 +339,7 @@ let stickAx=0,fx=[],ravens=[],rvT=0,lastCam=0,lastCamY=0;
 try{best=+localStorage.getItem('scarecrow-best')||null}catch(e){}
 function reset(){
   mode='main';W=1400;H=14;bossReset();trans=0;saved=null;roomSeen=false;kroomSeen=false;shake=0;Object.assign(B,{st:'sleep',x:BHX*T,tm:0,hits:0,eye:0,thrown:false});
-  build();corpses=[];seeds=0;deaths=0;time=0;bearWoke=false;bearCalm=false;bearOut=0;lit=new Set();LF={};swarm=[];bfl=null;fedFly=0;check={...start};parts=[];ravens=[];scene=0;farmShown=false;kingShown=false;CH=mkChick();
+  build();corpses=[];feathers=[];scHint=false;seeds=0;deaths=0;time=0;bearWoke=false;bearCalm=false;bearOut=0;lit=new Set();LF={};swarm=[];bfl=null;fedFly=0;check={...start};parts=[];ravens=[];scene=0;farmShown=false;kingShown=false;CH=mkChick();
   p={x:CROSS.x-9,y:11*T-41-30-CROSS_UP,intro:1.3,hp:2,mx:2,w:18,h:30,run:0,vx:0,vy:0,ground:false,wall:0,face:1,coyote:0,buf:0,lock:0,dbl:false,used:false,cut:false,sx:1,sy:1,inv:0,dead:false};
   cam.x=0;cam.y=H*T-VH;lastCam=0;
   fx=[...Array(54)].map(()=>newFx(0,true));
@@ -601,7 +605,7 @@ function swapRoom(){
     p.x=1*T+10;p.face=1;p.y=(RM.exitRow+1)*T-p.h;cam.x=0;cam.y=Math.max(0,Math.min(H*T-VH,p.y-VH*.55));
     if(mode==='cave'&&!roomSeen){roomSeen=true;say('Pssst … hier schläft jemand.')}
     if(mode==='mill'&&!millSeen){millSeen=true;say('Hinauf zum Rabenkönig!')}
-    if(mode==='kurbis'){zoom=KZ;VWz=VW/zoom;VHz=VH/zoom;p.x=(W-3)*T;p.face=-1;cam.x=Math.max(0,W*T-VWz);cam.y=0;if(!kroomSeen){kroomSeen=true;say(CH&&CH.c.st==='hide'?'Piep! Piep! Zwei Raben bedrängen ein Küken!':'Im Riesenkürbis')}}
+    if(mode==='kurbis'){zoom=KZ;VWz=VW/zoom;VHz=VH/zoom;p.x=(W-3)*T;p.face=-1;cam.x=Math.max(0,W*T-VWz);cam.y=0;if(!kroomSeen){kroomSeen=true;say(CH&&CH.c.st==='hide'?'Piep! Zwei Raben bedrängen ein Küken! Die lassen sich nicht verscheuchen – spring drauf!':'Im Riesenkürbis')}}
   }else{
     if(zoom!==1&&mode==='kurbis'){zoom=1;VWz=VW;VHz=VH}leaveRoom();p.x=lastDoor.to==='cave'?(CAVE.L+CAVE.R)/2-p.w/2:lastDoor.x*T+7;p.y=(lastDoor.y+1)*T-p.h;cam.x=saved.cx;cam.y=saved.cy;
   }
@@ -1670,6 +1674,7 @@ const map={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',Space:'j',ArrowUp:'j',
 const pressJump=()=>{if(!keys.j)p.buf=.12;keys.j=true};
 addEventListener('keydown',e=>{
   if(e.code==='KeyM'&&!e.repeat){auSet(!AU.on);return}
+  if((e.code==='KeyE'||e.code==='KeyF')&&st==='play'){e.preventDefault();if(!e.repeat)doScare();return}
   if((e.code==='ArrowUp'||e.code==='KeyW')&&st==='play'&&atDoor()){e.preventDefault();if(!e.repeat)doorAct();return}
   const k=map[e.code];
   if(k){e.preventDefault();if(k==='j')pressJump();else keys[k]=true}
@@ -1680,7 +1685,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{const k=map[e.code];if(k)keys[k]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;stickAx=0;if(st==='play')pause()});
 // Touch: linke Hälfte = schwebender Stick, rechte Hälfte = Sprung
-const touch=document.getElementById('touch'),stick=document.getElementById('stick'),knob=document.getElementById('knob'),jbtn=document.getElementById('jbtn');
+const touch=document.getElementById('touch'),stick=document.getElementById('stick'),knob=document.getElementById('knob'),jbtn=document.getElementById('jbtn'),sbtn=document.getElementById('sbtn');
 let stickId=null,jumpId=null,sx0=0,sy0=0,stickUp=false;const R=50;
 const stickHome=()=>{stick.style.left='28px';stick.style.top='';stick.style.bottom='28px';stick.style.transform='translate(60px,-60px)';knob.style.transform=''};
 touch.addEventListener('pointerdown',e=>{
@@ -1688,6 +1693,7 @@ touch.addEventListener('pointerdown',e=>{
   try{touch.setPointerCapture(e.pointerId)}catch(_){}
   if(e.clientX-r.left<r.width/2&&stickId===null){stickId=e.pointerId;sx0=e.clientX;sy0=e.clientY;stickUp=false;
     stick.style.left=(e.clientX-r.left)+'px';stick.style.top=(e.clientY-r.top)+'px';stick.style.bottom='auto';stick.style.transform='none'}
+  else if(sbtn.classList.contains('show')&&(()=>{const b=sbtn.getBoundingClientRect();return Math.hypot(e.clientX-(b.left+b.width/2),e.clientY-(b.top+b.height/2))<b.width*.62})()){doScare();sbtn.classList.add('on');setTimeout(()=>sbtn.classList.remove('on'),160)}   // Buh-Knopf
   else if(jumpId===null){jumpId=e.pointerId;pressJump();jbtn.classList.add('on')}
 });
 touch.addEventListener('pointermove',e=>{
@@ -1816,6 +1822,35 @@ function bearFlies(t,dt){const hx=BHX*T-14,hy=12*T-84,cw=room.g[0].length*T;if(!
     f.x+=f.vx*dt;f.y+=f.vy*dt;if(f.x<2*T||f.x>cw-2*T)f.vx*=-.5;if(f.y<1.5*T)f.vy=Math.abs(f.vy)*.5;f.x=Math.max(2*T,Math.min(cw-2*T,f.x));f.y=Math.max(1.5*T,Math.min(11*T,f.y));
     flyDraw(f.x,f.y,f.ph,f.vx>0?1:-1,.5,t)})}
 let pops=[],millSailA=0;function gotFly(x,y){seeds++;pops.push({t:0,x,y,snd:false,n:seeds});burst(x,y,8,'#efff9a',70,.4)}
+// ===== Erschrecken: bis zur Rettung des Kükens werden Raben nur verscheucht =====
+const SCI=new Image(),SCRM={"scare":[[0,0,82,138,45.8,137.0],[84,0,83,122,42.4,121.0],[169,0,93,135,45.7,134.0],[264,0,107,155,49.9,154.0],[373,0,110,154,49.3,153.0],[485,0,112,141,37.2,140.0],[599,0,88,138,43.8,137.0],[689,0,83,138,46.6,137.0]],"flee":[[774,0,84,56,38.6,55.0],[860,0,64,77,33.4,75.0],[926,0,87,74,46.2,72.0],[0,157,78,83,37.6,81.0],[80,157,101,62,47.0,60.0],[183,157,92,73,41.9,71.0],[277,157,85,100,35.8,98.0],[364,157,82,74,44.6,73.0],[448,157,82,105,35.0,104.0],[532,157,102,63,49.9,62.0]],"feath":[[636,157,24,19,12.0,9.5],[662,157,27,23,13.5,11.5],[691,157,34,29,17.0,14.5],[727,157,38,24,19.0,12.0],[767,157,46,42,23.0,21.0],[815,157,45,44,22.5,22.0]]};let scrOK=false;SCI.onload=()=>{scrOK=true};SCI.src="sprites/scare.webp";
+const SCD=[.06,.13,.2,.3,.42,.54,.64,.74];let feathers=[],scHint=false;
+function scrSpr(k,i,x,y,face,sc=1){const f=SCRM[k][i];cx.save();cx.translate(x,y);cx.scale(face*sc/3,sc/3);cx.drawImage(SCI,f[0],f[1],f[2],f[3],-f[4],-f[5],f[2],f[3]);cx.restore()}
+const peace=()=>mode==='main'&&!!CH&&CH.c.st==='hide';   // Küken noch nicht gerettet
+function doScare(){if(st!=='play'||!p||!peace()||p.dead||fade>.3||trans>0||p.scT>=0||(p.scCD||0)>0||!p.ground)return;p.scT=0;p.scCD=1.05;p.scHit=false;
+  sfx(180,.18,'sawtooth',90,.05)}
+function featherBurst(x,y,n,d){for(let i=0;i<n;i++)feathers.push({x:x+(Math.random()-.5)*10,y:y+(Math.random()-.5)*8,vx:d*(20+Math.random()*60)*(Math.random()<.3?-1:1),vy:-40-Math.random()*70,r:Math.random()*6,vr:(Math.random()-.5)*5,i:Math.floor(Math.random()*6),l:1.6+Math.random()*1.2,ph:Math.random()*6})}
+function scareRaven(e,from){if(e.st==='flee')return;const ecx=e.x+e.w/2;e.st='flee';e.fl=0;e.face=Math.sign(ecx-from)||1;e.vx=0;e.vy=-170;e.ground=false;
+  if(!e.rw){e.rw=1;gotFly(ecx,e.y+e.h/2)}featherBurst(ecx,e.y+6,4,e.face);
+  if(ac&&AU.master)ravenCaw(ac.currentTime+Math.random()*.08,.07,Math.max(-1,Math.min(1,(ecx-cam.x-VW/2)/(VW/2))),2,1.15)}
+function scareWave(){const pcx=p.x+p.w/2,py=p.y+p.h;burst(pcx,p.y+6,16,'#e8c060',150,.55);shake=Math.max(shake,.12);
+  for(const e of enemies){if(!e.alive||e.st==='flee'||e.chk)continue;const dx=e.x+e.w/2-pcx,dy=e.y+e.h-py;if(Math.abs(dx)<3.4*T&&Math.abs(dy)<2.2*T)scareRaven(e,pcx)}}
+function updScare(dt){p.scCD=Math.max(0,(p.scCD||0)-dt);if(p.scT===undefined)p.scT=-1;
+  if(p.scT>=0){p.scT+=dt;if(!p.ground&&p.scT>.25)p.scT=-1;else{if(!p.scHit&&p.scT>=.2){p.scHit=true;scareWave()}if(p.scT>=SCD[7])p.scT=-1}}
+  if(sbtn){const sh=st==='play'&&peace();if(sh!==sbtn.classList.contains('show'))sbtn.classList.toggle('show',sh);const c=p.scCD>0;if(c!==sbtn.classList.contains('cd'))sbtn.classList.toggle('cd',c)}
+  for(const q of feathers){q.l-=dt;q.vy=Math.min(q.vy+70*dt,38);q.vx*=1-dt*1.2;q.x+=(q.vx+Math.sin(q.l*3+q.ph)*22)*dt;q.y+=q.vy*dt;q.r+=q.vr*dt}feathers=feathers.filter(q=>q.l>0)}
+function drawFeathers(){if(!scrOK)return;for(const q of feathers){cx.save();cx.globalAlpha=Math.min(1,q.l/.5);const f=SCRM.feath[q.i];cx.translate(q.x,q.y);cx.rotate(Math.sin(q.r)*.9);cx.scale(1/3,1/3);cx.drawImage(SCI,f[0],f[1],f[2],f[3],-f[4],-f[5],f[2],f[3]);cx.restore()}}
+// Flucht: erschrecken, kreischen, umdrehen, rennen, abheben, davonfliegen
+function updFlee(e,dt){e.fl+=dt;const f=e.fl;
+  if(f<1.0){e.vy=Math.min(e.vy+1800*dt,720);e.vx=f<.47?0:e.face*175;
+    if(f>=.47){const fx_=e.face>0?Math.floor((e.x+e.w+2)/T):Math.floor((e.x-2)/T),fc=tile(fx_,Math.floor((e.y+e.h+2)/T));if(e.ground&&!(SOL.has(fc)||fc==='-'))e.fl=Math.max(e.fl,1)}
+    if(moveX(e))e.fl=Math.max(e.fl,1);moveY(e)}
+  else{if(!e.tk){e.tk=1;featherBurst(e.x+e.w/2,e.y+8,3,e.face)}const a=Math.min(1,(f-1)*2);e.x+=e.face*(150+90*a)*dt;e.y-=(120+120*a)*dt;
+    if(Math.random()<dt*1.5)featherBurst(e.x+e.w/2,e.y+8,1,e.face);
+    if(e.y<cam.y-80||e.x<cam.x-120||e.x>cam.x+VWz+120){e.alive=false;e.sq=9;e.gone=1}}}
+function fleeSpr(e,t){const f=e.fl,x=e.x+e.w/2,b=e.y+e.h+1;let i;
+  if(f<.15)i=1;else if(f<.35)i=2;else if(f<.47)i=3;else if(f<1)i=4+Math.floor(f*10)%2;else if(f<1.1)i=6;else if(f<1.2)i=7;else i=8+Math.floor(f*8)%2;
+  scrSpr('flee',i,x,b,e.face,1.05)}
 // (alt) besiegter Bodenrabe verliert ein Glühwürmchen: es schwebt als sammelbares Glühwürmchen in der Nähe
 function dropFly(x,y){const c=Math.floor(x/T);for(const r of[Math.floor(y/T),Math.floor(y/T)-1])for(const dc of[p.face>0?2:-2,p.face>0?-2:2,1,-1,0]){const q=c+dc;if(r>=0&&r<H&&q>=0&&q<W&&g[r][q]==='.'){g[r][q]='o';burst(q*T+16,r*T+16,12,'#efff9a',90,.6);return}}}
 function respawn(){if(mode==='mill'){if(K.st!=='dead')bossReset();if(p.hp<=0)p.hp=p.mx;p.x=1*T+10;p.face=1;p.y=(mill.exitRow+1)*T-p.h;p.vx=p.vy=0;p.inv=1;p.used=false;cam.x=0;cam.y=Math.max(0,Math.min(H*T-VH,p.y-VH*.55));say('Noch einmal hinauf!');return}leaveRoom();if(p.hp<=0)p.hp=p.mx;p.x=check.x*T+6;p.y=(check.y+1)*T-p.h;p.vx=p.vy=0;p.inv=1;p.used=false}
@@ -1832,7 +1867,7 @@ function step(){
   const kd=(keys.r?1:0)-(keys.l?1:0),dir=kd||stickAx;
   if(!p.dead&&fade<.5&&!(trans>.5)){
     if(dir)p.face=Math.sign(dir);
-    const target=dir*220,acc=p.ground?2200:1300,ctl=p.lock>0?.25:1;
+    const target=p.scT>=0&&p.scT<.55?0:dir*220,acc=p.ground?2200:1300,ctl=p.lock>0?.25:1;
     const turn=Math.sign(target)&&Math.sign(target)!==Math.sign(p.vx)?1.6:1;
     p.vx+=Math.sign(target-p.vx)*Math.min(Math.abs(target-p.vx),acc*ctl*turn*dt);
     p.lock-=dt;p.inv-=dt;p.coyote=p.ground?.1:p.coyote-dt;p.buf-=dt;
@@ -1868,9 +1903,10 @@ function step(){
     if(mode==='cave')updateBear();
     if(mode==='mill')updateBoss();updMillDrops(dt);
   }
-  updChick(dt);
+  updChick(dt);if(p)updScare(dt);
   for(const e of enemies){
     if(!e.alive){e.sq+=dt;continue}
+    if(e.st==='flee'){updFlee(e,dt);continue}
     if(!e.fx&&mode==='main'&&!e.chk){e.fx=1;settleRav(e)}
     e.vy=Math.min(e.vy+1800*dt,720);
     const pcx=p.x+p.w/2,ecx=e.x+e.w/2,dx=pcx-ecx,dy=(p.y+p.h)-(e.y+e.h);
@@ -1880,7 +1916,7 @@ function step(){
     else if(e.st==='forage'&&mode==='mill'&&!sees&&(e.food=millFood(e))){const f=e.food;e.face=Math.sign(f.x-ecx)||e.face;
       if(Math.abs(f.x-ecx)>7)e.vx=Math.sign(f.x-ecx)*58;else{e.vx=0;e.pk=Math.max(0,e.pk-dt);e.tm-=dt;if(e.tm<=0){e.tm=.3+Math.random()*.3;e.pk=.26}f.eat=(f.eat||0)+dt;if(f.eat>1.2){f.gone=true;burst(f.x,f.y-3,5,f.k==='coin'?'#ffd24a':'#e8c060',40,.3)}}}
     else if(e.st==='forage'){
-      if(sees){e.st='chase';e.cawT=.55;e.face=Math.sign(dx)||e.face;if(Math.abs(ecx-cam.x-VW/2)<VW*.6&&ac&&AU.master)ravenCaw(ac.currentTime,.06,Math.max(-1,Math.min(1,(ecx-cam.x-VW/2)/(VW/2))),1)}
+      if(sees){e.st='chase';e.cawT=.55;if(peace()&&!scHint){scHint=true;say(matchMedia('(pointer:coarse)').matches?'Tipp auf „Buh!“ – erschreck die Raben!':'Drück E – erschreck die Raben!')}e.face=Math.sign(dx)||e.face;if(Math.abs(ecx-cam.x-VW/2)<VW*.6&&ac&&AU.master)ravenCaw(ac.currentTime,.06,Math.max(-1,Math.min(1,(ecx-cam.x-VW/2)/(VW/2))),1)}
       else{e.tm-=dt;if(e.pk>0){e.pk-=dt;e.vx=0}else{e.vx=e.face*32;if(e.tm<=0){e.tm=1+Math.random()*2;e.pk=.5+Math.random()*.7;if(Math.random()<.35)e.face*=-1}}}
     }else{
       e.face=Math.sign(dx)||e.face;e.vx=e.face*115;
@@ -1891,7 +1927,8 @@ function step(){
     if(moveX(e)&&e.st==='forage')e.face*=-1;
     moveY(e);
     if(!p.dead&&fade<.5&&p.x<e.x+e.w&&p.x+p.w>e.x&&p.y<e.y+e.h&&p.y+p.h>e.y){
-      if(p.vy>0&&p.y+p.h-e.y<14){e.alive=false;corpses.push({x:ecx,b:e.y+e.h,face:e.face,t:0,mode});p.stT=.3;p.vy=keys.j?-520:-380;p.used=false;p.cut=!keys.j;deathSquawk();burst(ecx,e.y+8,16,'#16171c',130,.6);gotFly(ecx,e.y+e.h/2)}
+      if(peace()&&!e.chk){if(p.vy>0&&p.y+p.h-e.y<14){scareRaven(e,p.x+p.w/2);p.stT=.3;p.vy=keys.j?-520:-380;p.used=false;p.cut=!keys.j}else hurt(ecx)}   // vor der Rettung: Draufspringen verscheucht nur
+      else if(p.vy>0&&p.y+p.h-e.y<14){e.alive=false;corpses.push({x:ecx,b:e.y+e.h,face:e.face,t:0,mode});p.stT=.3;p.vy=keys.j?-520:-380;p.used=false;p.cut=!keys.j;deathSquawk();burst(ecx,e.y+8,16,'#16171c',130,.6);gotFly(ecx,e.y+e.h/2)}
       else hurt(ecx);
     }
   }
@@ -2869,8 +2906,9 @@ function draw(now){
   for(const e of enemies){
     if(!e.alive){if(e.sq<.5){cx.globalAlpha=1-e.sq/.5;cx.fillStyle='#16171c';for(let i=0;i<5;i++){cx.beginPath();cx.ellipse(e.x+4+i*4,e.y+12-e.sq*30*(i%3),3,1.2,i,0,7);cx.fill()}cx.globalAlpha=1}continue}
     if(e.x<cam.x-40||e.x>cam.x+VWz+40)continue;
-    dropShadow(e.x+e.w/2,e.y+e.h,9,.22);rimOn(.28,2.5);crwOK?crowSpr(e,t):groundRaven(e,t);rimOff();
+    dropShadow(e.x+e.w/2,e.y+e.h,9,.22);rimOn(.28,2.5);if(e.st==='flee'&&scrOK)fleeSpr(e,t);else crwOK?crowSpr(e,t):groundRaven(e,t);rimOff();
   }
+  drawFeathers();
   if(crwOK)drawCorpses();
   drawChicks(t);
   // Spielfigur: Vogelscheuche aus den Vorlagen (Sprite-Atlas)
@@ -2878,7 +2916,7 @@ function draw(now){
   if(sprOK&&p.intro>0&&mode==='main'){const f=SPRM.cross[0],sh=p.intro<.8?Math.sin(t*38)*.04:0;if(stOK){const f=STM[p.intro<.8?'hang1':'hang0'];cx.save();cx.translate(CROSS.x,11*T+3-CROSS_UP);cx.rotate(sh);cx.scale(1/3,1/3);cx.drawImage(ST,f[0],f[1],f[2],f[3],-70,-175,f[2],f[3]);cx.restore()}else drawSpr('cross',p.intro<.8?1:0,CROSS.x,11*T+3,1,1,1,sh,70)}
   else if(sprOK&&(!p.dead||fade>0&&p.hp<=0)&&!(p.inv>0&&!(fade>0)&&Math.floor(t*20)%2)){
     const [n,i,fc]=pPose(t);dropShadow(p.x+p.w/2,p.y+p.h,12,.36);glow(p.x+p.w/2,p.y+p.h-20,40,p.dbl?'#ffd98a33':'#ffd98a1c');
-    const sink=grOK&&p.ground&&tile(Math.floor((p.x+p.w/2)/T),Math.floor((p.y+p.h+1)/T))==='#'?2:0;drawSpr(n,i,p.x+p.w/2,p.y+p.h+1+sink,fc||p.face,p.sx,p.sy);
+    const sink=grOK&&p.ground&&tile(Math.floor((p.x+p.w/2)/T),Math.floor((p.y+p.h+1)/T))==='#'?2:0;if(p.scT>=0&&scrOK){let k=0;while(k<7&&p.scT>=SCD[k])k++;scrSpr('scare',k,p.x+p.w/2,p.y+p.h+1+sink,p.face)}else drawSpr(n,i,p.x+p.w/2,p.y+p.h+1+sink,fc||p.face,p.sx,p.sy);
   }
   else if(!sprOK&&!p.dead&&!(p.inv>0&&Math.floor(t*20)%2)){
     dropShadow(p.x+p.w/2,p.y+p.h,10);
